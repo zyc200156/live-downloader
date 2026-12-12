@@ -126,7 +126,7 @@
 ## 本机数据
 
 - 只在勾选记住时，将站点授权用 [Windows DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=windowsdesktop-10.0) 加密，保存在 `%LOCALAPPDATA%\LiveDownloader\accounts\`。同一 Windows 用户下的其他程序仍可能访问数据。请勿共享 Windows 账号，原始授权文件由自己保管。
-- [yt-dlp 可能回写授权文件](https://github.com/yt-dlp/yt-dlp#filesystem-options)。每次授权解析时，应用在 `accounts\transient\` 下的[受限目录](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemaclextensions.createdirectory?view=net-10.0)创建临时明文副本。命令行只传固定相对文件名。进程结束后删除副本，异常退出后下次启动补清，跳过其他在用副本。若清理失败，请退出全部窗口，检查本地目录权限再启动。
+- [yt-dlp 可能回写授权文件](https://github.com/yt-dlp/yt-dlp#filesystem-options)。每次授权解析时，应用在 `accounts\transient\` 下的[受限目录](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemaclextensions.createdirectory?view=net-10.0)创建临时明文副本。命令行只传固定相对文件名。进程结束后删除副本，异常退出后下次启动补清，跳过其他在用副本，若有仍在退出的解析器，每 5 秒复查，待释放后自动补清。若清理失败，请退出全部窗口，检查本地目录权限再启动。
 
 - `%LOCALAPPDATA%\LiveDownloader\preferences.json` 保存默认目录、分辨率、封装、并发上限和断线重试开关。`history\` 逐项保存标题、规格、结果、时间和本地文件位置。损坏条目会跳过并提示。早期版本的设置可继续使用。
 - 开录前在历史目录创建独占的 `.pending` 记录，历史保存成功后移除。重启时根据遗留记录查找片段或已经校验改名的文件，跳过其他窗口仍在使用的记录。

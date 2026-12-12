@@ -42,9 +42,12 @@ internal static class AccountChecks
         {
             var temporary = Path.Combine(transfer.Folder, AccountTransfer.FileName);
             Assert.True(File.ReadAllText(temporary).Contains(Dummy), "private normalized copy");
-            Assert.True(AccountTransfer.CleanStale(store.TransferDirectory) && File.Exists(temporary),
+            second.CleanTransfers();
+            Assert.True(second.CleanupPending && !second.HasWarning && File.Exists(temporary),
                 "a second process cannot clear a live transfer");
         }
+        second.CleanTransfers();
+        Assert.True(!second.CleanupPending, "stop checking when the other owner finishes");
         EmptyTransfers(store);
         var held = AccountTransfer.Begin(saved);
         using (File.Open(Path.Combine(held.Folder, "session.txt"), FileMode.Open, FileAccess.Read, FileShare.None))

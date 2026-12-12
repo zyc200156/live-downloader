@@ -34,7 +34,7 @@ public partial class AccountView : UserControl
     }
 
     internal bool StatusChanged(AccountStore store) =>
-        store.HasWarning && AccountWarning.Visibility != Visibility.Visible ||
+        (store.HasWarning || store.Items.Any(a => a.Revoked)) != (AccountWarning.Visibility == Visibility.Visible) ||
         AccountList.Items.OfType<Row>().Any(r => r.Usable != r.Account.Available);
 
     private void Import(object sender, RoutedEventArgs e) => ImportRequested?.Invoke(null, false);
