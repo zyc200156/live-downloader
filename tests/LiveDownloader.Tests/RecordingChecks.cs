@@ -82,14 +82,14 @@ internal static class RecordingChecks
             bool refused = false;
             try { await service.RecordAsync(fromStart, progress, default); }
             catch (InvalidOperationException) { refused = true; }
-            Assert.True(refused, "single recording slot");
+            Assert.True(refused, "refuse duplicate link while it is active");
             await Task.Delay(300);
             await stop.CancelAsync();
             var stopped = await pending.WaitAsync(TimeSpan.FromSeconds(18));
             await VerifyAsync(stopped, stream, 6, "s000.ts", RecordingOutcome.Stopped);
         }
         stream.KeepLive = false;
-        Assert.Passed("retain partial media on network loss, refuse concurrent start, clean manual stop");
+        Assert.Passed("retain partial media on network loss, refuse duplicate link, clean manual stop");
 
         stream.Requests.Clear();
         stream.Split = true;
@@ -122,6 +122,13 @@ internal static class RecordingChecks
         var avcOptions = await service.CheckAsync(stream.Input, avc.Format, default);
         var converted = await RecordAsync(service, avc with { BeginningId = avcOptions.BeginningId }, progress);
         await VerifyAsync(converted, stream, 2, "v000.ts");
+        stream.LateAudio = true;
+        var lateOptions = await service.CheckAsync(stream.Input, avc.Format, default);
+        var late = await RecordAsync(service, avc with
+            { BeginningId = lateOptions.BeginningId, Limit = TimeSpan.FromSeconds(4) }, progress);
+        await VerifyAsync(late, stream, 4, "d000.ts");
+        Assert.Passed("late AAC in the second TS segment, MP4 header, duration and both tracks decoded");
+        stream.LateAudio = false;
         stream.Flv = true;
         var flv = fromStart with { Format = stream.Info().Formats!.Single(), Start = StartPoint.Current };
         var flvOptions = await service.CheckAsync(stream.Input, flv.Format, default);
@@ -157,7 +164,7 @@ internal static class RecordingChecks
     private static async Task VerifyAsync(RecordingResult result, RecordingOrigin origin,
         double seconds, string first, RecordingOutcome outcome = RecordingOutcome.Completed)
     {
-        Assert.Equal(outcome, result.Outcome, result.Message);
+        Assert.Equal(outcome, result.Outcome, $"{first} · {result.Duration} · {result.Bytes} bytes · {result.Message}");
         Assert.True(result.Playable && File.Exists(result.FilePath) && !result.FilePath.Contains(".part.") &&
             result.Bytes > 1000, "playable file");
         Assert.True(Math.Abs(result.Duration.TotalSeconds - seconds) < 0.25, "duration " + result.Duration);

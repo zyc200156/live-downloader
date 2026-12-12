@@ -1,9 +1,10 @@
+using System.Diagnostics;
 using LiveDownloader.Core;
 using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.App.ViewModels;
 
-public enum TaskGroup { All, Busy, Ready, Attention }
+public enum TaskGroup { All, Busy, Ready, Recording, Attention }
 
 public sealed class TaskCard(int number) : NotifyBase
 {
@@ -14,6 +15,10 @@ public sealed class TaskCard(int number) : NotifyBase
     private RecordingRequest? _recording;
     private bool _stopping;
     private string? _correction;
+    private string _batchNote = "";
+    private long _lastBytes;
+    private long _lastSample;
+    private double _speed;
     public int Number { get; } = number;
     public string NumberText => $"#{Number:00}";
     internal LinkInput? Input { get; private set; }
@@ -25,7 +30,7 @@ public sealed class TaskCard(int number) : NotifyBase
     private bool IsTest => TestKey != null && Input?.Key == TestKey;
     public string Source => IsTest ? "本机测试流   ·   共 90 秒" :
         string.IsNullOrEmpty(_info.Channel) ? Host : $"{Host}   ·   {_info.Channel}";
-    public string Title => IsTest ? "测试直播 · 时间码与提示音" : _info.Title ?? State switch
+    public string Title => IsTest ? $"测试直播 {Number:00} · 时间码与提示音" : _info.Title ?? State switch
     {
         ProbeState.Queued => "等待解析",
         ProbeState.Running => "正在读取直播间",
@@ -40,6 +45,14 @@ public sealed class TaskCard(int number) : NotifyBase
     };
     public Uri? Thumbnail => _info.Thumbnail;
     public string Message => _info.Message;
+    public string BatchNote
+    {
+        get => _batchNote;
+        internal set { if (Set(ref _batchNote, value)) Notify(nameof(HasBatchNote)); }
+    }
+    public bool HasBatchNote => BatchNote != "" && CanRecord;
+    public string Identity => $"{NumberText}    {Title}";
+    public string SpeedText => _speed <= 0 ? "" : $"{HistoryEntry.Size((long)_speed)}/s";
     public ProbeState State => _info.State;
     public bool IsBusy => State is ProbeState.Queued or ProbeState.Running;
     public bool CanRetry => !IsRecording && !IsBusy && Input != null;
@@ -59,7 +72,8 @@ public sealed class TaskCard(int number) : NotifyBase
         ? Math.Min(100, 100 * _progress.Elapsed.TotalSeconds / total.TotalSeconds) : 0;
     public bool HasFormats => _info.Formats is { Count: > 0 };
     public IReadOnlyList<StreamFormat> Formats => _info.Formats ?? [];
-    public TaskGroup Group => IsBusy ? TaskGroup.Busy : State == ProbeState.Live ? TaskGroup.Ready : TaskGroup.Attention;
+    public TaskGroup Group => IsBusy ? TaskGroup.Busy : IsRecording ? TaskGroup.Recording :
+        State == ProbeState.Live ? TaskGroup.Ready : TaskGroup.Attention;
 
     public StreamFormat? Selected
     {
@@ -70,6 +84,7 @@ public sealed class TaskCard(int number) : NotifyBase
             {
                 Notify(nameof(FormatHint));
                 Notify(nameof(FormatDetail));
+                BatchNote = "";
             }
         }
     }
@@ -80,7 +95,7 @@ public sealed class TaskCard(int number) : NotifyBase
     public string RetryText => HasFormats ? "重新解析" : "重试";
     public string Status => IsRecording ? RecordingStatus : State switch
     {
-        ProbeState.Queued => "等待中", ProbeState.Running => "解析中", ProbeState.Live => "直播中",
+        ProbeState.Queued => "等待中", ProbeState.Running => "解析中", ProbeState.Live => "待录制",
         ProbeState.Upcoming => "未开播", ProbeState.Ended => "已下播", ProbeState.NotLive => "非直播",
         ProbeState.LoginRequired => "需要登录", ProbeState.NoFormats => "无可用格式",
         ProbeState.Unknown => "状态未知", ProbeState.Invalid => "链接有误",
@@ -100,6 +115,10 @@ public sealed class TaskCard(int number) : NotifyBase
     internal void SetRecording(RecordingRequest? request)
     {
         _recording = request;
+        _lastSample = Stopwatch.GetTimestamp();
+        _lastBytes = 0;
+        _speed = 0;
+        _batchNote = "";
         _stopping = false;
         _progress = request == null ? null : new(RecordingPhase.Checking, TimeSpan.Zero, 0);
         Notify(string.Empty);
@@ -108,6 +127,15 @@ public sealed class TaskCard(int number) : NotifyBase
     internal void UpdateProgress(RecordingProgress value)
     {
         _progress = value;
+        var now = Stopwatch.GetTimestamp();
+        var seconds = Stopwatch.GetElapsedTime(_lastSample, now).TotalSeconds;
+        if (seconds >= 1)
+        {
+            _speed = Math.Max(0, (value.Bytes - _lastBytes) / seconds);
+            _lastBytes = value.Bytes;
+            _lastSample = now;
+            Notify(nameof(SpeedText));
+        }
         Notify(nameof(Status));
         Notify(nameof(CanStop));
         Notify(nameof(ProgressLabel));
@@ -140,6 +168,7 @@ public sealed class TaskCard(int number) : NotifyBase
     internal void Apply(StreamInfo info)
     {
         _info = info;
+        _batchNote = "";
         _selected = StreamFormat.Preferred(Formats, _preferredHeight);
         Notify(string.Empty);
     }

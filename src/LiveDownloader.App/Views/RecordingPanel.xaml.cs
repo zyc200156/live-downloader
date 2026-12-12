@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows;
 using System.Windows.Controls;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.Core;
@@ -8,15 +9,18 @@ namespace LiveDownloader.App.Views;
 
 public partial class RecordingPanel : UserControl
 {
-    private RecordingOptions? _options;
     private string _folder = "";
 
     public RecordingPanel() => InitializeComponent();
 
-    public void Reset(TaskCard card, string folder)
+    public void Reset(RecordingCandidate[] candidates, int waiting, string folder, bool batch)
     {
-        DataContext = card;
-        _options = null;
+        DataContext = candidates[0].Card;
+        SingleSummary.Visibility = batch ? Visibility.Collapsed : Visibility.Visible;
+        BatchSummary.Visibility = batch ? Visibility.Visible : Visibility.Collapsed;
+        BatchItems.ItemsSource = batch ? candidates : null;
+        BatchHint.Text = waiting == 0 ? $"本次复核 {candidates.Length} 路，统一设置起点、时长和格式。" :
+            $"按列表顺序复核前 {candidates.Length} 路，另有 {waiting} 路保留待录制，不会自动开录。";
         _folder = folder;
         PathLabel.Text = folder;
         PathLabel.ToolTip = folder;
@@ -28,20 +32,22 @@ public partial class RecordingPanel : UserControl
         Compatibility.Text = "";
     }
 
-    public void SetOptions(RecordingOptions options, RecordingContainer preferred)
+    public void SetOptions(RecordingCandidate[] candidates, RecordingContainer preferred, bool batch)
     {
-        _options = options;
-        Beginning.IsEnabled = options.CanRewind;
-        Mp4.IsEnabled = options.CanUseMp4;
-        if (options.CanUseMp4 && preferred == RecordingContainer.Mp4) Mp4.IsChecked = true;
-        Explanation.Text = options.Explanation;
-        Compatibility.Text = !options.CanStart || options.CanUseMp4 ? "" : "无法确认 MP4 兼容性，请使用 MKV。";
+        var valid = candidates.Where(c => c.Options?.CanStart == true).Select(c => c.Options!).ToArray();
+        Beginning.IsEnabled = valid.Length > 0 && valid.All(o => o.CanRewind);
+        Mp4.IsEnabled = valid.Length > 0 && valid.All(o => o.CanUseMp4);
+        if (Mp4.IsEnabled && preferred == RecordingContainer.Mp4) Mp4.IsChecked = true;
+        Explanation.Text = !batch ? candidates[0].Options!.Explanation :
+            valid.Length == 0 ? "本次没有可录制的任务，请重新解析。" :
+            Beginning.IsEnabled ? "本次开录的任务均可从头开始。" : "部分任务无法确认开播片段，只能统一从当前开始。";
+        Compatibility.Text = valid.Length == 0 || Mp4.IsEnabled ? "" : "无法确认 MP4 兼容性，请使用 MKV。";
     }
 
-    public RecordingRequest? CreateRequest(TaskCard card, out string? error)
+    public RecordingRequest? CreateRequest(RecordingCandidate candidate, out string? error)
     {
         error = null;
-        if (_options?.CanStart != true || !card.CanRecord)
+        if (candidate.Options is not { CanStart: true } options || !candidate.Current)
         {
             error = "直播状态已变化，请重新解析。";
             return null;
@@ -63,9 +69,9 @@ public partial class RecordingPanel : UserControl
             length = new TimeSpan(h, m, s);
         }
         bool rewind = Beginning.IsChecked == true;
-        return new(card.Input!, card.Title, card.Selected!, _folder,
+        return new(candidate.Input, candidate.Card.Title, candidate.Format, _folder,
             Mp4.IsChecked == true ? RecordingContainer.Mp4 : RecordingContainer.Mkv,
-            rewind ? StartPoint.Beginning : StartPoint.Current, length, rewind ? _options.BeginningId : null);
+            rewind ? StartPoint.Beginning : StartPoint.Current, length, rewind ? options.BeginningId : null);
     }
 
     private static bool Valid(string value, int max, out int number) =>

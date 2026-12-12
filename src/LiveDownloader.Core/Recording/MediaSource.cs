@@ -35,7 +35,7 @@ internal sealed class MediaSource(LinkInput input)
             bool local = input.Address.IsLoopback && url.IsLoopback &&
                 input.Address.Authority.Equals(url.Authority, StringComparison.OrdinalIgnoreCase);
             using var message = new HttpRequestMessage(HttpMethod.Get, url);
-            message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.3");
+            message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.4");
             if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
                 message.Headers.Referrer = new Uri(refLink.Address.GetLeftPart(UriPartial.Path));
             if (track.Origin is { } origin && LinkInput.TryCreate(origin, out var page))

@@ -15,6 +15,14 @@
                 <Button Content="取消全部解析" Click="CancelAll" Margin="0,0,10,0"
                         Style="{StaticResource Ghost}" Foreground="{StaticResource Danger}"
                         Visibility="{Binding HasBusy, Converter={StaticResource Visible}}"/>
+                <Button x:Name="StopAllButton" Click="StopAll" Margin="0,0,10,0" AutomationProperties.Name="全部取消"
+                        Visibility="{Binding HasRecordings, Converter={StaticResource Visible}}"
+                        Background="#41272C" BorderBrush="#663238" Foreground="{StaticResource Danger}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Icon Data="{StaticResource icon-stop}" Width="15" Height="15" Margin="0,0,7,0"/>
+                        <TextBlock Text="全部取消"/>
+                    </StackPanel>
+                </Button>
                 <Button x:Name="AddButton" Style="{StaticResource Primary}" Click="Add" ToolTip="添加直播  Ctrl+N"
                         AutomationProperties.Name="添加直播">
                     <StackPanel Orientation="Horizontal">
@@ -24,17 +32,38 @@
                 </Button>
             </StackPanel>
         </Grid>
-        <Grid Grid.Row="1" Margin="0,19,0,20">
+        <Grid Grid.Row="1" Margin="0,16,0,17" SizeChanged="ArrangeToolbar">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"/>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" x:Name="Filters" HorizontalAlignment="Left">
                 <RadioButton x:Name="AllTab" Content="全部" Tag="{Binding AllCount}" Style="{StaticResource Tab}"
                              CommandParameter="{x:Static vm:TaskGroup.All}" Checked="SelectFilter" IsChecked="True"/>
+                <RadioButton x:Name="RecordingTab" Content="录制中" Tag="{Binding RecordingCount}" Style="{StaticResource Tab}"
+                             CommandParameter="{x:Static vm:TaskGroup.Recording}" Checked="SelectFilter"/>
+                <RadioButton x:Name="ReadyTab" Content="待录制" Tag="{Binding ReadyCount}" Style="{StaticResource Tab}"
+                             CommandParameter="{x:Static vm:TaskGroup.Ready}" Checked="SelectFilter"/>
                 <RadioButton Content="解析中" Tag="{Binding BusyCount}" Style="{StaticResource Tab}"
                              CommandParameter="{x:Static vm:TaskGroup.Busy}" Checked="SelectFilter"/>
-                <RadioButton Content="直播中" Tag="{Binding ReadyCount}" Style="{StaticResource Tab}"
-                             CommandParameter="{x:Static vm:TaskGroup.Ready}" Checked="SelectFilter"/>
                 <RadioButton Content="需处理" Tag="{Binding AttentionCount}" Style="{StaticResource Tab}"
                              CommandParameter="{x:Static vm:TaskGroup.Attention}" Checked="SelectFilter"/>
+            </StackPanel>
+            <StackPanel x:Name="BatchActions" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,7"
+                        Visibility="{Binding HasReady, Converter={StaticResource Visible}}">
+                <Button x:Name="BatchButton" Style="{StaticResource Compact}" Click="ShowFilter" AutomationProperties.Name="批量筛选"
+                        ToolTip="按分辨率和帧率筛选所有待录制任务" Margin="0,0,9,0">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Icon Data="M3 5H21M6 12H18M9 19H15" Width="15" Height="15" Margin="0,0,7,0"/>
+                        <TextBlock Text="批量筛选"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="StartAllButton" Click="StartAll" Style="{StaticResource Compact}" AutomationProperties.Name="全部开始"
+                        ToolTip="按列表顺序复核待录制任务，超过并发上限的继续等待"
+                        Foreground="{StaticResource Mint}" Background="{StaticResource Active}" BorderBrush="#345D54">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Icon Data="{StaticResource icon-play}" Width="15" Height="15" Margin="0,0,7,0"/>
+                        <TextBlock Text="全部开始"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Grid>
         <ListBox x:Name="TaskList" Grid.Row="2" Background="Transparent" BorderThickness="0"
@@ -56,7 +85,9 @@
                     <Setter Property="Focusable" Value="False"/>
                     <Setter Property="Template">
                         <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <ContentPresenter Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"/>
+                            </ControlTemplate>
                         </Setter.Value>
                     </Setter>
                 </Style>
@@ -70,7 +101,19 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Grid Width="176" Height="100" Margin="0,0,20,0" VerticalAlignment="Center">
+                            <Grid Margin="0,0,18,0" VerticalAlignment="Center">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Width" Value="176"/>
+                                        <Setter Property="Height" Value="100"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                <Setter Property="Width" Value="126"/>
+                                                <Setter Property="Height" Value="72"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <Border CornerRadius="9" Background="#12181F">
                                     <StackPanel VerticalAlignment="Center">
                                         <ui:Icon Data="{StaticResource icon-radio}" Width="28" Height="28"
@@ -145,8 +188,12 @@
                                 <StackPanel Visibility="{Binding IsRecording, Converter={StaticResource Visible}}" Margin="0,6,0,0">
                                     <TextBlock Text="{Binding RecordingLabel}" Foreground="{StaticResource Muted}" FontSize="12"
                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding RecordingLabel}"/>
-                                    <TextBlock Text="{Binding ProgressLabel}" Foreground="{StaticResource Mint}" FontWeight="SemiBold"
-                                               Margin="0,5,0,4" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProgressLabel}"/>
+                                    <DockPanel Margin="0,5,0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SpeedText}" Foreground="{StaticResource Muted}"
+                                                   FontSize="12" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding ProgressLabel}" Foreground="{StaticResource Mint}" FontWeight="SemiBold"
+                                                   FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProgressLabel}"/>
+                                    </DockPanel>
                                     <DockPanel>
                                         <ui:Icon Data="{StaticResource icon-folder-open}" Width="14" Height="14"
                                                  Foreground="{StaticResource Muted}" Margin="0,0,6,0"/>
@@ -170,6 +217,8 @@
                                     <TextBlock Text="{Binding FormatHint}" Foreground="{StaticResource Muted}" FontSize="12"
                                                Margin="9,0,0,0" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
+                                <TextBlock Text="{Binding BatchNote}" Foreground="{StaticResource Warn}" FontSize="12"
+                                           Visibility="{Binding HasBatchNote, Converter={StaticResource Visible}}" Margin="0,6,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Width="102" VerticalAlignment="Center">
                                 <Button Click="Record" x:Name="RecordButton" Style="{StaticResource Primary}" Padding="9,6" MinHeight="35"

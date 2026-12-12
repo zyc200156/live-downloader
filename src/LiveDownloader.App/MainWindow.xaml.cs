@@ -30,16 +30,25 @@ public partial class MainWindow : Window
         Settings = new SettingsViewModel(store);
         Board = new TaskBoard(probe, () => Settings.DefaultHeight);
         Recordings = new RecordingCenter(recorder ?? new Recorder(probe, Path.Combine(AppContext.BaseDirectory, "tools")),
-            new HistoryStore(store.HistoryDirectory));
+            new HistoryStore(store.HistoryDirectory), Settings.RecordingLimit);
+        Settings.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(SettingsViewModel.RecordingLimit))
+                Recordings.Limit = Settings.RecordingLimit;
+        };
         InitializeComponent();
         DataContext = this;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 12);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 12);
         TaskPage.EditRequested += ShowEditor;
         TaskPage.RecordRequested += ShowRecording;
-        TaskPage.StopRequested += card => ShowStop(card, false);
+        TaskPage.StopRequested += card => ShowStop([card], false, false);
+        TaskPage.BatchRequested += ShowBatchFilter;
+        TaskPage.StartAllRequested += () => ShowRecording(null);
+        TaskPage.StopAllRequested += () => ShowStop(Recordings.Stoppable, false, true);
         HistoryPage.Feedback += NotifyUser;
         Recordings.Finished += OnRecordingFinished;
+        Recordings.ActiveChanged += Board.RecordingsChanged;
         Board.TestRemoved += ReleaseSignal;
         SettingsPage.Feedback += NotifyUser;
         SettingsPage.TemporaryRequested += ShowTemporary;
@@ -121,7 +130,7 @@ public partial class MainWindow : Window
         HideToast();
         _previousFocus = Keyboard.FocusedElement;
         Validation.Visibility = Visibility.Collapsed;
-        foreach (var child in new FrameworkElement[] { LinkPanel, TemporaryPanel, RecordPanel, StopPanel })
+        foreach (var child in new FrameworkElement[] { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel })
             child.Visibility = child == panel ? Visibility.Visible : Visibility.Collapsed;
         DialogBody.ScrollToTop();
         ConfirmButton.IsEnabled = true;
@@ -150,6 +159,7 @@ public partial class MainWindow : Window
     private void Submit()
     {
         if (!ConfirmButton.IsEnabled || !Overlay.IsVisible) return;
+        if (FilterPanel.Visibility == Visibility.Visible) { ApplyBatchFilter(); return; }
         if (RecordPanel.Visibility == Visibility.Visible) { StartRecording(); return; }
         if (StopPanel.Visibility == Visibility.Visible) { ConfirmStop(); return; }
         if (TemporaryPanel.Visibility == Visibility.Visible)
@@ -188,6 +198,7 @@ public partial class MainWindow : Window
 
     private void CloseOverlay()
     {
+        ResetSignals();
         ResetRecordingDialog();
         Overlay.Visibility = Visibility.Collapsed;
         Workspace.IsEnabled = true;
@@ -241,10 +252,10 @@ public partial class MainWindow : Window
         if (_readyToClose) return;
         e.Cancel = true;
         if (_closing) return;
-        if (!_exitConfirmed && Recordings.Active is { CanStop: true } card)
+        if (!_exitConfirmed && Recordings.Stoppable is { Length: > 0 } targets)
         {
             if (Overlay.IsVisible) CloseOverlay();
-            ShowStop(card, true);
+            ShowStop(targets, true, true);
             return;
         }
         _closing = true;
@@ -255,7 +266,9 @@ public partial class MainWindow : Window
         // Return to the dispatcher before closing again, even if no process is active.
         await Dispatcher.Yield();
         await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, Task.WhenAll(_checks.ToArray()));
-        if (_signal != null) await _signal.DisposeAsync();
+        await Task.WhenAll(_signals.Values.Select(signal => signal.DisposeAsync().AsTask()));
+        _signals.Clear();
+        _library = null;
         _readyToClose = true;
         Close();
     }

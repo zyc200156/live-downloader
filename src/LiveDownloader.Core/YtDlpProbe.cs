@@ -13,6 +13,8 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
     public static string Version => Identity.Version;
     private readonly string _executable = Path.GetFullPath(executable);
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(45);
+    // Parsing, preflight and launch-time refreshes share the same process budget.
+    private readonly SemaphoreSlim _slots = new(2, 2);
 
     private static (string, string) ReadIdentity()
     {
@@ -22,6 +24,14 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
     }
 
     public async Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation)
+    {
+        try { await _slots.WaitAsync(cancellation).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return StreamInfo.Cancelled; }
+        try { return await InspectOnceAsync(input, cancellation).ConfigureAwait(false); }
+        finally { _slots.Release(); }
+    }
+
+    private async Task<StreamInfo> InspectOnceAsync(LinkInput input, CancellationToken cancellation)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(_timeout);

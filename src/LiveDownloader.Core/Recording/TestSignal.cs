@@ -6,6 +6,33 @@ using System.Text;
 
 namespace LiveDownloader.Core.Recording;
 
+/// <summary>Immutable after construction. A group of local channels shares one copy of the samples.</summary>
+public sealed class TestSignalLibrary
+{
+    internal const int Length = 90;
+    private readonly Dictionary<string, byte[]> _media = [];
+
+    public TestSignalLibrary(string sample)
+    {
+        using var zip = ZipFile.OpenRead(sample);
+        foreach (var prefix in new[] { "", "large/" })
+        {
+            for (int i = -1; i < Length; i++)
+            {
+                string key = prefix + (i < 0 ? "init.mp4" : $"s{i:000}.m4s");
+                var part = zip.GetEntry(key);
+                if (part == null || part.Length is <= 0 or > 262144) throw new InvalidDataException();
+                using var input = part.Open();
+                var buffer = new byte[part.Length];
+                input.ReadExactly(buffer);
+                _media.Add(key, buffer);
+            }
+        }
+    }
+
+    internal byte[]? Find(string key) => _media.GetValueOrDefault(key);
+}
+
 /// <summary>A user-started HLS clock. Only loopback, GET/HEAD and a fixed set of synthetic media are served.</summary>
 public sealed class TestSignal : IAsyncDisposable
 {
@@ -14,25 +41,23 @@ public sealed class TestSignal : IAsyncDisposable
     private readonly string _prefix = $"/{Guid.NewGuid():N}/";
     private readonly Stopwatch _elapsed = new();
     private readonly Task _worker;
-    private readonly Dictionary<string, byte[]> _media = [];
-    private const int Length = 90;
+    private readonly TestSignalLibrary _library;
+    private readonly bool _dual;
+    private readonly byte[] _master;
+    private const int Length = TestSignalLibrary.Length;
     private const int HeadStart = 10;
 
     public string Link { get; }
 
-    public TestSignal(string sample)
+    public TestSignal(string sample) : this(new TestSignalLibrary(sample), false) { }
+
+    public TestSignal(TestSignalLibrary library, bool dual)
     {
-        using var zip = ZipFile.OpenRead(sample);
-        for (int i = -1; i < Length; i++)
-        {
-            string key = i < 0 ? "init.mp4" : $"s{i:000}.m4s";
-            var part = zip.GetEntry(key);
-            if (part == null || part.Length is <= 0 or > 262144) throw new InvalidDataException();
-            using var input = part.Open();
-            var buffer = new byte[part.Length];
-            input.ReadExactly(buffer);
-            _media.Add(key, buffer);
-        }
+        _library = library;
+        _dual = dual;
+        const string small = "#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=320x180,FRAME-RATE=25,CODECS=\"mp4v.20.9,mp4a.40.2\"\nclock.m3u8\n";
+        const string large = "#EXT-X-STREAM-INF:BANDWIDTH=1600000,RESOLUTION=640x360,FRAME-RATE=30,CODECS=\"mp4v.20.9,mp4a.40.2\"\nlarge/clock.m3u8\n";
+        _master = Encoding.ASCII.GetBytes("#EXTM3U\n#EXT-X-VERSION:7\n" + small + (dual ? large : ""));
         _listener.Start();
         Link = $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}{_prefix}sample.m3u8";
         _worker = ServeAsync(_stop.Token);
@@ -83,9 +108,11 @@ public sealed class TestSignal : IAsyncDisposable
         string file = request[1][_prefix.Length..];
         byte[]? data = file switch
         {
-            "sample.m3u8" => "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=320x180,FRAME-RATE=25,CODECS=\"mp4v.20.9,mp4a.40.2\"\nclock.m3u8\n"u8.ToArray(),
+            "sample.m3u8" => _master,
             "clock.m3u8" => Playlist(),
-            _ => _media.GetValueOrDefault(file)
+            "large/clock.m3u8" when _dual => Playlist(),
+            _ when _dual || !file.Contains('/') => _library.Find(file),
+            _ => null
         };
         if (data == null) return;
 

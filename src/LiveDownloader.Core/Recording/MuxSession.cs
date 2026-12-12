@@ -96,9 +96,11 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
         void Input(string path, string protocol, double delay)
         {
             if (delay > 0.001) args.AddRange(["-itsoffset", delay.ToString("0.######", CultureInfo.InvariantCulture)]);
+            // The first TS segment can carry only video. Allow the next segment's AAC header
+            // to arrive before opening the muxer, still within a bounded byte budget.
             args.AddRange([
                 "-protocol_whitelist", protocol, "-format_whitelist", "mpegts,mov,flv,aac,mp3",
-                "-analyzeduration", "1500000", "-probesize", "2097152", "-fflags", "+genpts",
+                "-analyzeduration", "3000000", "-probesize", "4194304", "-fflags", "+genpts",
                 "-i", path
             ]);
         }

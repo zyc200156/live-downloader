@@ -27,16 +27,21 @@ public sealed class TaskBoard : NotifyBase
     }
 
     public ReadOnlyObservableCollection<TaskCard> Cards { get; }
-    public event Action? TestRemoved;
+    public event Action<string>? TestRemoved;
     public ICollectionView View { get; }
     public int AllCount => Cards.Count;
     public int BusyCount => Cards.Count(c => c.IsBusy);
     public int ReadyCount => Cards.Count(c => c.Group == TaskGroup.Ready);
-    public int AttentionCount => AllCount - BusyCount - ReadyCount;
+    public int RecordingCount => Cards.Count(c => c.IsRecording);
+    public bool HasRecordings => RecordingCount > 0;
+    public bool HasReady => ReadyCount > 0;
+    public IReadOnlyList<TaskCard> Pending => Cards.Where(c => c.CanRecord).ToArray();
+    public int AttentionCount => AllCount - BusyCount - ReadyCount - RecordingCount;
     public bool IsEmpty => Cards.Count == 0;
     public bool IsFilterEmpty => !IsEmpty && View.IsEmpty;
     public bool HasBusy => BusyCount > 0;
-    public string Summary => IsEmpty ? "等待添加链接" : $"解析中 {BusyCount}    ·    直播中 {ReadyCount}    ·    需处理 {AttentionCount}";
+    public string Summary => IsEmpty ? "等待添加链接" : $"待录制 {ReadyCount}    ·    需处理 {AttentionCount}";
+    public void RecordingsChanged() => Refresh();
     public TaskGroup Filter
     {
         get => _filter;
@@ -73,8 +78,8 @@ public sealed class TaskBoard : NotifyBase
             Start(card, value);
             if (card.TestKey != null && card.Input?.Key != card.TestKey)
             {
+                TestRemoved?.Invoke(card.TestKey);
                 card.TestKey = null;
-                TestRemoved?.Invoke();
             }
         }
     }
@@ -161,7 +166,7 @@ public sealed class TaskBoard : NotifyBase
         if (card.IsRecording) return;
         Cancel(card);
         _cards.Remove(card);
-        if (card.TestKey != null) TestRemoved?.Invoke();
+        if (card.TestKey != null) TestRemoved?.Invoke(card.TestKey);
         Refresh();
     }
 

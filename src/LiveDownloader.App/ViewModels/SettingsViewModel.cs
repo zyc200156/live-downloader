@@ -16,6 +16,7 @@ public sealed class SettingsViewModel : NotifyBase
     private string _directory;
     private QualityChoice _choice;
     private RecordingContainer _container;
+    private int _limit;
 
     public SettingsViewModel(PreferenceStore store)
     {
@@ -25,6 +26,7 @@ public sealed class SettingsViewModel : NotifyBase
         _directory = _saved.DirectoryPath;
         _choice = new(_saved.DefaultHeight);
         _container = _saved.DefaultContainer;
+        _limit = _saved.RecordingLimit;
     }
 
     public IReadOnlyList<QualityChoice> Choices { get; } = Preferences.Heights.Select(h => new QualityChoice(h)).ToList();
@@ -33,11 +35,19 @@ public sealed class SettingsViewModel : NotifyBase
     public string DefaultDirectory => _saved.DirectoryPath;
     public int DefaultHeight => _saved.DefaultHeight;
     public RecordingContainer DefaultContainer => _saved.DefaultContainer;
+    public int RecordingLimit => _saved.RecordingLimit;
+    public IReadOnlyList<int> Limits { get; } = Enumerable.Range(1, Preferences.MaxRecordings).ToArray();
     public string EffectiveDirectory => _temporary ?? DefaultDirectory;
     public bool HasTemporary => _temporary != null;
     public string FolderKind => HasTemporary ? "临时目录" : "默认目录";
     public bool HasChanges => _directory != _saved.DirectoryPath || _choice.Height != _saved.DefaultHeight ||
-        _container != _saved.DefaultContainer;
+        _container != _saved.DefaultContainer || _limit != _saved.RecordingLimit;
+
+    public int LimitDraft
+    {
+        get => _limit;
+        set { if (Set(ref _limit, value)) Notify(nameof(HasChanges)); }
+    }
 
     public RecordingContainer ContainerDraft
     {
@@ -62,17 +72,19 @@ public sealed class SettingsViewModel : NotifyBase
         DirectoryDraft = _saved.DirectoryPath;
         QualityDraft = new(_saved.DefaultHeight);
         ContainerDraft = _saved.DefaultContainer;
+        LimitDraft = _saved.RecordingLimit;
     }
 
     public string? Save()
     {
-        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft);
+        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft, LimitDraft);
         if (!_store.TrySave(updated, out var error)) return error;
         _saved = updated;
         Notify(nameof(HasChanges));
         Notify(nameof(DefaultDirectory));
         Notify(nameof(DefaultHeight));
         Notify(nameof(DefaultContainer));
+        Notify(nameof(RecordingLimit));
         NotifyFolder();
         return null;
     }

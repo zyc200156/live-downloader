@@ -79,6 +79,10 @@ internal static class WindowChecks
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         await Settle();
+        var recordButton = RecordingWindowChecks.ActionButton(tasks, window.Board.Cards[0], "RecordButton");
+        var list = Find<ListBox>(tasks, "TaskList");
+        Assert.True(recordButton.TransformToAncestor(list).Transform(new Point(recordButton.ActualWidth, 0)).X
+            <= list.ActualWidth - SystemParameters.VerticalScrollBarWidth, "minimum width keeps card buttons reachable");
         Capture(window, snapshots, "minimum");
         window.Close();
         await Settle();

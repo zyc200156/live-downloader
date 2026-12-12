@@ -1,0 +1,56 @@
+<UserControl x:Class="LiveDownloader.App.Views.BatchFilterPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="0,0,3,0">
+        <TextBlock Style="{StaticResource Secondary}" Text="只筛选打开此窗口时的待录制任务。按所选条件精确匹配，有多档时优先选择最高画质。"/>
+        <UniformGrid Columns="2" Margin="0,17,0,19">
+            <StackPanel Margin="0,0,6,0">
+                <TextBlock Text="分辨率" Margin="0,0,0,7" FontWeight="SemiBold"/>
+                <ComboBox x:Name="HeightBox" ItemsSource="{Binding Heights}" SelectedItem="{Binding Height, Mode=TwoWay}"
+                          DisplayMemberPath="Label" AutomationProperties.Name="筛选分辨率"/>
+            </StackPanel>
+            <StackPanel Margin="6,0,0,0">
+                <TextBlock Text="帧率" Margin="0,0,0,7" FontWeight="SemiBold"/>
+                <ComboBox x:Name="RateBox" ItemsSource="{Binding Rates}" SelectedItem="{Binding Rate, Mode=TwoWay}"
+                          DisplayMemberPath="Label" AutomationProperties.Name="筛选帧率"/>
+            </StackPanel>
+        </UniformGrid>
+        <DockPanel Margin="0,0,0,9">
+            <TextBlock Text="应用预览" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right"
+                       VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+        <Border CornerRadius="9" Padding="13,2" Background="{StaticResource Input}">
+            <ScrollViewer MaxHeight="285" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,10,6,10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Card.Identity}" ToolTip="{Binding Card.Title}" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Before, StringFormat='当前    {0}'}" FontSize="12" Margin="0,4,0,3"
+                                               Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Before}"/>
+                                    <TextBlock Text="{Binding Result, StringFormat='结果    {0}'}" FontSize="13"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Matched}" Value="False">
+                                                        <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+        <TextBlock Style="{StaticResource Secondary}" Margin="0,12,0,0" Text="只改变匹配项的画质。「全部开始」仍会包含未匹配的待录制任务，可先逐路调整画质。"/>
+    </StackPanel>
+</UserControl>

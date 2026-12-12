@@ -60,8 +60,8 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.3.1" FontSize="12" Foreground="{StaticResource Dim}"/>
-                            <TextBlock Text="单路录制" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="v0.4.0" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -168,14 +168,16 @@
                             <TextBlock Style="{StaticResource Secondary}"
                                        Text="只添加获授权的公开直播。确认录制后才会保存媒体。链接只在本次会话使用，请勿输入密码或 Cookie。"/>
                         </DockPanel>
-                        <DockPanel Margin="0,17,0,0" x:Name="SignalPanel">
-                            <Button DockPanel.Dock="Right" x:Name="SignalButton" Click="AddSignal" Content="添加测试直播"
-                                    AutomationProperties.Name="添加测试直播" Style="{StaticResource Compact}" Margin="14,0,0,0"/>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="没有测试链接？" FontWeight="SemiBold"/>
-                                <TextBlock Text="在本机播放 90 秒带时间码和提示音的测试流。" Style="{StaticResource Secondary}" Margin="0,4,0,0"/>
-                            </StackPanel>
-                        </DockPanel>
+                        <StackPanel Margin="0,17,0,0" x:Name="SignalPanel">
+                            <TextBlock Text="本机测试直播" FontWeight="SemiBold"/>
+                            <TextBlock Text="带时间码与提示音，每路 90 秒。添加 3 路可体验不同画质的批量筛选。" Style="{StaticResource Secondary}" Margin="0,4,0,10"/>
+                            <UniformGrid Columns="2">
+                                <Button x:Name="SignalButton" Click="AddSignal" Content="添加测试直播" Margin="0,0,5,0"
+                                        AutomationProperties.Name="添加测试直播" Style="{StaticResource Compact}"/>
+                                <Button x:Name="GroupSignalButton" Click="AddSignal" Content="添加 3 路测试直播" Margin="5,0,0,0"
+                                        AutomationProperties.Name="添加 3 路测试直播" Style="{StaticResource Compact}"/>
+                            </UniformGrid>
+                        </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="TemporaryPanel" Visibility="Collapsed">
                         <TextBlock Text="默认保存目录" Style="{StaticResource Secondary}"/>
@@ -189,16 +191,23 @@
                         <TextBlock Style="{StaticResource Secondary}" Margin="0,12,0,0"
                                    Text="只影响本次会话之后开始的录制。已开录的任务继续写入原目录。恢复默认或退出后清除临时选择。"/>
                     </StackPanel>
+                    <views:BatchFilterPanel x:Name="FilterPanel" Visibility="Collapsed"/>
                     <views:RecordingPanel x:Name="RecordPanel" Visibility="Collapsed"/>
                     <StackPanel x:Name="StopPanel" Visibility="Collapsed">
-                        <Border Background="{StaticResource Input}" CornerRadius="9" Padding="15">
-                            <StackPanel>
-                                <TextBlock x:Name="StopTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding ProgressLabel}" Margin="0,7,0,0" Foreground="{StaticResource Mint}"/>
-                                <TextBlock Text="{Binding Destination}" ToolTip="{Binding Destination}" Margin="0,7,0,0"
-                                           TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" FontSize="12"/>
-                            </StackPanel>
-                        </Border>
+                        <ItemsControl x:Name="StopItems">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Input}" CornerRadius="9" Padding="13,11" Margin="0,0,3,7">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Identity}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding ProgressLabel}" Margin="0,5,0,0" Foreground="{StaticResource Mint}"/>
+                                            <TextBlock Text="{Binding Destination}" ToolTip="{Binding Destination}" Margin="0,5,0,0"
+                                                       TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" FontSize="12"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <TextBlock x:Name="StopHint" Style="{StaticResource Secondary}" Margin="0,15,0,0"/>
                     </StackPanel>
                     </Grid>

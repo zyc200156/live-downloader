@@ -73,6 +73,22 @@
                                 <ComboBoxItem Content="MP4" Tag="{x:Static rec:RecordingContainer.Mp4}"/>
                             </ComboBox>
                         </Grid>
+                        <Border Height="1" Background="{StaticResource Line}"/>
+                        <Grid Margin="0,19">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Text="并发上限" FontWeight="SemiBold"/>
+                                <TextBlock Text="同时录制 1 至 6 路。降低上限不会停止已开录的任务，超出的任务保留待录制。"
+                                           Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" x:Name="LimitBox" Width="158" VerticalAlignment="Center"
+                                      ItemsSource="{Binding Limits}" SelectedItem="{Binding LimitDraft, Mode=TwoWay}"
+                                      AutomationProperties.Name="并发上限">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding StringFormat={}{0} 路}"/></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
                     </StackPanel>
                 </Border>
                 <TextBlock Text="当前会话" FontWeight="SemiBold" Margin="0,26,0,12"/>

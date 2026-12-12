@@ -43,7 +43,34 @@
         </Style>
     </UserControl.Resources>
     <StackPanel Margin="0,0,3,0">
-        <Border CornerRadius="9" BorderBrush="{StaticResource Line}" BorderThickness="1"
+        <StackPanel x:Name="BatchSummary" Visibility="Collapsed">
+            <TextBlock x:Name="BatchHint" Style="{StaticResource Secondary}" Margin="0,0,0,9"/>
+            <Border Background="{StaticResource Input}" CornerRadius="9" Padding="13,4">
+                <ItemsControl x:Name="BatchItems">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,6">
+                                <TextBlock Text="{Binding Card.Identity}" ToolTip="{Binding Card.Title}"
+                                           TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Failed}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </StackPanel>
+        <Border x:Name="SingleSummary" CornerRadius="9" BorderBrush="{StaticResource Line}" BorderThickness="1"
                 Background="{StaticResource Input}" Padding="12">
             <DockPanel>
                 <Grid Width="92" Height="52" Margin="0,0,13,0">

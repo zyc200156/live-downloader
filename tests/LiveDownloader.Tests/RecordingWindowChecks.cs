@@ -21,7 +21,7 @@ internal static class RecordingWindowChecks
         var store = new PreferenceStore(Path.Combine(root, "profile", "preferences.json"));
         var first = Directory.CreateDirectory(Path.Combine(root, "录制目录 A")).FullName;
         var second = Directory.CreateDirectory(Path.Combine(root, "录制目录 B")).FullName;
-        Assert.True(store.TrySave(new(first, 0), out _), "save test folder");
+        Assert.True(store.TrySave(new(first, 0, RecordingLimit: 1), out _), "save test folder");
         var window = CreateWindow(store, probe, service);
         await window.Recordings.Loaded;
         var tasks = Find<TaskView>(window, "TaskPage");
@@ -89,7 +89,8 @@ internal static class RecordingWindowChecks
         window.Board.Remove(card);
         window.Board.Add(origin.Input.Address.OriginalString + "-other");
         await window.Board.WaitForIdleAsync();
-        Assert.True(window.Board.AllCount == 2 && card.IsRecording && window.Board.ReadyCount == 2,
+        Assert.True(window.Board.AllCount == 2 && card.IsRecording && window.Board.ReadyCount == 1 &&
+            window.Board.RecordingCount == 1,
             "active card immutable while new link is parsed");
         Click(Find<Button>(window, "TemporaryButton"));
         Find<TextBox>(window, "TemporaryPath").Text = second;
@@ -97,7 +98,7 @@ internal static class RecordingWindowChecks
         Assert.True(card.Destination == first && window.Settings.EffectiveDirectory == second, "session override isolated");
         await Settle();
         Click(ActionButton(tasks, window.Board.Cards[1], "RecordButton"));
-        Assert.True(window.Recordings.Active == card && !overlay.IsVisible, "second recording refused");
+        Assert.True(window.Recordings.Stoppable.SequenceEqual([card]) && !overlay.IsVisible, "second recording refused");
         Click(ActionButton(tasks, card, "StopButton"));
         await Settle();
         Capture(window, snapshots, "stop");
@@ -177,7 +178,7 @@ internal static class RecordingWindowChecks
         Assert.Passed("WPF recording, timing, stop/exit confirmation, locked paths, single slot and history after restart");
     }
 
-    private static Button ActionButton(DependencyObject parent, TaskCard card, string name)
+    internal static Button ActionButton(DependencyObject parent, TaskCard card, string name)
     {
         static IEnumerable<Button> Buttons(DependencyObject view)
         {
@@ -188,7 +189,7 @@ internal static class RecordingWindowChecks
         return Buttons(parent).Single(b => b.DataContext == card && b.Name == name);
     }
 
-    private static async Task Until(Func<bool> predicate, string operation)
+    internal static async Task Until(Func<bool> predicate, string operation)
     {
         for (int i = 0; i < 450; i++)
         {

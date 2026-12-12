@@ -16,6 +16,7 @@ internal sealed class RecordingOrigin : IAsyncDisposable
     public bool IsEvent { get; set; } = true;
     public bool Fragmented { get; set; }
     public bool Avc { get; set; }
+    public bool LateAudio { get; set; }
     public bool Flv { get; set; }
     public bool Split { get; set; }
     public bool KeepLive { get; set; }
@@ -59,6 +60,10 @@ internal sealed class RecordingOrigin : IAsyncDisposable
             "-c:a", "aac", "-b:a", "96k", "-f", "hls", "-hls_time", "1", "-hls_list_size", "0",
             "-hls_segment_filename", "v%03d.ts", "avc.m3u8"]);
         await RunAsync(["-i", "avc.m3u8", "-c", "copy", "-f", "flv", "test.flv"]);
+        // Keep the first segment video-only. A 1.5 s probe misses the AAC sample rate.
+        await RunAsync(["-i", "test.flv", "-itsoffset", "1.72", "-i", "test.flv", "-map", "0:v", "-map", "1:a",
+            "-c", "copy", "-max_interleave_delta", "0", "-f", "hls", "-hls_time", "1", "-hls_list_size", "0",
+            "-hls_segment_filename", "d%03d.ts", "delayed.m3u8"]);
     }
 
     public StreamInfo Info(int height = 180)
@@ -105,7 +110,7 @@ internal sealed class RecordingOrigin : IAsyncDisposable
         if (path is "/media.m3u8" or "/sound.m3u8")
         {
             bool sound = path == "/sound.m3u8";
-            string key = sound ? "a" : Avc ? "v" : Fragmented ? "m" : "s";
+            string key = sound ? "a" : LateAudio ? "d" : Avc ? "v" : Fragmented ? "m" : "s";
             bool advanced = Requests.Any(x => x.StartsWith(key, StringComparison.Ordinal));
             int count = advanced && !KeepLive ? 12 : InitialCount;
             var body = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n");

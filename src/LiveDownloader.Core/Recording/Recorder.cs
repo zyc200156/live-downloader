@@ -3,7 +3,8 @@ namespace LiveDownloader.Core.Recording;
 public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecorder
 {
     private readonly RecordingResolver _resolver = new(probe);
-    private int _busy;
+    // Job state lives inside RunAsync. Only admission and removal share a lock.
+    private readonly HashSet<string> _running = new(StringComparer.Ordinal);
 
     public async Task<RecordingOptions> CheckAsync(LinkInput input, StreamFormat format, CancellationToken cancellation)
     {
@@ -19,10 +20,15 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
     public async Task<RecordingResult> RecordAsync(RecordingRequest request,
         IProgress<RecordingProgress> progress, CancellationToken stop)
     {
-        if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
-            throw new InvalidOperationException("已在录制另一场直播。");
+        lock (_running)
+        {
+            if (_running.Count >= Preferences.MaxRecordings)
+                throw new InvalidOperationException("已达到录制上限。");
+            if (!_running.Add(request.Input.Key))
+                throw new InvalidOperationException("此链接正在录制。");
+        }
         try { return await RunAsync(request, progress, stop).ConfigureAwait(false); }
-        finally { Interlocked.Exchange(ref _busy, 0); }
+        finally { lock (_running) _running.Remove(request.Input.Key); }
     }
 
     private async Task<RecordingResult> RunAsync(RecordingRequest request,

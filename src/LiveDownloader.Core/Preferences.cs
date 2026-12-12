@@ -4,8 +4,10 @@ using LiveDownloader.Core.Recording;
 namespace LiveDownloader.Core;
 
 public sealed record Preferences(string DirectoryPath, int DefaultHeight,
-    RecordingContainer DefaultContainer = RecordingContainer.Mkv)
+    RecordingContainer DefaultContainer = RecordingContainer.Mkv, int RecordingLimit = 4)
 {
+    public const int MaxRecordings = 6;
+    internal bool ValidLimit => RecordingLimit is >= 1 and <= MaxRecordings;
     public static readonly IReadOnlyList<int> Heights = [0, 2160, 1440, 1080, 720, 480, 360];
 
     public static Preferences Defaults()
@@ -51,7 +53,8 @@ public sealed class PreferenceStore(string file)
             using var stream = File.OpenRead(file);
             if (stream.Length > 65536) throw new InvalidDataException();
             var saved = JsonSerializer.Deserialize<Preferences>(stream);
-            if (saved is null || !Preferences.Heights.Contains(saved.DefaultHeight) || !Enum.IsDefined(saved.DefaultContainer))
+            if (saved is null || !saved.ValidLimit || !Preferences.Heights.Contains(saved.DefaultHeight) ||
+                !Enum.IsDefined(saved.DefaultContainer))
                 throw new InvalidDataException();
             if (Preferences.IsLocalDirectory(saved.DirectoryPath))
                 return saved;
@@ -71,6 +74,11 @@ public sealed class PreferenceStore(string file)
         if (!Preferences.IsLocalDirectory(value.DirectoryPath))
         {
             warning = "请选择一个可以访问的本地文件夹。";
+            return false;
+        }
+        if (!value.ValidLimit)
+        {
+            warning = $"并发上限应为 1 至 {Preferences.MaxRecordings} 路。";
             return false;
         }
         if (!Enum.IsDefined(value.DefaultContainer))

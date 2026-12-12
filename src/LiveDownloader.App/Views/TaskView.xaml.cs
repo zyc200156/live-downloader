@@ -10,8 +10,27 @@ public partial class TaskView : UserControl
     public event Action<TaskCard?, bool>? EditRequested;
     public event Action<TaskCard>? RecordRequested;
     public event Action<TaskCard>? StopRequested;
+    public event Action? BatchRequested;
+    public event Action? StartAllRequested;
+    public event Action? StopAllRequested;
 
     public TaskView() => InitializeComponent();
+
+    public static readonly DependencyProperty CompactProperty = DependencyProperty.Register(
+        nameof(Compact), typeof(bool), typeof(TaskView));
+    public bool Compact
+    {
+        get => (bool)GetValue(CompactProperty);
+        private set => SetValue(CompactProperty, value);
+    }
+
+    private void ArrangeToolbar(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Width < 795;
+        Compact = compact;
+        Grid.SetRow(BatchActions, compact ? 1 : 0);
+        BatchActions.Margin = compact ? new Thickness(0, 10, 0, 0) : new Thickness(0, 0, 0, 7);
+    }
 
     private void SelectFilter(object sender, RoutedEventArgs e)
     {
@@ -34,6 +53,9 @@ public partial class TaskView : UserControl
     private void Stop(object sender, RoutedEventArgs e) => Board.Cancel(Card(sender));
     private void Record(object sender, RoutedEventArgs e) => RecordRequested?.Invoke(Card(sender));
     private void StopRecording(object sender, RoutedEventArgs e) => StopRequested?.Invoke(Card(sender));
+    private void ShowFilter(object sender, RoutedEventArgs e) => BatchRequested?.Invoke();
+    private void StartAll(object sender, RoutedEventArgs e) => StartAllRequested?.Invoke();
+    private void StopAll(object sender, RoutedEventArgs e) => StopAllRequested?.Invoke();
     private void Retry(object sender, RoutedEventArgs e) => Board.Retry(Card(sender));
     private void Remove(object sender, RoutedEventArgs e) => Board.Remove(Card(sender));
     private void CancelAll(object sender, RoutedEventArgs e) => Board.CancelAll();

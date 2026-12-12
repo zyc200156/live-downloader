@@ -1,20 +1,30 @@
-# Windows 单路录制验证版
+# Windows 多路录制验证版
 
-[首页](../README.md) · [中文菜单补丁 #5](https://github.com/zyc200156/live-downloader/issues/5) · [开发阶段](development.md)
+[首页](../README.md) · [多路录制与批量筛选 #6](https://github.com/zyc200156/live-downloader/issues/6) · [开发阶段](development.md)
 
-## 0.3.1 输入框菜单
+## 0.4.0 多路录制与批量筛选
 
-[验证包及校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.1-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48998623288)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/791295770da8bc3b3f9aed1bd71db54ef441abfe/.github/workflows/preview-windows.yml)相对[补丁源码](https://github.com/zyc200156/live-downloader/commit/ab88683a1ac6c56f47cad355d08ff9a1c423d720)仅增加发布工作流。23 组检查通过，包含 Windows 剪贴板实测。
+| 操作 | 范围和结果 |
+| --- | --- |
+| 调整并发上限 | 默认 4 路，1 至 6 路可选，保存后生效。旧版设置自动使用 4 路。降低上限不打断运行中的任务。左下角显示占用数和上限。 |
+| 批量筛选 | 预览打开窗口时的全部待录制任务，包括其他标签页上的任务。分辨率按高度、帧率按界面显示的数值（最多两位小数）精确匹配，59.94 与 60 不等。不限时优先高分辨率、高帧率。指定的参数未知时不匹配。 |
+| 应用筛选 | 只应用匹配项。未匹配的卡片保留原画质并显示原因，仍会参与「全部开始」，可先手动选档。取消预览不产生改动。已开录、解析中及预览后新到的任务不受影响。 |
+| 全部开始 | 按列表顺序复核名额内的任务，逐路显示结果。只给可开录的任务提供共同支持的起点与封装，每路单独核对开播分片。确认后开始，跳过复核失败的条目，其他任务不会自动补位。 |
+| 单路与全部停止 | 「停止」只处理选中任务。「全部取消」显示可停止的录制、进度和目录。确认停止清单内的任务，保留已录内容。「继续录制」放弃操作。自然结束的任务会从清单移除。 |
+| 收尾与历史 | 每路有自己的 FFmpeg 进程、输出文件和取消信号。复核、录制和收尾占用名额，完成文件校验及历史写入后释放。某路故障不取消其他路。历史按开始时间倒序。 |
 
-「添加直播」与「修改链接」、指定时长和临时目录使用同一套中文右键菜单。剪切、复制、粘贴沿用 WPF 编辑命令，快捷键为 `Ctrl+X`、`Ctrl+C`、`Ctrl+V`。只读目录只允许复制选中的文字。
+### 本机试录
 
-## 0.3.0 的范围
+1. 按 `Ctrl+N`，输入框留空，点「添加 3 路测试直播」。前两路提供 360p 30 fps 和 180p 25 fps，第三路只提供 180p 25 fps。点「添加测试直播」可单独加一路 180p。
+2. 将前两路先选为 180p，批量筛选 360p、30 fps。取消后检查原选项，再确认应用，观察两路匹配和一路保留。点「全部开始」，确认清单、起点、时长、格式及目录。
+3. 等进度前进后试「全部取消 → 继续录制」。再单独停止一路，确认「全部取消」只列出剩余两路。到「录制历史」核对三个文件。
+4. 样例由 FFmpeg 的 `testsrc2` 和 `sine` 生成，含时间码与每秒提示音。每路 90 秒，初始预留 10 秒回看。下播后可移除再添加。最多保留 6 路本机信号，移除任务或退出会关闭相应回环服务。播放器需要支持 MPEG-4 Part 2 和 AAC。
 
-[验证包与校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.0-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48994284126)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/8878c691d811525b4aaca511c320cde52fce215a/.github/workflows/preview-windows.yml)相对[本步源码](https://github.com/zyc200156/live-downloader/commit/edca2ee69bc65dff36d07a5214046df692554b4d)仅增加发布工作流。
+## 直播源与录制行为
 
-- [0.2.0 已验收的解析与偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)继续可用。每批最多 20 条，最多 200 张卡片，同时解析 2 条，每条最多等待 45 秒。可单独取消、编辑、重试或移除。
+- [0.2.0 已验收的解析与偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)继续可用。每批最多 20 条，最多 200 张卡片，解析与复核共用 2 个 yt-dlp 名额，每次执行最多等待 45 秒。可单独取消、编辑、重试或移除。
 - [yt-dlp 2026.12.06](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06) 只解析公开链接。未标明直播状态、需要账号、必须使用额外 JS 运行时或受保护的内容不保证可用。缺少目标分辨率时先选最高可用档，确认录制后不自动换档。
-- 一次录制一场，支持未加密的 HLS 和 HTTP-FLV。打开录制选项和确认启动时都会重新检查直播与所选格式。录制期间可以解析其他链接。更换默认或临时目录不影响正在写入的文件。
+- 支持未加密的 HLS 和 HTTP-FLV。打开录制选项和确认启动时都会重新检查直播与所选格式。录制期间可以解析其他链接。更换默认或临时目录不影响正在写入的文件。
 - [FFmpeg 9.1](https://ffmpeg.org/download.html) 复制所选音视频流。默认 MKV，识别为 H.264、H.265、AV1 或 MPEG-4 视频搭配 AAC、MP3 或 AC3 时可选分片 MP4。实际播放仍需本机播放器支持相应编码。
 
 | 操作 | 行为 |
@@ -25,24 +35,32 @@
 | 录到下播 | HLS 读取到结束标记，HTTP-FLV 读取到连接正常结束。网络错误、分片缺失和流切换可能导致中断。 |
 | 停止与退出 | 先确认，取消则继续。停止后等待封装与校验。ffprobe 核对音视频轨道、已知分辨率、起始时间差和时长。通过才改名。中断时保留已有 `.part.mkv` 或 `.part.mp4`，不覆盖旧文件。 |
 
-### 本机试录
+## 验证记录
 
-1. 在「添加直播」的空输入框下点击「添加测试直播」。测试流由 FFmpeg 的 `testsrc2` 和 `sine` 生成，画面左上角有时间码，每秒有提示音。只在本机回环地址提供这组固定分片。再次添加会重开测试，移除卡片或退出程序关闭服务。
-2. 共 90 秒，初始预留 10 秒供回看。先选「从头开始」和 5 秒，检查文件是否从零秒画面开始。再录「从当前开始」，确认画面已有时间偏移。可选录到下播或中途点停止。
-3. 从「录制历史」查看状态、文件位置和时长。已中断的文件可能无法播放。自动重试、片段恢复、多路录制、账号和安装器按[开发计划](development.md)分阶段实现。
+### 0.4.0 多路与筛选
 
-样例编码为 MPEG-4 Part 2 和 AAC。若系统播放器无法解码，请用支持这两种编码的播放器复核。
+- 实录测试使用三个独立回环地址，先录两路，切换临时目录后提高上限再启动第三路。检查原目录不变、单路停止、全部停止、成片解码及历史。不读取账号或录制第三方直播。
+- 部分 HLS 首段只有视频。FFmpeg 的输入探测预算改为 3 秒、4 MiB。额外构造 AAC 延后约 1.72 秒的 H.264 / TS 样例，核对分片 MP4 的音视频、时长和首帧。修正后本机连续 10 轮录制链路检查通过。
+- 窗口检查覆盖 840 × 520 最小布局和 175% 渲染。物理显示器、真实站点和本机播放器仍需人工复测。
 
-### 本次验证记录
+### 0.3.1 输入框菜单
+
+[验证包及校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.1-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48998623288)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/791295770da8bc3b3f9aed1bd71db54ef441abfe/.github/workflows/preview-windows.yml)相对[补丁源码](https://github.com/zyc200156/live-downloader/commit/ab88683a1ac6c56f47cad355d08ff9a1c423d720)仅增加发布工作流。23 组检查通过，包含 Windows 剪贴板实测。
+
+「添加直播」与「修改链接」、指定时长和临时目录使用同一套中文右键菜单。剪切、复制、粘贴沿用 WPF 编辑命令，快捷键为 `Ctrl+X`、`Ctrl+C`、`Ctrl+V`。只读目录只允许复制选中的文字。
+
+### 0.3.0 单路录制
+
+[验证包与校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.0-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48994284126)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/8878c691d811525b4aaca511c320cde52fce215a/.github/workflows/preview-windows.yml)相对[本步源码](https://github.com/zyc200156/live-downloader/commit/edca2ee69bc65dff36d07a5214046df692554b4d)仅增加发布工作流。
 
 - [0.3.0 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)，覆盖从头、从当前、限时、下播、停止与退出、目录、历史和实际直播。[右键菜单中文化](https://github.com/zyc200156/live-downloader/issues/5)单独跟踪。
 - GitHub 构建和干净源码配合发布包组件均通过 21 组测试。重新下载 ZIP 后核对 SHA-256，运行包内 EXE 验证文件夹选择、两种起点、指定时长、停止确认和录制历史。
 - 自制 1080p 59.94 fps H.264 / AAC 信号覆盖 TS、分片 MP4 和 HTTP-FLV。检查首帧和完整解码，并验证滑动清单中的独立音轨与断流时的片段保留。
 - Mux 与哔哩哔哩公开样本只做解析和开录前检查。本次均可从当前开始，音频编码信息不足时使用 MKV。不同站点、播放器与实际屏幕缩放需人工验证。
 
-### 本机数据
+## 本机数据
 
-- `%LOCALAPPDATA%\LiveDownloader\preferences.json` 保存默认目录、分辨率和封装。`history\` 逐项保存标题、规格、结果、时间和本地文件位置。损坏条目会跳过并提示。早期版本的设置可继续使用。
+- `%LOCALAPPDATA%\LiveDownloader\preferences.json` 保存默认目录、分辨率、封装和并发上限。`history\` 逐项保存标题、规格、结果、时间和本地文件位置。损坏条目会跳过并提示。早期版本的设置可继续使用。
 - 不保存输入链接、临时目录偏好、请求头或解析器原始输出。直播链接经标准输入传给 yt-dlp。选中媒体由应用读取，经管道送入 FFmpeg，不将媒体链接写进命令行。分享截图时遮盖本地路径与账号。
 
 ## 从源码构建
@@ -67,6 +85,9 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
 | [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | 自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
 | [窗口操作](../tests/LiveDownloader.Tests/RecordingWindowChecks.cs) | 在独立临时目录验证录制、目录锁定、停止、关闭和重启。传入 `--snapshots <目录>` 可输出布局图。 |
+| [批量筛选](../tests/LiveDownloader.Tests/BatchChecks.cs) | 旧版设置迁移、上限、未知与小数帧率、未匹配保留、取消及过期预览 |
+| [多路窗口](../tests/LiveDownloader.Tests/MultiWindowChecks.cs) | 模拟 6 路，检查复核失败、名额变更、故障隔离和退出。 |
+| [三路实录](../tests/LiveDownloader.Tests/MultiSignalChecks.cs) | 使用随包工具解析 3 路本机直播，验证画质、并发、目录隔离、停止范围、完整解码与句柄释放。 |
 | [输入框菜单](../tests/LiveDownloader.Tests/MenuChecks.cs) | 默认检查中文文案、快捷键提示、选区、命令目标和只读状态。仅在临时测试机上给发布脚本加 `-TestClipboard` 测试真实剪切、复制和粘贴，该选项会覆盖剪贴板。 |
 | 联网抽测 | 追加 `--live-file <文本文件>`，每行一个已获授权的公开地址，至少一条正在直播。只检查解析，样本与截图保留在仓库外。 |
 
