@@ -1,4 +1,4 @@
-Live Downloader 0.3.0 · Windows 11 x64 单路录制验证版
+Live Downloader 0.3.1 · Windows 11 x64 输入框菜单修正版
 
 完整解压到新目录，保留 tools 文件夹和其中的 test-signal.zip，双击 LiveDownloader.exe。
 程序未签名。包内已包含 .NET 桌面运行时、yt-dlp、FFmpeg 和 ffprobe，无需另装依赖。
@@ -15,4 +15,5 @@ Live Downloader 0.3.0 · Windows 11 x64 单路录制验证版
 
 本版一次录制一场。支持未加密 HLS 和 HTTP-FLV。受站点、地区、编码和回看能力限制。
 本机数据在 %LOCALAPPDATA%\LiveDownloader，包含偏好和录制历史，不保存直播地址。
-反馈请前往 https://github.com/zyc200156/live-downloader/issues/3 ，截图时请遮盖个人路径、账号与链接。
+0.3.1 修正了输入框右键菜单。剪切、复制、粘贴仍可使用 Ctrl+X、Ctrl+C、Ctrl+V。
+反馈请前往 https://github.com/zyc200156/live-downloader/issues/5 ，截图时请遮盖个人路径、账号与链接。

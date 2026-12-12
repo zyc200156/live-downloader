@@ -1,6 +1,10 @@
 # Windows 单路录制验证版
 
-[首页](../README.md) · [Issue #3](https://github.com/zyc200156/live-downloader/issues/3) · [开发阶段](development.md)
+[首页](../README.md) · [中文菜单补丁 #5](https://github.com/zyc200156/live-downloader/issues/5) · [开发阶段](development.md)
+
+## 0.3.1 输入框菜单
+
+「添加直播」与「修改链接」、指定时长和临时目录使用同一套中文右键菜单。剪切、复制、粘贴沿用 WPF 编辑命令，快捷键为 `Ctrl+X`、`Ctrl+C`、`Ctrl+V`。只读目录只允许复制选中的文字。
 
 ## 0.3.0 的范围
 
@@ -47,7 +51,7 @@
 ./build/Publish.ps1
 ```
 
-[发布脚本](../build/Publish.ps1)校验上游文件，按 [ffmpeg.sh](../build/ffmpeg.sh) 编译未修改的 FFmpeg 源码，内嵌本次二进制 SHA-256，生成测试流，运行测试并自包含发布。输出为 `.artifacts/LiveDownloader-0.3.0-win-x64.zip` 和 `.sha256`。随包附 FFmpeg 源码、构建参数和[第三方声明](../build/SOURCES.txt)。
+[发布脚本](../build/Publish.ps1)校验上游文件，按 [ffmpeg.sh](../build/ffmpeg.sh) 编译未修改的 FFmpeg 源码，内嵌本次二进制 SHA-256，生成测试流，运行测试并自包含发布。输出为 `.artifacts/LiveDownloader-<版本>-win-x64.zip` 和 `.sha256`。随包附 FFmpeg 源码、构建参数和[第三方声明](../build/SOURCES.txt)。
 
 MSYS2 安装在其他位置时传入 `-MsysBash <bash.exe 路径>`。复用自己按同一脚本编译的可信源码目录时可传 `-MediaDirectory <ffmpeg-9.1 目录>`。依赖准备好后，可单独运行应用或测试。
 
@@ -61,6 +65,7 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
 | [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | 自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
 | [窗口操作](../tests/LiveDownloader.Tests/RecordingWindowChecks.cs) | 在独立临时目录验证录制、目录锁定、停止、关闭和重启。传入 `--snapshots <目录>` 可输出布局图。 |
+| [输入框菜单](../tests/LiveDownloader.Tests/MenuChecks.cs) | 默认检查中文文案、快捷键提示、选区、命令目标和只读状态。仅在临时测试机上给发布脚本加 `-TestClipboard` 测试真实剪切、复制和粘贴，该选项会覆盖剪贴板。 |
 | 联网抽测 | 追加 `--live-file <文本文件>`，每行一个已获授权的公开地址，至少一条正在直播。只检查解析，样本与截图保留在仓库外。 |
 
 [核心实现](../src/LiveDownloader.Core/Recording)负责清单、管道、校验和历史。[桌面端](../src/LiveDownloader.App)的 `ViewModels` 管理任务、录制和设置，`Views` 负责交互。

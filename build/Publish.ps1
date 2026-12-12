@@ -3,7 +3,8 @@
 [CmdletBinding()]
 param(
     [string]$MsysBash = 'C:\msys64\usr\bin\bash.exe',
-    [string]$MediaDirectory
+    [string]$MediaDirectory,
+    [switch]$TestClipboard
 )
 
 $ErrorActionPreference = 'Stop'
@@ -78,8 +79,11 @@ try {
     & "$PSScriptRoot/New-TestSignal.ps1"
 
     Invoke-DotNetBuildStep build LiveDownloader.slnx -c Release --nologo
+    # Only opt into overwriting the clipboard on a disposable test desktop.
+    $extraChecks = @()
+    if ($TestClipboard) { $extraChecks += '--test-clipboard' }
     Invoke-DotNetBuildStep run --project tests/LiveDownloader.Tests -c Release --no-build -- `
-        --tool "$cache/yt-dlp.exe" --media-tools "$cache"
+        --tool "$cache/yt-dlp.exe" --media-tools "$cache" @extraChecks
     Invoke-DotNetBuildStep publish src/LiveDownloader.App/LiveDownloader.App.csproj -c Release -r win-x64 `
         --self-contained true -o $stage "-p:RuntimeFrameworkVersion=$desktopVersion" `
         '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:EnableCompressionInSingleFile=true' `

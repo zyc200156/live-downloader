@@ -117,9 +117,11 @@ internal static class WindowChecks
     internal static async Task Settle() => await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
     internal static void Capture(MainWindow window, string? folder, string name, double scale = 1)
+        => CaptureElement((FrameworkElement)window.Content, folder, name, scale);
+
+    internal static void CaptureElement(FrameworkElement visual, string? folder, string name, double scale = 1)
     {
         if (folder == null) return;
-        var visual = (FrameworkElement)window.Content;
         visual.UpdateLayout();
         var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth * scale),
             (int)Math.Ceiling(visual.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
