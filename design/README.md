@@ -1,8 +1,8 @@
 # Live Downloader · 界面评审
 
-[Issue #1](https://github.com/zyc200156/live-downloader/issues/1) 正在收集对界面、快捷方式图标和开发方案的意见。
+[Issue #1 已通过人工评审](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652586258)。这里保留评审时的交互原型、22 张效果图和快捷方式图标。正式版行为见[产品需求](../docs/requirements.md)。
 
-[下载 Windows 11 x64 验证包](https://raw.githubusercontent.com/zyc200156/live-downloader/preview-issue-1/artifacts/LiveDownloader-Preview-win-x64.zip) · [本轮反馈](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652318938)
+[下载 Windows 11 x64 验证包 03](https://raw.githubusercontent.com/zyc200156/live-downloader/8c87507651aa8e080f6664012dd7fe0bef707229/artifacts/LiveDownloader-Preview-win-x64.zip) · [SHA-256](https://raw.githubusercontent.com/zyc200156/live-downloader/8c87507651aa8e080f6664012dd7fe0bef707229/artifacts/LiveDownloader-Preview-win-x64.zip.sha256) · [验证步骤](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652450694)
 
 完整解压后打开 `LiveDownloader.Preview.exe`，可用文件资源管理器检查目录切换。也可用 Chrome 或 Edge 打开包内的 `Preview.html` 或源码中的 [review/index.html](review/index.html)，浏览器会显示模拟文件夹。
 
@@ -53,3 +53,7 @@
 | ![安装完成](screens/12b-finish.webp) | <img src="icon/live-downloader.png" width="96" alt="直播信号与下载箭头"> <br> [Windows ICO](icon/live-downloader.ico) · [SVG](icon/live-downloader.svg) · [PNG](icon/live-downloader.png) |
 
 示例封面由 AI 生成。界面线性图标使用 [Lucide](review/LICENSE-lucide.txt)。站点和画质仅作演示，实际支持范围待实测。
+
+## 重新构建原型
+
+在 Windows x64 上，从仓库根目录运行 `.\design\windows\build.ps1`。脚本用系统 .NET Framework 编译器构建 WinForms 外壳，下载并校验固定版本的 WebView2 SDK，将独立 HTML、EXE、配套文件和许可打包到 `design/windows/out/`。本地已有对应的 NuGet 包时可用 `-SdkArchive` 指定其路径。
