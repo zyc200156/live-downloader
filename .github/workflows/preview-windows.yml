@@ -1,0 +1,56 @@
+name: Windows preview for issue 8
+on:
+  push:
+    branches: [preview-issue-8]
+permissions:
+  contents: write
+concurrency:
+  group: windows-preview-issue-8
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.repository == 'zyc200156/live-downloader'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+          cache: false
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+      - name: Compile FFmpeg, run the Windows tests and verify the portable package
+        run: ./build/Publish.ps1 -TestClipboard
+      - name: Publish the verified Windows package as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $file = '.artifacts/LiveDownloader-0.6.0-win-x64.zip'
+          $tag = 'v0.6.0-preview.1'
+          $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+          if ((Get-Content "$file.sha256" -Raw).Trim() -ne "$hash  $(Split-Path $file -Leaf)") {
+              throw 'Invalid package checksum'
+          }
+          $body = @"
+          Windows 11 x64 账号管理与授权解析验证包，供 #8 人工验证。
+
+          下载下方 **LiveDownloader-0.6.0-win-x64.zip**，完整解压后运行 LiveDownloader.exe。程序未签名，随包提供 .NET 运行时、yt-dlp、FFmpeg、ffprobe、测试信号和许可文件。仅处理获准访问和录制的直播。
+
+          **先用本机测试账号试录**。在「账号管理」创建测试账号，按 Ctrl+N 选中它，点「添加测试直播」，再选择画质、起点和时长。测试信号无需联网或真实文件。使用自己的站点文件时，默认仅本次有效。勾选记住后使用当前 Windows 用户加密保存。解析器会在受限目录使用临时明文副本，结束后清理。
+
+          本次自动测试仅使用虚构授权和自制信号。真实站点的格式和登录有效性以站点响应为准。请勿提交授权文件、账号、Cookie 或私密链接。操作与反馈见 [Issue #8](https://github.com/zyc200156/live-downloader/issues/8)。
+
+          SHA-256  $hash
+          "@
+          gh release create $tag $file "$file.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.6.0 · 账号管理与授权解析验证版' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
