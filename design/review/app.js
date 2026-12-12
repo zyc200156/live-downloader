@@ -58,7 +58,7 @@ function sidebar() {
     </nav>
     <div class="side-foot">
       <section class="disk">
-        <div class="line">${icon('hard-drive', 17)}<b>本地磁盘 (${esc(preferences.directory[0].toUpperCase())}:)</b></div>
+        <div class="line">${icon('hard-drive', 17)}<b>本地磁盘 (${esc(currentDirectory()[0].toUpperCase())}:)</b></div>
         <div class="gauge"><i style="width:68.1%"></i></div>
         <small>剩余 326.4 GB <span>/ 1 TB</span></small>
       </section>
@@ -67,6 +67,8 @@ function sidebar() {
     </div>`;
 }
 function render() {
+  const scrollTop = page === 'tasks' ? main.querySelector('.queue')?.scrollTop : 0;
+  main.classList.toggle('task-page', page === 'tasks');
   sidebar();
   main.innerHTML = {
     tasks: renderTasks,
@@ -75,6 +77,7 @@ function render() {
     accounts: renderAccounts,
     settings: renderSettings,
   }[page]();
+  if (scrollTop) main.querySelector('.queue').scrollTop = scrollTop;
 }
 const header = (buttons = '', subtitle = '') =>
   `<header><div><h1>${pages[page][1]}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div><div class="line">${buttons}</div></header>`;
@@ -156,10 +159,10 @@ function renderTasks() {
         ${btn('start-all', '全部开始', 'play', 'text-btn mint', idle.length ? '' : 'disabled')}
       </div>
     </div>
-    <div class="stack">${list.map(taskCard).join('') || empty('暂无符合条件的任务', '添加直播链接或切换上方标签查看其他任务。')}</div>
+    <div class="stack queue">${list.map(taskCard).join('') || empty('暂无符合条件的任务', '添加直播链接或切换上方标签查看其他任务。')}</div>
     <div class="statusbar"><span>${icon('activity', 16)} 并发 ${active.length} / ${preferences.concurrent}</span>
       <span>${icon('arrow-down', 16)} ${speed()} MB/s</span>
-      ${btn('destination', esc(preferences.directory), 'folder', 'text-btn')}</div>`
+      ${storageControls()}</div>`
   );
 }
 function renderHistory() {
@@ -203,8 +206,8 @@ function logBody() {
 function renderLogs() {
   return (
     header(
-      btn('export', '导出日志', 'file-down', 'primary'),
-      '仅显示脱敏后的命令和事件。导出范围与当前筛选一致。',
+      btn('export-raw', '导出原始日志', 'file-text') + btn('export', '导出日志', 'file-down', 'primary'),
+      '普通日志按当前筛选导出。原始日志包含整个会话的工具输出。',
     ) +
     `<div class="line tools">${select('level', ['全部级别', 'INFO', 'CMD', 'OK', 'WARN'], level, '日志级别')}
     <label class="search">${icon('search')}<input id="search" placeholder="搜索任务或命令" value="${esc(logQuery)}"></label>
@@ -237,9 +240,9 @@ function renderSettings() {
   const toggle = (key, label) =>
     `<input class="switch" type="checkbox" aria-label="${label}" id="${key}" ${p[key] ? 'checked' : ''}>`;
   return (
-    header(btn('save', '保存设置', 'check', 'primary'), '更改仅影响新建任务，当前预览刷新后重置。') +
+    header(btn('save', '保存设置', 'check', 'primary'), '仅在本次预览中生效，重新打开后重置。') +
     `<h3 class="day">录制与存储</h3><section class="group">
-    ${row('默认保存位置', '录制文件和未完成的片段将保存在此处。', `<label class="path">${icon('folder')}<input id="directory" aria-label="默认保存位置" maxlength="140" value="${esc(p.directory)}"></label>`)}
+    ${row('默认保存位置', temporaryDirectory ? '临时目录正在使用中。恢复默认后，新录制将使用此位置。' : '更改后仅影响随后开始的录制。', directoryInput('directory', p.directory, '默认保存位置'))}
     ${row('默认分辨率', '直播源无此画质时默认选取最高可用项。', select('quality', ['最高可用', '2160p', '1440p', '1080p', '720p', '480p'], p.quality, '默认分辨率'))}
     ${row('封装格式', '优先使用 MKV，减少异常中断造成的损失。', select('format', ['MKV', 'MP4'], p.format, '封装格式'))}
     ${row('并发上限', '达到上限后，其他直播将保留在待录制列表。', select('concurrent', [1, 2, 3, 4, 5, 6], p.concurrent, '并发上限'))}

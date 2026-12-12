@@ -55,9 +55,13 @@ function openAdd() {
         }),
       );
       tasks.unshift(...fresh);
-      recordLog(null, '模拟解析完成，已添加 ' + fresh.length + ' 路直播');
+      recordLog(null, '模拟解析完成，已添加 ' + fresh.length + ' 路直播', [
+        '[cmd] yt-dlp --dump-single-json --skip-download [链接已隐藏]',
+        '[yt-dlp:stdout] ' + JSON.stringify({ live_status: 'is_live', count: fresh.length }),
+      ]);
       tab = 'idle';
       main.scrollTop = 0;
+      $('.queue').scrollTop = 0;
       $('#urls').value = '';
       return (
         '已添加 ' + fresh.length + ' 路示例直播' + (input.length < lines.length ? '，已忽略本次重复项' : '')
@@ -167,7 +171,8 @@ function openDetail(t) {
     '录制详情',
     mini(t) +
       `<p>${t.quality}　·　${t.container}　·　${t.fromStart ? '从头开始' : '从当前开始'}　·　${t.limit ? '限时 ' + duration(t.limit) : '录到结束'}</p>` +
-      note('录制中的任务不能更改参数。可单独停止此路录制或等待直播结束。'),
+      field('本路保存目录', `<div class="filepath">${esc(t.folder)}</div>`) +
+      note('录制中不能更改参数。切换临时目录不会移动本路文件。'),
     '知道了',
   );
 }

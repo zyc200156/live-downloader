@@ -9,7 +9,7 @@ function startSelection(list) {
   if (preferences.confirmFolder) {
     dialog(
       '确认保存位置',
-      `<p>本次选择了 ${list.length} 路直播。</p><div class="filepath">${esc(preferences.directory)}</div>`,
+      `<p>本次选择了 ${list.length} 路直播，将保存到${temporaryDirectory ? '临时' : '默认'}目录。</p><div class="filepath">${esc(currentDirectory())}</div>`,
       '开始录制',
       run,
     );
@@ -18,22 +18,12 @@ function startSelection(list) {
     render();
   }
 }
-function exportLog() {
-  const rows = logRows();
-  if (!rows.length) return toast('没有可导出的日志');
-  const data = rows.map((row) => row.join('\t')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff', data], { type: 'text/plain;charset=utf-8' }));
-  a.download = 'Live-Downloader-demo.log';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  toast('已导出 ' + rows.length + ' 条示例日志');
-}
 function savePrefs() {
-  const directory = $('#directory').value.trim();
-  if (!/^[a-z]:\\[^:*?"<>|]*$/i.test(directory)) return toast('请填写含盘符的 Windows 目录');
+  const directory = cleanDirectory($('#directory').value);
+  if (!directory) return toast('请填写含盘符的有效 Windows 本地目录');
   const concurrent = +$('#concurrent').value;
   if (concurrent < running().length) return toast('并发上限不能小于当前录制路数');
+  if (temporaryDirectory && sameDirectory(temporaryDirectory, directory)) temporaryDirectory = '';
   Object.assign(preferences, {
     directory,
     concurrent,
@@ -61,10 +51,12 @@ document.addEventListener('click', (event) => {
       break;
     case 'tab':
       tab = key;
+      $('.queue').scrollTop = 0;
       render();
       break;
     case 'reset':
-      location.reload();
+      if (desktop) desktop.postMessage({ action: 'reset' });
+      else location.reload();
       break;
     case 'setup':
       showSetup();
@@ -102,12 +94,25 @@ document.addEventListener('click', (event) => {
     case 'export':
       exportLog();
       break;
+    case 'export-raw':
+      confirmRawLog();
+      break;
     case 'save':
       savePrefs();
       break;
     case 'destination':
-      navigate('settings');
-      $('#directory').focus();
+      openDestination();
+      break;
+    case 'temporary':
+      editTemporary();
+      break;
+    case 'restore-directory':
+      temporaryDirectory = '';
+      render();
+      toast('之后开始的录制将使用默认目录');
+      break;
+    case 'browse':
+      browseDirectory(hit.dataset.field);
       break;
     case 'import':
       openImport(index);

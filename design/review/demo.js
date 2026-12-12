@@ -29,8 +29,13 @@ const catalog = [
     rewind: false,
   },
 ];
+// The Windows preview supplies an existing local folder. The browser uses fixtures only.
+const previewRoot = document.querySelector('meta[name="preview-root"]')?.content;
+const desktop = previewRoot && window.chrome?.webview;
+let temporaryDirectory = '';
+const currentDirectory = () => temporaryDirectory || preferences.directory;
 const preferences = {
-  directory: 'D:\\Videos\\Live Downloader',
+  directory: desktop ? previewRoot : 'D:\\Videos\\Live Downloader',
   quality: '最高可用',
   format: 'MKV',
   concurrent: 4,
@@ -47,7 +52,7 @@ function createTask(cover, overrides = {}) {
     cover,
     quality,
     container: preferences.format,
-    folder: preferences.directory,
+    folder: currentDirectory(),
     running: false,
     fromStart: false,
     limit: 0,
@@ -90,25 +95,39 @@ const logs = [
 ];
 const pad = (n) => String(n).padStart(2, '0');
 const duration = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(pad).join(':');
-const now = () => new Date().toTimeString().slice(0, 8);
+// Keep user actions chronological relative to the preloaded sample events.
+const now = () => duration((19 * 3600 + 59 * 60 + 2 + Math.floor(performance.now() / 1000)) % 86400);
 const size = (t) => ((t.elapsed * t.speed) / 1024).toFixed(2) + ' GB';
 const running = () => tasks.filter((t) => t.running);
 const waiting = () => tasks.filter((t) => !t.running);
-function recordLog(t, message) {
-  logs.push([now(), 'INFO', t ? '任务 ' + pad(t.id) : '系统', message]);
+function recordLog(t, message, output = []) {
+  const time = now();
+  const source = t ? '任务 ' + pad(t.id) : '系统';
+  logs.push([time, 'INFO', source, message]);
+  rawLines.push(`[${time}] [${source}] [app] ${message}`);
+  for (const line of output) rawLines.push(`[${time}] [${source}] ${line}`);
 }
 function start(t) {
   if (t.running || running().length >= preferences.concurrent) return false;
   t.running = true;
-  t.folder = preferences.directory;
-  recordLog(t, '开始模拟录制  ·  ' + t.quality);
+  // Capture the destination once per recording. Session changes do not move active files.
+  t.folder = currentDirectory();
+  recordLog(t, '开始模拟录制  ·  ' + t.quality, [
+    '[cmd] ' + ffmpegCommand(t),
+    '[ffmpeg:stderr] Stream mapping:',
+    '[ffmpeg:stderr]   Stream #0:0 -> #0:0 (copy)',
+    '[ffmpeg:stderr]   Stream #0:1 -> #0:1 (copy)',
+  ]);
   return true;
 }
 function finish(t, reason) {
   if (!t.running) return;
   tasks.splice(tasks.indexOf(t), 1);
   historyRows.unshift({ ...t, running: false, saved: true, day: '今天', time: now().slice(0, 5) });
-  recordLog(t, reason + '，已转入录制历史');
+  recordLog(t, reason + '，已转入录制历史', [
+    '[ffmpeg:stderr] time=' + duration(t.elapsed) + ' size=' + size(t),
+    '[ffmpeg:process] exit code 0',
+  ]);
 }
 function findFormat(task, resolution, frameRate) {
   return task.formats.find(

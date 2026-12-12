@@ -2,9 +2,23 @@
 
 [Issue #1](https://github.com/zyc200156/live-downloader/issues/1) 正在收集对界面、快捷方式图标和开发方案的意见。
 
-解压后用 Edge 或 Chrome 打开 [review/index.html](review/index.html)。所有页面使用模拟数据，刷新即可重置。可导出示例日志，录制、登录和安装仅演示交互。请勿输入真实凭据。
+[下载 Windows 11 x64 验证包](https://raw.githubusercontent.com/zyc200156/live-downloader/preview-issue-1/artifacts/LiveDownloader-Preview-win-x64.zip) · [本轮反馈](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7651899120)
+
+完整解压后打开 `LiveDownloader.Preview.exe`，可用文件资源管理器检查目录切换。也可用 Chrome 或 Edge 打开包内的 `Preview.html` 或源码中的 [review/index.html](review/index.html)，浏览器会显示模拟文件夹。
+
+两版都可导出示例日志。直播、账号和安装仅演示交互，请勿输入真实凭据。退出后临时目录失效。
 
 ![两路录制中、两路待录制的任务页](screens/01-tasks.webp)
+
+## 保存位置与日志
+
+| 浏览器中的文件夹预览 | 临时目录设置 |
+| --- | --- |
+| ![仅展示当前目录下的模拟文件](screens/01b-folder.webp) | ![为本次会话另选保存目录](screens/01c-temporary.webp) |
+| **临时目录生效，可恢复默认** | **导出前预览原始日志** |
+| ![录制开始时锁定保存位置，切换目录不会移动正在录制的文件](screens/01d-session.webp) | ![工具输出按原有顺序保留，隐藏敏感值](screens/08b-raw.webp) |
+
+普通日志按当前条件筛选。原始日志覆盖整个模拟会话，包含命令、标准输出和错误输出。
 
 ## 录制操作
 

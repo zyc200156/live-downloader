@@ -638,15 +638,6 @@ header button {
   font-size: 12.5px;
   color: var(--muted);
 }
-.statusbar .text-btn {
-  margin-left: auto;
-  font-size: 12.5px;
-  color: var(--muted);
-  max-width: 50%;
-  overflow: hidden;
-  flex-shrink: 1;
-  justify-content: flex-start;
-}
 .statusbar svg {
   color: var(--dim);
 }
@@ -893,13 +884,6 @@ textarea::placeholder {
   flex-wrap: wrap;
   white-space: normal;
 }
-.statusbar .text-btn {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: left;
-  height: auto;
-  min-height: 32px;
-}
 @media (max-height: 870px) {
   #main {
     padding-top: 23px;
@@ -1018,10 +1002,6 @@ textarea::placeholder {
   }
   .pref {
     gap: 10px;
-  }
-  .statusbar .text-btn {
-    max-width: 100%;
-    margin-left: 0;
   }
   .history .task {
     display: grid;
