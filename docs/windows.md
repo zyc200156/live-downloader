@@ -4,6 +4,8 @@
 
 ## 0.3.1 输入框菜单
 
+[验证包及校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.1-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48998623288)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/791295770da8bc3b3f9aed1bd71db54ef441abfe/.github/workflows/preview-windows.yml)相对[补丁源码](https://github.com/zyc200156/live-downloader/commit/ab88683a1ac6c56f47cad355d08ff9a1c423d720)仅增加发布工作流。23 组检查通过，包含 Windows 剪贴板实测。
+
 「添加直播」与「修改链接」、指定时长和临时目录使用同一套中文右键菜单。剪切、复制、粘贴沿用 WPF 编辑命令，快捷键为 `Ctrl+X`、`Ctrl+C`、`Ctrl+V`。只读目录只允许复制选中的文字。
 
 ## 0.3.0 的范围
