@@ -142,7 +142,19 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <Grid Margin="0,11,0,0" Visibility="{Binding HasFormats, Converter={StaticResource Visible}}">
+                                <StackPanel Visibility="{Binding IsRecording, Converter={StaticResource Visible}}" Margin="0,6,0,0">
+                                    <TextBlock Text="{Binding RecordingLabel}" Foreground="{StaticResource Muted}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding RecordingLabel}"/>
+                                    <TextBlock Text="{Binding ProgressLabel}" Foreground="{StaticResource Mint}" FontWeight="SemiBold"
+                                               Margin="0,5,0,4" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProgressLabel}"/>
+                                    <DockPanel>
+                                        <ui:Icon Data="{StaticResource icon-folder-open}" Width="14" Height="14"
+                                                 Foreground="{StaticResource Muted}" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{Binding Destination}" ToolTip="{Binding Destination}"
+                                                   Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </StackPanel>
+                                <Grid Margin="0,11,0,0" Visibility="{Binding ShowFormats, Converter={StaticResource Visible}}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" MaxWidth="265"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -159,18 +171,38 @@
                                                Margin="9,0,0,0" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" Width="96" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="2" Width="102" VerticalAlignment="Center">
+                                <Button Click="Record" x:Name="RecordButton" Style="{StaticResource Primary}" Padding="9,6" MinHeight="35"
+                                        Visibility="{Binding CanRecord, Converter={StaticResource Visible}}" AutomationProperties.Name="录制">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:Icon Data="{StaticResource icon-play}" Width="15" Height="15" Margin="0,0,7,0"/>
+                                        <TextBlock Text="录制"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="StopRecording" x:Name="StopButton" Background="#41272C" BorderBrush="#663238" Foreground="{StaticResource Danger}"
+                                        Visibility="{Binding IsRecording, Converter={StaticResource Visible}}" IsEnabled="{Binding CanStop}"
+                                        AutomationProperties.Name="停止录制">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:Icon Data="{StaticResource icon-stop}" Width="15" Height="15" Margin="0,0,7,0"/>
+                                        <TextBlock Text="停止"/>
+                                    </StackPanel>
+                                </Button>
                                 <Button Click="Stop" Content="取消解析" Style="{StaticResource Compact}"
                                         Visibility="{Binding IsBusy, Converter={StaticResource Visible}}"/>
                                 <Button Click="Retry" Style="{StaticResource Compact}" Padding="6,6"
-                                        Visibility="{Binding CanRetry, Converter={StaticResource Visible}}">
+                                        Visibility="{Binding ShowRetry, Converter={StaticResource Visible}}">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:Icon Data="{StaticResource icon-refresh-cw}" Width="14" Height="14" Margin="0,0,6,0"/>
                                         <TextBlock Text="{Binding RetryText}"/>
                                     </StackPanel>
                                 </Button>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
-                                    <Button Click="Edit" ToolTip="修改链接" AutomationProperties.Name="修改链接" Margin="0,0,6,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0"
+                                            Visibility="{Binding Editable, Converter={StaticResource Visible}}">
+                                    <Button Click="Retry" Style="{StaticResource Ghost}" Padding="7,5" ToolTip="重新解析"
+                                            Visibility="{Binding CanRecord, Converter={StaticResource Visible}}" AutomationProperties.Name="重新解析">
+                                        <ui:Icon Data="{StaticResource icon-refresh-cw}"/>
+                                    </Button>
+                                    <Button Click="Edit" ToolTip="修改链接" AutomationProperties.Name="修改链接" Padding="7,5">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource Ghost}">
                                                 <Style.Triggers>
@@ -182,7 +214,7 @@
                                         </Button.Style>
                                         <ui:Icon Data="{StaticResource icon-edit}"/>
                                     </Button>
-                                    <Button Click="Remove" Style="{StaticResource Ghost}" ToolTip="移除任务" AutomationProperties.Name="移除任务">
+                                    <Button Click="Remove" Style="{StaticResource Ghost}" Padding="7,5" ToolTip="移除任务" AutomationProperties.Name="移除任务">
                                         <ui:Icon Data="{StaticResource icon-trash-2}"/>
                                     </Button>
                                 </StackPanel>
@@ -190,6 +222,9 @@
                             <ProgressBar Grid.ColumnSpan="3" Height="2" Foreground="{StaticResource Mint}" Background="Transparent"
                                          BorderThickness="0" IsIndeterminate="True" Margin="0,0,0,-14" VerticalAlignment="Bottom"
                                          Visibility="{Binding IsBusy, Converter={StaticResource Visible}}"/>
+                            <ProgressBar Grid.ColumnSpan="3" Height="3" Foreground="{StaticResource Mint}" Background="{StaticResource Stroke}"
+                                         BorderThickness="0" Margin="0,0,0,-14" VerticalAlignment="Bottom" Value="{Binding Percent, Mode=OneWay}"
+                                         Visibility="{Binding HasLimit, Converter={StaticResource Visible}}"/>
                         </Grid>
                     </Border>
                 </DataTemplate>

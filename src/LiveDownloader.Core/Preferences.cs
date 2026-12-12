@@ -1,8 +1,10 @@
 using System.Text.Json;
+using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.Core;
 
-public sealed record Preferences(string DirectoryPath, int DefaultHeight)
+public sealed record Preferences(string DirectoryPath, int DefaultHeight,
+    RecordingContainer DefaultContainer = RecordingContainer.Mkv)
 {
     public static readonly IReadOnlyList<int> Heights = [0, 2160, 1440, 1080, 720, 480, 360];
 
@@ -33,6 +35,8 @@ public sealed record Preferences(string DirectoryPath, int DefaultHeight)
 
 public sealed class PreferenceStore(string file)
 {
+    public string HistoryDirectory => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, "history");
+
     public static PreferenceStore ForCurrentUser() => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "LiveDownloader", "preferences.json"));
@@ -47,7 +51,7 @@ public sealed class PreferenceStore(string file)
             using var stream = File.OpenRead(file);
             if (stream.Length > 65536) throw new InvalidDataException();
             var saved = JsonSerializer.Deserialize<Preferences>(stream);
-            if (saved is null || !Preferences.Heights.Contains(saved.DefaultHeight))
+            if (saved is null || !Preferences.Heights.Contains(saved.DefaultHeight) || !Enum.IsDefined(saved.DefaultContainer))
                 throw new InvalidDataException();
             if (Preferences.IsLocalDirectory(saved.DirectoryPath))
                 return saved;
@@ -67,6 +71,11 @@ public sealed class PreferenceStore(string file)
         if (!Preferences.IsLocalDirectory(value.DirectoryPath))
         {
             warning = "请选择一个可以访问的本地文件夹。";
+            return false;
+        }
+        if (!Enum.IsDefined(value.DefaultContainer))
+        {
+            warning = "请选择有效的封装格式。";
             return false;
         }
         if (!Preferences.Heights.Contains(value.DefaultHeight))

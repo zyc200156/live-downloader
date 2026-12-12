@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Recording;
 using Microsoft.Win32;
 
 namespace LiveDownloader.App.Views;
@@ -22,9 +23,14 @@ internal static class Dialogs
         }
     }
 
-    public static bool OpenFolder(string path)
+    public static bool PlayMedia(string path) =>
+        HistoryStore.IsMediaPath(path) && Preferences.IsLocalDirectory(Path.GetDirectoryName(path)) &&
+        File.Exists(path) && Open(path);
+
+    public static bool OpenFolder(string path) => Preferences.IsLocalDirectory(path) && Open(path);
+
+    private static bool Open(string path)
     {
-        if (!Preferences.IsLocalDirectory(path)) return false;
         try
         {
             using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Verb = "open" });

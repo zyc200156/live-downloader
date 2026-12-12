@@ -1,5 +1,15 @@
 Live Downloader · 第三方组件与源码
 
+FFmpeg 与 ffprobe 9.1，独立进程，LGPL 2.1 或更高版本
+https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+SHA-256  1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+本目录附有未修改的对应源码压缩包、编译参数脚本 ffmpeg.sh、许可及二进制文件校验值 media-tools.json。
+在 MSYS2 UCRT64 中安装 make、mingw-w64-ucrt-x86_64-gcc 和 mingw-w64-ucrt-x86_64-nasm，
+解压源码，在 ffmpeg-9.1 目录用 bash 执行随附的 ffmpeg.sh。未启用 GPL 或 nonfree 组件。
+如要使用自己构建的版本，请用项目的 build/Publish.ps1 -MediaDirectory 指定编译后的源码目录，
+以便将新的二进制校验值写入应用。具体步骤见 https://github.com/zyc200156/live-downloader/blob/main/docs/windows.md
+测试流由随包版本的 FFmpeg 用 testsrc2 和 sine 信号生成。
+
 yt-dlp 2026.12.06，独立进程，使用上游未修改的 Windows x64 可执行文件
 https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06
 https://github.com/yt-dlp/yt-dlp/archive/refs/tags/2026.12.06.tar.gz

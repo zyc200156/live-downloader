@@ -35,8 +35,11 @@ internal sealed class LocalHls : IAsyncDisposable
     public bool RequestedSegment { get; private set; }
     public TaskCompletionSource SlowRequest { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public LocalHls()
+    private readonly Func<string, byte[]?>? _response;
+
+    public LocalHls(Func<string, byte[]?>? response = null)
     {
+        _response = response;
         _listener.Start();
         _server = ServeAsync(_stop.Token);
     }
@@ -68,11 +71,15 @@ internal sealed class LocalHls : IAsyncDisposable
             await Task.Delay(Timeout.Infinite, token);
         }
         RequestedSegment |= path.EndsWith(".ts", StringComparison.Ordinal);
-        string content = (path == "/master.m3u8" ? Master : Media) + "\n";
-        string body = request[0] == "HEAD" ? "" : content;
-        string headers = $"HTTP/1.1 200 OK\r\nContent-Type: application/vnd.apple.mpegurl\r\n" +
-            $"Content-Length: {content.Length}\r\nConnection: close\r\n\r\n";
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(headers + body), token);
+        byte[]? content = _response != null ? _response(path) :
+            Encoding.ASCII.GetBytes((path == "/master.m3u8" ? Master : Media) + "\n");
+        string mime = path.EndsWith(".m3u8", StringComparison.Ordinal) ?
+            "application/vnd.apple.mpegurl" : "application/octet-stream";
+        string status = content == null ? "404 Not Found" : "200 OK";
+        string headers = $"HTTP/1.1 {status}\r\nContent-Type: {mime}\r\n" +
+            $"Content-Length: {content?.Length ?? 0}\r\nConnection: close\r\n\r\n";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(headers), token);
+        if (content != null && request[0] != "HEAD") await stream.WriteAsync(content, token);
     }
 
     public async ValueTask DisposeAsync()

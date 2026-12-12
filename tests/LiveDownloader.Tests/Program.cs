@@ -30,7 +30,10 @@ internal static class Program
                 CoreChecks.Run(temp.Root);
                 await BoardChecks.RunAsync();
                 await ToolChecks.RunAsync(temp.Root, Option(args, "--tool"));
+                await RecordingChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
                 await WindowChecks.RunAsync(temp.Root, snapshots);
+                if (Option(args, "--media-tools") is { } tools)
+                    await RecordingWindowChecks.RunAsync(temp.Root, tools, snapshots);
                 if (Option(args, "--live-file") is { } links)
                     await PublicChecks.RunAsync(temp.Root, Option(args, "--tool") ??
                         throw new ArgumentException("--live-file requires --tool"), links, snapshots);

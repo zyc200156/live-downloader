@@ -7,12 +7,14 @@ using System.Windows.Threading;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.App.Views;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.App;
 
 public partial class MainWindow : Window
 {
     public SettingsViewModel Settings { get; }
+    public RecordingCenter Recordings { get; }
     public TaskBoard Board { get; }
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(4) };
     private TaskCard? _edited;
@@ -23,15 +25,22 @@ public partial class MainWindow : Window
     public MainWindow() : this(PreferenceStore.ForCurrentUser(),
         new YtDlpProbe(Path.Combine(AppContext.BaseDirectory, "tools", "yt-dlp.exe"))) { }
 
-    public MainWindow(PreferenceStore store, IStreamProbe probe)
+    public MainWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null)
     {
         Settings = new SettingsViewModel(store);
         Board = new TaskBoard(probe, () => Settings.DefaultHeight);
+        Recordings = new RecordingCenter(recorder ?? new Recorder(probe, Path.Combine(AppContext.BaseDirectory, "tools")),
+            new HistoryStore(store.HistoryDirectory));
         InitializeComponent();
         DataContext = this;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 12);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 12);
         TaskPage.EditRequested += ShowEditor;
+        TaskPage.RecordRequested += ShowRecording;
+        TaskPage.StopRequested += card => ShowStop(card, false);
+        HistoryPage.Feedback += NotifyUser;
+        Recordings.Finished += OnRecordingFinished;
+        Board.TestRemoved += ReleaseSignal;
         SettingsPage.Feedback += NotifyUser;
         SettingsPage.TemporaryRequested += ShowTemporary;
         SettingsPage.RestoreRequested += Restore;
@@ -85,7 +94,7 @@ public partial class MainWindow : Window
         DialogTitle.Text = card == null ? "添加直播" : $"修改链接  {card.NumberText}";
         LineHint.Text = card == null ? "每行一条，最多 20 条" : "请填写一条链接";
         ConfirmButton.Content = card == null ? "解析并添加" : "重新解析";
-        OpenOverlay(links: true);
+        OpenOverlay(LinkPanel);
         LinkBox.Text = card?.EditValue ?? "";
         if (paste)
         {
@@ -103,17 +112,21 @@ public partial class MainWindow : Window
         DialogTitle.Text = "设置临时目录";
         ConfirmButton.Content = "本次使用";
         TemporaryPath.Text = Settings.EffectiveDirectory;
-        OpenOverlay(links: false);
+        OpenOverlay(TemporaryPanel);
         BrowseTemporary.Focus();
     }
 
-    private void OpenOverlay(bool links)
+    private void OpenOverlay(FrameworkElement panel)
     {
         HideToast();
         _previousFocus = Keyboard.FocusedElement;
         Validation.Visibility = Visibility.Collapsed;
-        LinkPanel.Visibility = links ? Visibility.Visible : Visibility.Collapsed;
-        TemporaryPanel.Visibility = links ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var child in new FrameworkElement[] { LinkPanel, TemporaryPanel, RecordPanel, StopPanel })
+            child.Visibility = child == panel ? Visibility.Visible : Visibility.Collapsed;
+        DialogBody.ScrollToTop();
+        ConfirmButton.IsEnabled = true;
+        CancelButton.Content = "取消";
+        ShortcutHint.Visibility = panel == StopPanel ? Visibility.Hidden : Visibility.Visible;
         Workspace.IsEnabled = false;
         Overlay.Visibility = Visibility.Visible;
     }
@@ -128,6 +141,7 @@ public partial class MainWindow : Window
         int count = LinkInput.Lines(LinkBox.Text).Length;
         LineCount.Text = $"{count} 条";
         Placeholder.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SignalPanel.Visibility = count == 0 && _edited == null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Dismiss(object sender, RoutedEventArgs e) => CloseOverlay();
@@ -135,6 +149,9 @@ public partial class MainWindow : Window
 
     private void Submit()
     {
+        if (!ConfirmButton.IsEnabled || !Overlay.IsVisible) return;
+        if (RecordPanel.Visibility == Visibility.Visible) { StartRecording(); return; }
+        if (StopPanel.Visibility == Visibility.Visible) { ConfirmStop(); return; }
         if (TemporaryPanel.Visibility == Visibility.Visible)
         {
             if (Settings.UseTemporary(TemporaryPath.Text) is { } error) { ShowError(error); return; }
@@ -171,6 +188,7 @@ public partial class MainWindow : Window
 
     private void CloseOverlay()
     {
+        ResetRecordingDialog();
         Overlay.Visibility = Visibility.Collapsed;
         Workspace.IsEnabled = true;
         LinkBox.Clear();
@@ -223,13 +241,21 @@ public partial class MainWindow : Window
         if (_readyToClose) return;
         e.Cancel = true;
         if (_closing) return;
+        if (!_exitConfirmed && Recordings.Active is { CanStop: true } card)
+        {
+            if (Overlay.IsVisible) CloseOverlay();
+            ShowStop(card, true);
+            return;
+        }
         _closing = true;
+        if (Overlay.IsVisible) CloseOverlay();
         IsEnabled = false;
         _timer.Stop();
         Board.CancelAll();
         // Return to the dispatcher before closing again, even if no process is active.
         await Dispatcher.Yield();
-        await Board.WaitForIdleAsync();
+        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, Task.WhenAll(_checks.ToArray()));
+        if (_signal != null) await _signal.DisposeAsync();
         _readyToClose = true;
         Close();
     }

@@ -15,5 +15,10 @@
     <Resource Include="../../design/icon/live-downloader.ico" Link="Assets/Logo.ico" />
     <None Include="../../.build-cache/yt-dlp.exe" Link="tools/yt-dlp.exe"
           ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../.build-cache/yt-dlp.exe')" />
+    <None Include="../../.build-cache/ffmpeg.exe;../../.build-cache/ffprobe.exe"
+          Link="tools/%(Filename)%(Extension)" ExcludeFromSingleFile="true"
+          CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../.build-cache/media-tools.json')" />
+    <None Include="../../.build-cache/test-signal.zip" Link="tools/test-signal.zip"
+          ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../.build-cache/test-signal.zip')" />
   </ItemGroup>
 </Project>

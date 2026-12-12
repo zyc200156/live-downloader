@@ -1,4 +1,5 @@
 using System.Text.Json;
+using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.Core;
 
@@ -23,6 +24,8 @@ internal static class FormatReader
                 continue;
 
             string? audioId = null;
+            string? audioCodec = f.Text("acodec");
+            MediaTrack? audioTrack = null;
             if (f.Text("acodec") == "none")
             {
                 var track = audio.FirstOrDefault(a => a.Text("protocol") == f.Text("protocol") &&
@@ -33,12 +36,21 @@ internal static class FormatReader
                 audioId = track.Text("format_id");
                 if (audioId == null)
                     continue;
+                audioTrack = Source(track, root);
+                audioCodec = track.Text("acodec");
             }
 
             var fps = f.Number("fps");
             formats.Add(new StreamFormat(f.Text("format_id")!, audioId, Pixels(f, "width"), Pixels(f, "height"),
                 fps is > 0 and <= 1000 ? fps : null, Metadata.Display(f.Text("format_note"), 22) ?? "",
-                Codec(video), Container(f), f.Number("quality") ?? -1, f.Number("tbr") ?? 0));
+                Codec(video), Container(f), f.Number("quality") ?? -1, f.Number("tbr") ?? 0)
+            {
+                Sources = new MediaPair(Source(f, root), audioTrack),
+                AudioCodec = audioCodec?.Split('.')[0].ToLowerInvariant() switch
+                {
+                    "aac" or "mp4a" => "AAC", "mp3" => "MP3", "ac3" or "ac-3" => "AC3", _ => ""
+                }
+            });
         }
 
         // Mirror CDNs may repeat identical formats with different source IDs.
@@ -51,12 +63,27 @@ internal static class FormatReader
             .ToList();
     }
 
+    private static MediaTrack Source(JsonElement format, JsonElement root)
+    {
+        string? Header(string key)
+        {
+            var value = format.TryGetProperty("http_headers", out var local) ? local.Text(key) : null;
+            value ??= root.TryGetProperty("http_headers", out var shared) ? shared.Text(key) : null;
+            return value is { Length: > 0 and <= 2048 } && !value.Any(char.IsControl) ? value : null;
+        }
+        var address = new Uri(format.Text("url")!);
+        bool isHls = format.Text("protocol") is "m3u8_native" or "m3u8" ||
+            address.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase);
+        return new(address, isHls, Header("User-Agent"), Header("Referer"), Header("Origin"));
+    }
+
     private static bool Usable(JsonElement f) =>
         f.ValueKind == JsonValueKind.Object &&
         !f.IsTrue("has_drm") && f.Text("has_drm") != "maybe" &&
         !string.IsNullOrWhiteSpace(f.Text("format_id")) &&
         f.Text("ext") != "mhtml" && f.Text("protocol") != "mhtml" &&
-        Uri.TryCreate(f.Text("url"), UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http";
+        Uri.TryCreate(f.Text("url"), UriKind.Absolute, out var uri) && uri.UserInfo.Length == 0 &&
+        uri.Scheme is "https" or "http";
 
     private static int? Pixels(JsonElement f, string key) =>
         f.Number(key) is double n and > 0 and <= 65536 ? (int)n : null;
@@ -64,6 +91,7 @@ internal static class FormatReader
     private static string Codec(string? name) => name?.Split('.')[0].ToLowerInvariant() switch
     {
         "avc" or "avc1" or "h264" => "H.264",
+        "mp4v" or "mpeg4" => "MPEG-4",
         "hvc1" or "hev1" or "hevc" or "h265" => "H.265",
         "vp09" or "vp9" => "VP9",
         "av01" or "av1" => "AV1",

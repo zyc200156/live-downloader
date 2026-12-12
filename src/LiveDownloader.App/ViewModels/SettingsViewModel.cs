@@ -1,4 +1,5 @@
 using LiveDownloader.Core;
+using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.App.ViewModels;
 
@@ -14,6 +15,7 @@ public sealed class SettingsViewModel : NotifyBase
     private string? _temporary;
     private string _directory;
     private QualityChoice _choice;
+    private RecordingContainer _container;
 
     public SettingsViewModel(PreferenceStore store)
     {
@@ -22,17 +24,26 @@ public sealed class SettingsViewModel : NotifyBase
         StartupWarning = warning;
         _directory = _saved.DirectoryPath;
         _choice = new(_saved.DefaultHeight);
+        _container = _saved.DefaultContainer;
     }
 
     public IReadOnlyList<QualityChoice> Choices { get; } = Preferences.Heights.Select(h => new QualityChoice(h)).ToList();
-    public string ToolVersion => $"yt-dlp  {YtDlpProbe.Version}";
+    public string ToolVersion => $"yt-dlp  {YtDlpProbe.Version}    ·    FFmpeg / ffprobe  9.1";
     public string? StartupWarning { get; }
     public string DefaultDirectory => _saved.DirectoryPath;
     public int DefaultHeight => _saved.DefaultHeight;
+    public RecordingContainer DefaultContainer => _saved.DefaultContainer;
     public string EffectiveDirectory => _temporary ?? DefaultDirectory;
     public bool HasTemporary => _temporary != null;
     public string FolderKind => HasTemporary ? "临时目录" : "默认目录";
-    public bool HasChanges => _directory != _saved.DirectoryPath || _choice.Height != _saved.DefaultHeight;
+    public bool HasChanges => _directory != _saved.DirectoryPath || _choice.Height != _saved.DefaultHeight ||
+        _container != _saved.DefaultContainer;
+
+    public RecordingContainer ContainerDraft
+    {
+        get => _container;
+        set { if (Set(ref _container, value)) Notify(nameof(HasChanges)); }
+    }
 
     public string DirectoryDraft
     {
@@ -50,16 +61,18 @@ public sealed class SettingsViewModel : NotifyBase
     {
         DirectoryDraft = _saved.DirectoryPath;
         QualityDraft = new(_saved.DefaultHeight);
+        ContainerDraft = _saved.DefaultContainer;
     }
 
     public string? Save()
     {
-        var updated = new Preferences(DirectoryDraft, QualityDraft.Height);
+        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft);
         if (!_store.TrySave(updated, out var error)) return error;
         _saved = updated;
         Notify(nameof(HasChanges));
         Notify(nameof(DefaultDirectory));
         Notify(nameof(DefaultHeight));
+        Notify(nameof(DefaultContainer));
         NotifyFolder();
         return null;
     }
@@ -82,7 +95,7 @@ public sealed class SettingsViewModel : NotifyBase
         NotifyFolder();
     }
 
-    private void NotifyFolder()
+    public void NotifyFolder()
     {
         Notify(nameof(EffectiveDirectory));
         Notify(nameof(HasTemporary));

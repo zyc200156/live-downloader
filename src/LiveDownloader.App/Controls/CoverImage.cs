@@ -1,6 +1,5 @@
-using System.Net;
 using System.Net.Http;
-using System.Net.Sockets;
+using LiveDownloader.Core;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -58,7 +57,7 @@ internal static class CoverLoader
         AllowAutoRedirect = false,
         UseCookies = false,
         UseProxy = false,
-        ConnectCallback = ConnectPublicAsync,
+        ConnectCallback = PublicNetwork.ConnectPublicAsync,
         ConnectTimeout = TimeSpan.FromSeconds(5),
         PooledConnectionLifetime = TimeSpan.FromMinutes(2)
     });
@@ -75,7 +74,7 @@ internal static class CoverLoader
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, address);
-                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.2");
+                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.3");
                 using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                     timeout.Token).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > ByteLimit ||
@@ -112,34 +111,5 @@ internal static class CoverLoader
         image.EndInit();
         image.Freeze();
         return image;
-    }
-
-    // Metadata is untrusted. Connect to a checked address directly and never follow redirects.
-    private static async ValueTask<Stream> ConnectPublicAsync(SocketsHttpConnectionContext context, CancellationToken token)
-    {
-        var host = context.DnsEndPoint;
-        var addresses = await Dns.GetHostAddressesAsync(host.Host, token).ConfigureAwait(false);
-        var allowed = addresses.Where(IsPublic).ToArray();
-        if (allowed.Length == 0) throw new HttpRequestException();
-        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try
-        {
-            await socket.ConnectAsync(allowed, host.Port, token).ConfigureAwait(false);
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        catch { socket.Dispose(); throw; }
-    }
-
-    internal static bool IsPublic(IPAddress address)
-    {
-        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
-        var bytes = address.GetAddressBytes();
-        if (bytes.Length == 16)
-            return (bytes[0] & 0xe0) == 0x20 && !IPAddress.IsLoopback(address) &&
-                !(bytes[0] == 0x20 && bytes[1] == 0x02);
-        return bytes[0] is not (0 or 10 or 127 or >= 224) &&
-            !(bytes[0] == 100 && bytes[1] is >= 64 and <= 127) &&
-            !(bytes[0] == 169 && bytes[1] == 254) && !(bytes[0] == 172 && bytes[1] is >= 16 and <= 31) &&
-            !(bytes[0] == 192 && bytes[1] is 0 or 168) && !(bytes[0] == 198 && bytes[1] is 18 or 19);
     }
 }

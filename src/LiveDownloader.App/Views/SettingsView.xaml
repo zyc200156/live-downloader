@@ -1,6 +1,7 @@
 <UserControl x:Class="LiveDownloader.App.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:rec="clr-namespace:LiveDownloader.Core.Recording;assembly=LiveDownloader.Core"
     xmlns:ui="clr-namespace:LiveDownloader.App.Controls">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -57,6 +58,21 @@
                                       ItemsSource="{Binding Choices}" SelectedItem="{Binding QualityDraft, Mode=TwoWay}"
                                       AutomationProperties.Name="默认分辨率"/>
                         </Grid>
+                        <Border Height="1" Background="{StaticResource Line}"/>
+                        <Grid Margin="0,19">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Text="默认封装格式" FontWeight="SemiBold"/>
+                                <TextBlock Text="录制时可单独更改。无法确认 MP4 兼容性时使用 MKV。"
+                                           Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" x:Name="ContainerBox" Width="158" VerticalAlignment="Center"
+                                      SelectedValuePath="Tag" SelectedValue="{Binding ContainerDraft, Mode=TwoWay}"
+                                      AutomationProperties.Name="默认封装格式">
+                                <ComboBoxItem Content="MKV" Tag="{x:Static rec:RecordingContainer.Mkv}"/>
+                                <ComboBoxItem Content="MP4" Tag="{x:Static rec:RecordingContainer.Mp4}"/>
+                            </ComboBox>
+                        </Grid>
                     </StackPanel>
                 </Border>
                 <TextBlock Text="当前会话" FontWeight="SemiBold" Margin="0,26,0,12"/>
@@ -76,7 +92,7 @@
                     </Grid>
                 </Border>
                 <TextBlock Text="临时目录优先于默认目录，恢复默认或退出程序后失效。" Style="{StaticResource Secondary}" Margin="3,10,0,0"/>
-                <TextBlock Text="解析组件" FontWeight="SemiBold" Margin="0,26,0,12"/>
+                <TextBlock Text="随附组件" FontWeight="SemiBold" Margin="0,26,0,12"/>
                 <Border Style="{StaticResource Panel}">
                     <DockPanel>
                         <Border Background="{StaticResource Active}" CornerRadius="9" Width="44" Height="44" Margin="0,0,14,0">
@@ -85,7 +101,7 @@
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding ToolVersion}" FontWeight="SemiBold"/>
-                            <TextBlock Text="随包提供的稳定版。解析时校验文件，不读取系统中的 yt-dlp 配置。"
+                            <TextBlock Text="随包提供，用前校验文件。录制仅复制音视频流，不重新编码。"
                                        Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
                         </StackPanel>
                     </DockPanel>

@@ -7,6 +7,7 @@ using LiveDownloader.App;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.App.Views;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.Tests;
 
@@ -91,9 +92,9 @@ internal static class WindowChecks
         Assert.Passed("WPF add, statuses, preferences, directory switch, retry and close");
     }
 
-    internal static MainWindow CreateWindow(PreferenceStore store, IStreamProbe probe)
+    internal static MainWindow CreateWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null)
     {
-        var window = new MainWindow(store, probe)
+        var window = new MainWindow(store, probe, recorder)
         {
             WindowStyle = WindowStyle.None, ShowActivated = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.Manual,
@@ -104,10 +105,10 @@ internal static class WindowChecks
         return window;
     }
 
-    private static T Find<T>(FrameworkElement parent, string name) where T : FrameworkElement =>
+    internal static T Find<T>(FrameworkElement parent, string name) where T : FrameworkElement =>
         (T)(parent.FindName(name) ?? throw new InvalidOperationException($"Missing element {name}"));
 
-    private static void Click(Button button)
+    internal static void Click(Button button)
     {
         Assert.True(button.IsEnabled && button.IsVisible, "button unavailable " + button.Name);
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

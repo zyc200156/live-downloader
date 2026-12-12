@@ -4,6 +4,10 @@
 *.props text eol=lf
 *.slnx text eol=lf
 *.ps1 text eol=lf
+*.sh text eol=lf
+*.manifest text eol=lf
+build/*.txt text eol=lf
+.gitattributes text eol=lf
 *.md text eol=lf
 *.webp binary
 *.ico binary

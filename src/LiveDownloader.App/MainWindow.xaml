@@ -31,6 +31,14 @@
                             <StackPanel Orientation="Horizontal">
                                 <ui:Icon Data="{StaticResource icon-radio}" Width="19" Height="19" Margin="0,0,12,0"/>
                                 <TextBlock Text="直播任务"/>
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource Danger}" Margin="9,0,0,0"
+                                         ToolTip="有任务正在录制" Visibility="{Binding Recordings.Busy, Converter={StaticResource Visible}}"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource Navigation}" x:Name="ShowHistory" AutomationProperties.Name="录制历史">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Icon Data="{StaticResource icon-history}" Width="19" Height="19" Margin="0,0,12,0"/>
+                                <TextBlock Text="录制历史"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton Style="{StaticResource Navigation}" x:Name="ShowSettings" AutomationProperties.Name="偏好设置">
@@ -52,8 +60,8 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.2.0" FontSize="12" Foreground="{StaticResource Dim}"/>
-                            <TextBlock Text="解析验证版" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="v0.3.0" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="单路录制" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -62,6 +70,8 @@
                 <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <views:TaskView x:Name="TaskPage" DataContext="{Binding Board}"
                                 Visibility="{Binding IsChecked, ElementName=ShowTasks, Converter={StaticResource Visible}}"/>
+                <views:HistoryView x:Name="HistoryPage" DataContext="{Binding Recordings}"
+                                   Visibility="{Binding IsChecked, ElementName=ShowHistory, Converter={StaticResource Visible}}"/>
                 <views:SettingsView x:Name="SettingsPage" DataContext="{Binding Settings}"
                                     Visibility="{Binding IsChecked, ElementName=ShowSettings, Converter={StaticResource Visible}}"/>
                 <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,13,0,15"
@@ -114,16 +124,30 @@
         </Border>
         <Grid x:Name="Overlay" Visibility="Collapsed" Background="#AC05080C"
               KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
-            <Border Width="512" VerticalAlignment="Center" HorizontalAlignment="Center" Style="{StaticResource Panel}"
+            <Border Width="512" VerticalAlignment="Center" Margin="0,12" HorizontalAlignment="Center" Style="{StaticResource Panel}"
                     Padding="25,21,25,23" BorderBrush="#404955" CornerRadius="16">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,17">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,17">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Click="Dismiss" ToolTip="关闭  Esc"
                                 AutomationProperties.Name="关闭对话框">
                             <ui:Icon Data="{StaticResource icon-x}" Width="18" Height="18"/>
                         </Button>
                         <TextBlock Text="添加直播" x:Name="DialogTitle" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock x:Name="Validation" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,12,0,0"
+                                   Foreground="{StaticResource Danger}" FontSize="13" AutomationProperties.LiveSetting="Assertive"/>
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,19,0,17"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Confirm"
+                                    Content="解析并添加" x:Name="ConfirmButton" MinWidth="100" Margin="10,0,0,0"/>
+                            <Button DockPanel.Dock="Right" Click="Dismiss" Style="{StaticResource Ghost}" Content="取消" x:Name="CancelButton"/>
+                            <TextBlock x:Name="ShortcutHint" Text="Ctrl + Enter 确认" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Dim}" FontSize="12"/>
+                        </DockPanel>
+                    </StackPanel>
+                    <ScrollViewer x:Name="DialogBody" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <Grid>
                     <StackPanel x:Name="LinkPanel">
                         <DockPanel Margin="0,0,0,9">
                             <TextBlock Text="直播链接" FontWeight="SemiBold"/>
@@ -142,7 +166,15 @@
                         <DockPanel Margin="0,13,0,0">
                             <ui:Icon Data="{StaticResource icon-info}" Foreground="{StaticResource Mint}" Margin="0,1,9,0" VerticalAlignment="Top"/>
                             <TextBlock Style="{StaticResource Secondary}"
-                                       Text="仅解析获授权的公开直播，不会开始录制。链接只在本次会话使用，请勿输入密码或 Cookie。"/>
+                                       Text="只添加获授权的公开直播。确认录制后才会保存媒体。链接只在本次会话使用，请勿输入密码或 Cookie。"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,17,0,0" x:Name="SignalPanel">
+                            <Button DockPanel.Dock="Right" x:Name="SignalButton" Click="AddSignal" Content="添加测试直播"
+                                    AutomationProperties.Name="添加测试直播" Style="{StaticResource Compact}" Margin="14,0,0,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="没有测试链接？" FontWeight="SemiBold"/>
+                                <TextBlock Text="在本机播放 90 秒带时间码和提示音的测试流。" Style="{StaticResource Secondary}" Margin="0,4,0,0"/>
+                            </StackPanel>
                         </DockPanel>
                     </StackPanel>
                     <StackPanel x:Name="TemporaryPanel" Visibility="Collapsed">
@@ -155,19 +187,23 @@
                             <TextBox x:Name="TemporaryPath" IsReadOnly="True" AutomationProperties.Name="临时保存目录"/>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Secondary}" Margin="0,12,0,0"
-                                   Text="只对当前会话生效。恢复默认或退出后，将重新使用默认保存目录。"/>
+                                   Text="只影响本次会话之后开始的录制。已开录的任务继续写入原目录。恢复默认或退出后清除临时选择。"/>
                     </StackPanel>
-                    <TextBlock x:Name="Validation" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,12,0,0"
-                               Foreground="{StaticResource Danger}" FontSize="13" AutomationProperties.LiveSetting="Assertive"/>
-                    <Border Height="1" Background="{StaticResource Line}" Margin="0,19,0,17"/>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Confirm"
-                                Content="解析并添加" x:Name="ConfirmButton" MinWidth="100" Margin="10,0,0,0"/>
-                        <Button DockPanel.Dock="Right" Click="Dismiss" Style="{StaticResource Ghost}" Content="取消"/>
-                        <TextBlock x:Name="ShortcutHint" Text="Ctrl + Enter 确认" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Dim}" FontSize="12"/>
-                    </DockPanel>
-                </StackPanel>
+                    <views:RecordingPanel x:Name="RecordPanel" Visibility="Collapsed"/>
+                    <StackPanel x:Name="StopPanel" Visibility="Collapsed">
+                        <Border Background="{StaticResource Input}" CornerRadius="9" Padding="15">
+                            <StackPanel>
+                                <TextBlock x:Name="StopTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding ProgressLabel}" Margin="0,7,0,0" Foreground="{StaticResource Mint}"/>
+                                <TextBlock Text="{Binding Destination}" ToolTip="{Binding Destination}" Margin="0,7,0,0"
+                                           TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="StopHint" Style="{StaticResource Secondary}" Margin="0,15,0,0"/>
+                    </StackPanel>
+                    </Grid>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
         </Grid>
     </Grid>

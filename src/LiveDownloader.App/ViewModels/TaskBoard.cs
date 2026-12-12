@@ -27,6 +27,7 @@ public sealed class TaskBoard : NotifyBase
     }
 
     public ReadOnlyObservableCollection<TaskCard> Cards { get; }
+    public event Action? TestRemoved;
     public ICollectionView View { get; }
     public int AllCount => Cards.Count;
     public int BusyCount => Cards.Count(c => c.IsBusy);
@@ -67,12 +68,26 @@ public sealed class TaskBoard : NotifyBase
 
     public void Edit(TaskCard card, string value)
     {
-        if (!card.IsBusy) Start(card, value);
+        if (!card.IsBusy && !card.IsRecording)
+        {
+            Start(card, value);
+            if (card.TestKey != null && card.Input?.Key != card.TestKey)
+            {
+                card.TestKey = null;
+                TestRemoved?.Invoke();
+            }
+        }
+    }
+
+    public void MarkEnded(TaskCard card)
+    {
+        card.MarkEnded();
+        Refresh();
     }
 
     private void Start(TaskCard card, string line)
     {
-        if (!_cards.Contains(card) || card.Operation != null) return;
+        if (!_cards.Contains(card) || card.Operation != null || card.IsRecording) return;
         LinkInput.TryCreate(line, out var input);
         card.Reset(input, line, _defaultHeight());
         if (input == null)
@@ -143,8 +158,10 @@ public sealed class TaskBoard : NotifyBase
 
     public void Remove(TaskCard card)
     {
+        if (card.IsRecording) return;
         Cancel(card);
         _cards.Remove(card);
+        if (card.TestKey != null) TestRemoved?.Invoke();
         Refresh();
     }
 

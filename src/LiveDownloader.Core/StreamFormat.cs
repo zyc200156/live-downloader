@@ -2,11 +2,21 @@ using System.Globalization;
 
 namespace LiveDownloader.Core;
 
-/// <summary>Holds format IDs for the next stage. Media URLs expire and are never persisted.</summary>
+/// <summary>Media endpoints remain in memory only. Always re-resolve before recording.</summary>
 public sealed record StreamFormat(
     string VideoId, string? AudioId, int? Width, int? Height, double? Fps,
     string Quality, string Codec, string Container, double Rank, double Bitrate)
 {
+    internal Recording.MediaPair? Sources { get; init; }
+    internal string AudioCodec { get; init; } = "";
+
+    internal bool Matches(StreamFormat other) =>
+        VideoId == other.VideoId && AudioId == other.AudioId &&
+        Height == other.Height && Width == other.Width && Fps == other.Fps &&
+        Codec == other.Codec && AudioCodec == other.AudioCodec && Container == other.Container && Quality == other.Quality;
+
+    public override string ToString() => Label;
+
     public string Label
     {
         get

@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <EmbeddedResource Include="yt-dlp.json" LogicalName="yt-dlp.json" />
+    <InternalsVisibleTo Include="LiveDownloader.Tests" />
+    <EmbeddedResource Include="../../.build-cache/media-tools.json" LogicalName="media-tools.json"
+                      Condition="Exists('../../.build-cache/media-tools.json')" />
   </ItemGroup>
 </Project>

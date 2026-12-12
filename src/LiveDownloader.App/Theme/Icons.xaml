@@ -22,4 +22,8 @@
     <Geometry x:Key="icon-link">M9 15L15 9M11 6L13 4A5 5 0 0 1 20 11L17 14M7 10L4 13A5 5 0 1 0 11 20L14 17</Geometry>
     <Geometry x:Key="icon-arrow-right">M5 12H19M13 6L19 12L13 18</Geometry>
     <Geometry x:Key="icon-image">M3 4H21V20H3ZM3 15L9 9L16 16M13 13L16 10L21 15</Geometry>
+    <Geometry x:Key="icon-history">M3 11A9 9 0 1 1 5 18M3 5V11H9M12 7V12L16 14</Geometry>
+    <Geometry x:Key="icon-play">M6 4L20 12L6 20Z</Geometry>
+    <Geometry x:Key="icon-stop">M5 5H19V19H5Z</Geometry>
+    <Geometry x:Key="icon-film">M4 3H20V21H4ZM8 3V21M16 3V21M4 9H8M16 9H20M4 15H8M16 15H20M8 12H16</Geometry>
 </ResourceDictionary>

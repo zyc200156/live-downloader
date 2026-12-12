@@ -1,0 +1,110 @@
+<UserControl x:Class="LiveDownloader.App.Views.HistoryView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:LiveDownloader.App.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="录制历史" Style="{StaticResource Title}"/>
+            <TextBlock Text="在这台电脑上完成、停止或中断的录制，按开始时间排列。" Style="{StaticResource Secondary}" Margin="0,9,0,0"/>
+            <TextBlock Text="部分历史无法读取或保存，请检查本机应用数据目录。" Foreground="{StaticResource Warn}"
+                       Margin="0,9,0,0" Visibility="{Binding HasWarning, Converter={StaticResource Visible}}"/>
+        </StackPanel>
+        <ListBox Grid.Row="1" ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0"
+                 Foreground="{StaticResource Ink}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
+                 VirtualizingPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch" Padding="0">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Focusable" Value="False"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Panel}" Padding="18,15" Margin="0,0,4,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="{StaticResource Input}" Width="66" Height="74" CornerRadius="9" Margin="0,0,17,0"
+                                    VerticalAlignment="Center">
+                                <StackPanel VerticalAlignment="Center">
+                                    <ui:Icon Data="{StaticResource icon-film}" HorizontalAlignment="Center"
+                                             Foreground="{StaticResource Mint}" Width="24" Height="24"/>
+                                    <TextBlock Text="{Binding Container}" FontWeight="SemiBold" FontSize="11" Margin="0,7,0,0"
+                                               Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" CornerRadius="5" Padding="8,3" Margin="9,0,0,0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource Active}"/>
+                                                <Setter Property="TextElement.Foreground" Value="{StaticResource Mint}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Incomplete}" Value="True">
+                                                        <Setter Property="Background" Value="#40262F"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource Danger}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Stopped}" Value="True">
+                                                        <Setter Property="Background" Value="#3A2E24"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource Warn}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Status}" FontSize="12"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
+                                               ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock Text="{Binding Details}" Style="{StaticResource Secondary}" Margin="0,6,0,0"/>
+                                <TextBlock Text="{Binding Location}" ToolTip="{Binding Location}" TextTrimming="CharacterEllipsis"
+                                           FontSize="12" Foreground="{StaticResource Muted}" Margin="0,5,0,0"/>
+                                <TextBlock Text="{Binding Result.Message}" Foreground="#D0D9E3" FontSize="12" Margin="0,5,0,0"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <Button Click="Play" Style="{StaticResource Compact}" Content="播放"
+                                        Visibility="{Binding Result.Playable, Converter={StaticResource Visible}}"/>
+                                <Button Click="OpenDirectory" Style="{StaticResource Ghost}" Margin="0,5,0,0"
+                                        Visibility="{Binding HasFile, Converter={StaticResource Visible}}" AutomationProperties.Name="打开所在目录">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:Icon Data="{StaticResource icon-folder-open}" Margin="0,0,7,0"/>
+                                        <TextBlock Text="打开目录"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Entries.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <ui:Icon Data="{StaticResource icon-history}" Width="38" Height="38" HorizontalAlignment="Center"
+                     Foreground="{StaticResource Mint}"/>
+            <TextBlock Text="还没有录制记录" FontSize="19" FontWeight="SemiBold" Margin="0,17,0,8" HorizontalAlignment="Center"/>
+            <TextBlock Text="在直播任务里选择画质，点击「录制」即可设置起点和时长。" Style="{StaticResource Secondary}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -68,6 +68,11 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
             "--ignore-no-formats-error", "--encoding", "utf-8", "--batch-file", "-"
         ];
         foreach (var arg in args) start.ArgumentList.Add(arg);
+        if (input.Address.IsLoopback)
+        {
+            start.ArgumentList.Add("--proxy");
+            start.ArgumentList.Add("");
+        }
         using var process = new Process { StartInfo = start };
         token.ThrowIfCancellationRequested();
         if (!process.Start()) return StreamInfo.ToolMissing;

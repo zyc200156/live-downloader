@@ -8,6 +8,8 @@ public partial class TaskView : UserControl
 {
     private TaskBoard Board => (TaskBoard)DataContext;
     public event Action<TaskCard?, bool>? EditRequested;
+    public event Action<TaskCard>? RecordRequested;
+    public event Action<TaskCard>? StopRequested;
 
     public TaskView() => InitializeComponent();
 
@@ -30,6 +32,8 @@ public partial class TaskView : UserControl
     private void Paste(object sender, RoutedEventArgs e) => EditRequested?.Invoke(null, true);
     private void Edit(object sender, RoutedEventArgs e) => EditRequested?.Invoke(Card(sender), false);
     private void Stop(object sender, RoutedEventArgs e) => Board.Cancel(Card(sender));
+    private void Record(object sender, RoutedEventArgs e) => RecordRequested?.Invoke(Card(sender));
+    private void StopRecording(object sender, RoutedEventArgs e) => StopRequested?.Invoke(Card(sender));
     private void Retry(object sender, RoutedEventArgs e) => Board.Retry(Card(sender));
     private void Remove(object sender, RoutedEventArgs e) => Board.Remove(Card(sender));
     private void CancelAll(object sender, RoutedEventArgs e) => Board.CancelAll();

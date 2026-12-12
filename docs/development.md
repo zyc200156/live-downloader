@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [产品需求](requirements.md) · [评审方案](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7651595205) · [评审结论](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652586258)
 
-[界面原型](../design/README.md)与 [0.2.0 直播解析和偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)已通过人工验证。下一步开发单路录制。每个阶段单独开一个 Issue，参见[实现范围、构建与测试](windows.md)。
+[界面原型](../design/README.md)与 [0.2.0 直播解析和偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)已通过人工验证。当前阶段为 [0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3)，参见[实现范围、构建与测试](windows.md)。每个阶段单独开一个 Issue。
 
 | 阶段 | 交付内容 | 验收重点 |
 | --- | --- | --- |
