@@ -175,8 +175,19 @@ internal static class AccountWindowChecks
         window.Close();
         await Until(() => !window.IsVisible, "closing accounts window");
         Assert.True(temporary.Revoked, "session discarded on close");
+        // Simulate an orphaned parser finishing after the next window starts.
+        string pending = Path.Combine(store.AccountDirectory, "transient", Guid.NewGuid().ToString("N"));
+        string working = Path.Combine(pending, "parser");
+        PrivateFiles.EnsureFolder(working);
+        var owner = File.Open(Path.Combine(pending, "in-use"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        using var lease = owner;
+        File.WriteAllText(Path.Combine(working, "session.txt"), "synthetic");
         var restarted = CreateWindow(store, probe);
         await Settle();
+        Assert.True(restarted.Accounts.CleanupPending && !restarted.Accounts.HasWarning && Directory.Exists(working),
+            "active parser not disturbed by startup");
+        File.WriteAllText(Path.Combine(working, "session.txt"), "late synthetic write");
+        owner.Dispose();
         var restored = restarted.Accounts.Items.Single();
         Assert.True(restored.Number == saved.Number && restored.Remembered && File.Exists(file), "only saved account restored");
         restarted.Accounts.Remove(restored);
@@ -188,6 +199,8 @@ internal static class AccountWindowChecks
         Assert.True(expiring.CanRecord, "unexpired task ready");
         await Until(() => expiring.State == ProbeState.LoginRequired, "expiry removes format with no user action");
         Assert.True(!expiring.HasFormats && !expiring.CanRecord, "no stale format after expiry");
+        await Until(() => !restarted.Accounts.CleanupPending && !Directory.Exists(pending), "deferred orphan cleanup");
+        Assert.Passed("new window skips active parser then cleans its late write automatically without a second restart");
         restarted.Close();
         await Until(() => !restarted.IsVisible, "closing restarted window");
         Assert.Passed("WPF import/cancel, mock expiry, safe rotation, add/edit/retry scope, busy guard, removal, opt-in restart");

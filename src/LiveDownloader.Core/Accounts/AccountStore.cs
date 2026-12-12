@@ -15,6 +15,8 @@ public sealed class AccountStore(string directory, IAccountProtection protection
     private string FileName(Guid id) => Path.Combine(directory, $"{id:N}.bin");
     private volatile bool _cleanupFailed;
     private bool _readFailed;
+    private volatile bool _pending;
+    public bool CleanupPending => _pending || _cleanupFailed;
     public bool HasWarning => _readFailed || _cleanupFailed;
     public IReadOnlyList<SiteAccount> Items => _items;
     internal string TransferDirectory => Path.Combine(directory, "transient");
@@ -22,12 +24,12 @@ public sealed class AccountStore(string directory, IAccountProtection protection
     public void Load()
     {
         ReleaseAccounts();
-        _readFailed = _cleanupFailed = false;
+        _readFailed = _cleanupFailed = _pending = false;
         if (!Directory.Exists(directory)) return;
         try
         {
             PrivateFiles.EnsureFolder(directory);
-            _cleanupFailed = !AccountTransfer.CleanStale(TransferDirectory);
+            CleanTransfers();
             foreach (string file in Directory.EnumerateFiles(directory, "*.bin").Order())
             {
                 if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out var id)) continue;
@@ -163,6 +165,14 @@ public sealed class AccountStore(string directory, IAccountProtection protection
 
     internal void EnsureProfile() => PrivateFiles.EnsureFolder(directory);
 
+    public void CleanTransfers()
+    {
+        _cleanupFailed = false;
+        bool clean = AccountTransfer.CleanStale(TransferDirectory, out bool active);
+        _pending = active || !clean;
+        if (!clean) ReportCleanupFailure();
+    }
+
     internal void ReportCleanupFailure() => _cleanupFailed = true;
 
     private void ReleaseAccounts()
@@ -174,6 +184,6 @@ public sealed class AccountStore(string directory, IAccountProtection protection
     public void Dispose()
     {
         ReleaseAccounts();
-        if (Directory.Exists(TransferDirectory) && !AccountTransfer.CleanStale(TransferDirectory)) ReportCleanupFailure();
+        if (Directory.Exists(TransferDirectory)) CleanTransfers();
     }
 }

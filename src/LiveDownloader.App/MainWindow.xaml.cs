@@ -314,7 +314,7 @@ public partial class MainWindow : Window
         Recordings.CancelRecovery();
         // Return to the dispatcher before closing again, even if no process is active.
         await Dispatcher.Yield();
-        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, _export, Task.WhenAll(_checks.ToArray()));
+        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, _export, _sweep, Task.WhenAll(_checks.ToArray()));
         await Task.WhenAll(_signals.Values.Select(signal => signal.DisposeAsync().AsTask()));
         _signals.Clear();
         _library = null;

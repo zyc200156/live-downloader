@@ -19,6 +19,7 @@ public partial class MainWindow
     private readonly DispatcherTimer _expiry = new() { Interval = TimeSpan.FromSeconds(1) };
     internal AccountStore Accounts { get; }
     internal Func<Window, string?> PickAuthorization { get; set; } = Dialogs.ChooseAuthorization;
+    private Task _sweep = Task.CompletedTask;
     private SiteAccount? _changing;
     private string? _chosenFile;
 
@@ -28,8 +29,12 @@ public partial class MainWindow
         AccountPage.Refresh(Accounts);
         AccountPage.ImportRequested += ShowImport;
         AccountPage.RemoveRequested += ShowRemoval;
+        int seconds = 0;
         _expiry.Tick += (_, _) =>
         {
+            // A surviving parser or another window may still have had the lease at startup.
+            if (++seconds % 5 == 0 && Accounts.CleanupPending && _sweep.IsCompleted)
+                _sweep = Task.Run(Accounts.CleanTransfers);
             if (AccountPage.StatusChanged(Accounts))
             {
                 AccountPage.Refresh(Accounts);
