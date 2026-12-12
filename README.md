@@ -2,6 +2,8 @@
 
 Windows 11 x64 桌面程序。**0.3.0** 支持批量解析公开直播、选择画质、单路录制和查看录制历史。
 
+[下载 Windows x64 验证包（约 104 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.3.0-preview.1/LiveDownloader-0.3.0-win-x64.zip) · [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.3.0-preview.1/LiveDownloader-0.3.0-win-x64.zip.sha256) · [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.0-preview.1)
+
 [本次验证与反馈 · Issue #3](https://github.com/zyc200156/live-downloader/issues/3) · [构建与测试](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
 
 ## 快速使用
