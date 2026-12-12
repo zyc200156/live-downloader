@@ -1,0 +1,19 @@
+Live Downloader · 第三方组件与源码
+
+yt-dlp 2026.12.06，独立进程，使用上游未修改的 Windows x64 可执行文件
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06
+https://github.com/yt-dlp/yt-dlp/archive/refs/tags/2026.12.06.tar.gz
+https://github.com/yt-dlp/yt-dlp/tree/2026.12.06/bundle
+https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/pyproject.toml
+https://github.com/yt-dlp/yt-dlp/tree/2026.12.06/.github/workflows
+上游源码使用 Unlicense。PyInstaller 发行包包含 GPLv3+ 组件。许可全文、第三方代码及对应源码获取方式见同目录的 yt-dlp-LICENSE.txt 和 yt-dlp-THIRD_PARTY_LICENSES.txt。
+
+Microsoft .NET 10.0.16 与 Windows Desktop Runtime，MIT 及各组件的第三方许可
+https://github.com/dotnet/runtime/tree/v10.0.16
+https://github.com/dotnet/wpf/tree/v10.0.16
+https://github.com/dotnet/winforms/tree/v10.0.16
+见 dotnet-LICENSE.txt、windowsdesktop-LICENSE.txt 及对应的 notices 文件。
+
+Lucide 图标，部分路径已适配 WPF
+https://github.com/lucide-icons/lucide
+见 LICENSE-lucide.txt。

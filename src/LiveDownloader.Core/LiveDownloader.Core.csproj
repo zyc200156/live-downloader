@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="yt-dlp.json" LogicalName="yt-dlp.json" />
+  </ItemGroup>
+</Project>

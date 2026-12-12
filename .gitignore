@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+.artifacts/
+.build-cache/
+.vs/
+*.user
+*.suo
+TestResults/

@@ -1,13 +1,18 @@
 # Live Downloader · 直播下载器
 
-面向 Windows 11 x64 的多路直播录制工具，计划用 yt-dlp 解析直播，用 FFmpeg 录制和封装。
+Windows 11 x64 桌面程序，当前版本 **0.2.0** 支持批量解析公开直播、选择画质和管理保存位置。实际录制与文件封装将在后续阶段实现。
 
-**当前进度**　[界面、图标与开发方案已通过人工评审](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652586258)。现有程序是离线交互原型，直播、账号、组件更新与安装均为模拟操作，不能下载视频。
+[下载与人工验证 · Issue #2](https://github.com/zyc200156/live-downloader/issues/2) · [构建与测试](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-[下载 Windows 验证包 03](https://raw.githubusercontent.com/zyc200156/live-downloader/8c87507651aa8e080f6664012dd7fe0bef707229/artifacts/LiveDownloader-Preview-win-x64.zip) · [SHA-256](https://raw.githubusercontent.com/zyc200156/live-downloader/8c87507651aa8e080f6664012dd7fe0bef707229/artifacts/LiveDownloader-Preview-win-x64.zip.sha256) · [全部效果图与图标](design/README.md) · [产品需求](docs/requirements.md) · [开发计划与验收](docs/development.md)
+## 快速使用
 
-完整解压后双击 `LiveDownloader.Preview.exe`。程序未签名，使用系统 WebView2。也可以用 Chrome 或 Edge 打开包内的 `Preview.html`。Windows 版可以打开本机目录，两版都能导出示例日志。请勿输入真实凭据。
+1. 完整解压 Windows x64 验证包，双击 `LiveDownloader.exe`。程序未签名，随包提供 .NET 运行时与 yt-dlp。请保留同级 `tools` 目录。
+2. 点击「添加直播」或按 `Ctrl+N`，粘贴本人有权访问的公开直播链接，每行一条，按 `Ctrl+Enter` 确认。需要联网。
+3. 在卡片里查看封面、直播状态和可用格式。可以取消、重试、修改链接或移除任务。「需处理」汇总未开播、无可用格式、重复和失败等结果。
+4. 在「偏好设置」选择默认分辨率与目录，点击「保存设置」或按 `Ctrl+S`。临时目录仅在本次会话生效。退出时清空链接和任务。
 
-![录制任务界面，含封面、录制进度、画质和保存位置](design/screens/01-tasks.webp)
+支持范围随平台、地区和直播状态变化。当前不导入账号。请勿粘贴密码、Cookie 或带凭据的链接。
 
-下一步开发直播解析与偏好设置。站点和可选画质以实际解析结果为准。请仅处理自己有权录制的内容。
+## 设计资料
+
+[已通过评审的界面原型、22 张效果图及快捷方式图标](design/README.md)展示完整产品设计。原型中的录制、账号、更新和安装均为演示。

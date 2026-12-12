@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LiveDownloader.Core/LiveDownloader.Core.csproj" />
+    <Project Path="src/LiveDownloader.App/LiveDownloader.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LiveDownloader.Tests/LiveDownloader.Tests.csproj" />
+  </Folder>
+</Solution>

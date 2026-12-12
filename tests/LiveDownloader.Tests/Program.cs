@@ -1,0 +1,89 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Threading;
+using LiveDownloader.App;
+using LiveDownloader.Core;
+
+namespace LiveDownloader.Tests;
+
+internal static class Program
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Startup += async (_, _) =>
+        {
+            try
+            {
+                foreach (string theme in new[] { "Icons", "Style", "Inputs" })
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri($"pack://application:,,,/LiveDownloader;component/Theme/{theme}.xaml")
+                    });
+
+                using var temp = new TestFolder();
+                var trace = new BindingErrors();
+                PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
+                var snapshots = Option(args, "--snapshots");
+                if (snapshots != null) Directory.CreateDirectory(snapshots);
+                CoreChecks.Run(temp.Root);
+                await BoardChecks.RunAsync();
+                await ToolChecks.RunAsync(temp.Root, Option(args, "--tool"));
+                await WindowChecks.RunAsync(temp.Root, snapshots);
+                if (Option(args, "--live-file") is { } links)
+                    await PublicChecks.RunAsync(temp.Root, Option(args, "--tool") ??
+                        throw new ArgumentException("--live-file requires --tool"), links, snapshots);
+                Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                Console.WriteLine("All checks passed.");
+                app.Shutdown(0);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                app.Shutdown(1);
+            }
+        };
+        return app.Run();
+    }
+
+    private static string? Option(string[] args, string name)
+    {
+        int i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    private sealed class BindingErrors : TraceListener
+    {
+        internal List<string> Errors { get; } = [];
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message)
+        {
+            if (!string.IsNullOrEmpty(message)) Errors.Add(message);
+        }
+    }
+}
+
+internal static class Assert
+{
+    public static void True(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    public static void Equal<T>(T expected, T actual, string message)
+        => True(EqualityComparer<T>.Default.Equals(expected, actual), $"{message}: expected {expected}, got {actual}");
+
+    public static void Passed(string name) => Console.WriteLine("PASS " + name);
+}
+
+internal sealed class TestFolder : IDisposable
+{
+    public string Root { get; } = Directory.CreateTempSubdirectory("LiveDownloaderTests-").FullName;
+    public void Dispose() => Directory.Delete(Root, recursive: true);
+}
+
+internal sealed class FakeProbe(Func<LinkInput, CancellationToken, Task<StreamInfo>> inspect) : IStreamProbe
+{
+    public Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken token) => inspect(input, token);
+}

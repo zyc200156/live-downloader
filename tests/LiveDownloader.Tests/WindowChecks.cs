@@ -1,0 +1,131 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using LiveDownloader.App;
+using LiveDownloader.App.ViewModels;
+using LiveDownloader.App.Views;
+using LiveDownloader.Core;
+
+namespace LiveDownloader.Tests;
+
+internal static class WindowChecks
+{
+    public static async Task RunAsync(string root, string? snapshots)
+    {
+        var store = new PreferenceStore(Path.Combine(root, "window.json"));
+        var probe = new FakeProbe((link, _) => Task.FromResult(link.Host == "waiting.example"
+            ? new StreamInfo(ProbeState.Upcoming, "尚未开播，开播后可重新解析。")
+            : new StreamInfo(ProbeState.Live, "", "春日音乐节 · 傍晚的露天舞台", "现场测试", Formats:
+            [
+                new("hd", null, 1920, 1080, 60, "高清", "H.264", "HLS", 1, 5000),
+                new("sd", null, 1280, 720, 30, "标清", "H.264", "HLS", 0, 2800)
+            ])));
+        var window = CreateWindow(store, probe);
+        await Settle();
+        Capture(window, snapshots, "empty");
+        var tasks = Find<TaskView>(window, "TaskPage");
+        Click(Find<Button>(tasks, "AddButton"));
+        var box = Find<TextBox>(window, "LinkBox");
+        box.Text = "https://show.example/1\nhttps://show.example/1\nhttps://waiting.example/2\nbad";
+        await Settle();
+        Capture(window, snapshots, "add");
+        Click(Find<Button>(window, "ConfirmButton"));
+        await window.Board.WaitForIdleAsync();
+        await Settle();
+        Assert.Equal(4, window.Board.AllCount, "task count");
+        Assert.Equal(1, window.Board.ReadyCount, "live count");
+        Assert.Equal(3, window.Board.AttentionCount, "errors and duplicates");
+        var all = Find<RadioButton>(tasks, "AllTab");
+        var counter = (Border)all.Template.FindName("Counter", all);
+        Assert.Equal("4", ((TextBlock)counter.Child).Text, "tab renders numeric count");
+        Assert.True(box.Text.Length == 0, "submitted input was not cleared");
+        Capture(window, snapshots, "tasks");
+        window.Width = 1445;
+        window.Height = 855;
+        await Settle();
+        Capture(window, snapshots, "scale175", 1.75);
+        window.Width = 1160;
+        window.Height = 750;
+
+        Find<RadioButton>(window, "ShowSettings").IsChecked = true;
+        var settings = Find<SettingsView>(window, "SettingsPage");
+        var quality = Find<ComboBox>(settings, "QualityBox");
+        quality.SelectedItem = window.Settings.Choices.Single(c => c.Height == 720);
+        await Settle();
+        Assert.True(window.Settings.HasChanges, "unsaved settings");
+        Capture(window, snapshots, "settings");
+        var selected = quality.SelectedItem;
+        Assert.Equal(720, ((QualityChoice)selected).Height, "quality selector on settings page");
+        Click(Find<Button>(settings, "SaveButton"));
+        Assert.Equal(720, store.Load(out _).DefaultHeight, "saved height");
+        Assert.Equal(1080, window.Board.Cards[0].Selected?.Height, "existing task unchanged");
+
+        Find<RadioButton>(window, "ShowTasks").IsChecked = true;
+        Click(Find<Button>(window, "TemporaryButton"));
+        Find<TextBox>(window, "TemporaryPath").Text = root;
+        Click(Find<Button>(window, "ConfirmButton"));
+        Assert.Equal(root, window.Settings.EffectiveDirectory, "session folder");
+        window.Board.Retry(window.Board.Cards[0]);
+        await window.Board.WaitForIdleAsync();
+        Assert.Equal(720, window.Board.Cards[0].Selected?.Height, "reparse honors saved height");
+        await Settle();
+        window.Width = 900;
+        window.Height = 565;
+        await Settle();
+        Capture(window, snapshots, "compact");
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        await Settle();
+        Capture(window, snapshots, "minimum");
+        window.Close();
+        await Settle();
+        Assert.True(!window.IsVisible, "window closes");
+        var reopened = CreateWindow(store, probe);
+        await Settle();
+        Assert.True(!reopened.Settings.HasTemporary && reopened.Settings.DefaultHeight == 720, "restart preferences");
+        Assert.Equal(0, reopened.Board.AllCount, "task URLs must not be restored");
+        reopened.Close();
+        await Settle();
+        Assert.Passed("WPF add, statuses, preferences, directory switch, retry and close");
+    }
+
+    internal static MainWindow CreateWindow(PreferenceStore store, IStreamProbe probe)
+    {
+        var window = new MainWindow(store, probe)
+        {
+            WindowStyle = WindowStyle.None, ShowActivated = false, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -25000, Top = -25000, Width = 1160, Height = 750,
+            ResizeMode = ResizeMode.NoResize
+        };
+        window.Show();
+        return window;
+    }
+
+    private static T Find<T>(FrameworkElement parent, string name) where T : FrameworkElement =>
+        (T)(parent.FindName(name) ?? throw new InvalidOperationException($"Missing element {name}"));
+
+    private static void Click(Button button)
+    {
+        Assert.True(button.IsEnabled && button.IsVisible, "button unavailable " + button.Name);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
+    internal static async Task Settle() => await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+    internal static void Capture(MainWindow window, string? folder, string name, double scale = 1)
+    {
+        if (folder == null) return;
+        var visual = (FrameworkElement)window.Content;
+        visual.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth * scale),
+            (int)Math.Ceiling(visual.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        bmp.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var file = File.Create(Path.Combine(folder, name + ".png"));
+        encoder.Save(file);
+    }
+}

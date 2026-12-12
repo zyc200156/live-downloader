@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>LiveDownloader.App</RootNamespace>
+    <AssemblyName>LiveDownloader</AssemblyName>
+    <ApplicationIcon>../../design/icon/live-downloader.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LiveDownloader.Tests" />
+    <ProjectReference Include="../LiveDownloader.Core/LiveDownloader.Core.csproj" />
+    <Resource Include="../../design/icon/live-downloader.png" Link="Assets/Logo.png" />
+    <Resource Include="../../design/icon/live-downloader.ico" Link="Assets/Logo.ico" />
+    <None Include="../../.build-cache/yt-dlp.exe" Link="tools/yt-dlp.exe"
+          ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../.build-cache/yt-dlp.exe')" />
+  </ItemGroup>
+</Project>
