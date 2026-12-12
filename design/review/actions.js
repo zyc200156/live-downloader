@@ -44,6 +44,9 @@ document.addEventListener('click', (event) => {
   const hit = event.target.closest('button[data-act]');
   if (!hit || hit.disabled) return;
   const { act, id, key, index } = hit.dataset;
+  if (act.startsWith('update-')) return updateAction(act);
+  if (isUpdating() && ['add', 'start', 'start-all'].includes(act))
+    return toast('yt-dlp 正在更新，完成后即可开始新任务');
   const task = tasks.find((t) => t.id === +id);
   switch (act) {
     case 'go':

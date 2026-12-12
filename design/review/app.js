@@ -77,6 +77,7 @@ function render() {
     accounts: renderAccounts,
     settings: renderSettings,
   }[page]();
+  refreshUpdateControls();
   if (scrollTop) main.querySelector('.queue').scrollTop = scrollTop;
 }
 const header = (buttons = '', subtitle = '') =>
@@ -159,6 +160,7 @@ function renderTasks() {
         ${btn('start-all', '全部开始', 'play', 'text-btn mint', idle.length ? '' : 'disabled')}
       </div>
     </div>
+    <div id="update-notice" role="status" hidden></div>
     <div class="stack queue">${list.map(taskCard).join('') || empty('暂无符合条件的任务', '添加直播链接或切换上方标签查看其他任务。')}</div>
     <div class="statusbar"><span>${icon('activity', 16)} 并发 ${active.length} / ${preferences.concurrent}</span>
       <span>${icon('arrow-down', 16)} ${speed()} MB/s</span>
@@ -241,7 +243,8 @@ function renderSettings() {
     `<input class="switch" type="checkbox" aria-label="${label}" id="${key}" ${p[key] ? 'checked' : ''}>`;
   return (
     header(btn('save', '保存设置', 'check', 'primary'), '仅在本次预览中生效，重新打开后重置。') +
-    `<h3 class="day">录制与存储</h3><section class="group">
+    `<section id="component" class="group" aria-label="yt-dlp 更新"></section>
+    <h3 class="day">录制与存储</h3><section class="group">
     ${row('默认保存位置', temporaryDirectory ? '临时目录正在使用中。恢复默认后，新录制将使用此位置。' : '更改后仅影响随后开始的录制。', directoryInput('directory', p.directory, '默认保存位置'))}
     ${row('默认分辨率', '直播源无此画质时默认选取最高可用项。', select('quality', ['最高可用', '2160p', '1440p', '1080p', '720p', '480p'], p.quality, '默认分辨率'))}
     ${row('封装格式', '优先使用 MKV，减少异常中断造成的损失。', select('format', ['MKV', 'MP4'], p.format, '封装格式'))}

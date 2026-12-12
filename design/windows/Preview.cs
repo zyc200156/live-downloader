@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Live Downloader · 交互预览")]
 [assembly: AssemblyProduct("Live Downloader Preview")]
-[assembly: AssemblyVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.1.3.0")]
 
 namespace LiveDownloader.Review
 {

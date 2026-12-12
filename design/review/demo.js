@@ -128,6 +128,7 @@ function finish(t, reason) {
     '[ffmpeg:stderr] time=' + duration(t.elapsed) + ' size=' + size(t),
     '[ffmpeg:process] exit code 0',
   ]);
+  resumeUpdateWhenIdle();
 }
 function findFormat(task, resolution, frameRate) {
   return task.formats.find(
