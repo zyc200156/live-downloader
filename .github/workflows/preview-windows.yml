@@ -1,0 +1,45 @@
+name: Windows preview for issue 2
+on:
+  push:
+    branches: [preview-issue-2]
+permissions:
+  contents: write
+concurrency:
+  group: windows-preview-issue-2
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'zyc200156/live-downloader'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build, test, publish and check the bundled tool
+        run: ./build/Publish.ps1
+      - name: Publish the verified Windows package as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $file = '.artifacts/LiveDownloader-0.2.0-win-x64.zip'
+          $tag = 'v0.2.0-preview.1'
+          $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+          if ((Get-Content "$file.sha256" -Raw).Trim() -ne "$hash  $(Split-Path $file -Leaf)") {
+              throw 'Invalid package checksum'
+          }
+          $body = @"
+          Windows 11 x64 直播解析与偏好设置验证包，供 #2 人工验证。
+
+          下载下方 **LiveDownloader-0.2.0-win-x64.zip**，完整解压后运行 LiveDownloader.exe。程序未签名，已包含 .NET 运行时、yt-dlp 和许可文件。仅解析公开直播信息，不启动录制。操作与反馈见 [Issue #2](https://github.com/zyc200156/live-downloader/issues/2)。
+
+          SHA-256  $hash
+          "@
+          gh release create $tag $file "$file.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.2.0 · 解析与设置验证版' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
