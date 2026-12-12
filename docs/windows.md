@@ -4,6 +4,8 @@
 
 ## 0.2.0 的范围
 
+[Windows 验证包与校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.2.0-preview.1)由[此次 Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48986079490)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/3feac59e93c0950c5653f3c2717148028795e086/.github/workflows/preview-windows.yml)与[源代码提交](https://github.com/zyc200156/live-downloader/commit/9b5f8e04b61175db85c4b2cfefbad9aba27ba591)之间只增加了本次发布工作流。
+
 - .NET 10 WPF 桌面端，每批至多 20 条，最多保留 200 张卡片。2 路并发解析，每条最多等待 45 秒。逐项取消、修改、移除和重试。相同链接忽略片段标识，保留路径大小写和查询参数。
 - 使用随包的 [yt-dlp 2026.12.06](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06) 获取元数据。用标准输入传递链接，禁用用户配置、插件目录和外部 JS 运行时。只读取公开内容，不提供登录、录制或组件更新。部分站点需要额外的 [JavaScript 运行时](https://github.com/yt-dlp/yt-dlp/wiki/EJS)，当前不保证支持。
 - 只显示有可用媒体地址的候选项。排除已标记的 DRM、预览图和缺少配套音频的纯视频。相同显示规格保留优先项。默认分辨率匹配失败时回退到最高可用项。缺失参数不推测，封面失败时保留占位图。
