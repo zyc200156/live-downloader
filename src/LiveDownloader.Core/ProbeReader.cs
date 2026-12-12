@@ -6,44 +6,52 @@ namespace LiveDownloader.Core;
 public static class ProbeReader
 {
     private static readonly StreamInfo Upcoming = new(ProbeState.Upcoming, "尚未开播，开播后可重新解析。");
-    private static readonly StreamInfo Login = new(ProbeState.LoginRequired, "站点要求登录或会员权限，本版本只解析公开直播。");
+    private static readonly StreamInfo Login = new(ProbeState.LoginRequired, "站点要求登录或会员权限，请在修改链接时选择有权访问的账号。");
 
-    public static StreamInfo Read(string json, string diagnostics, int code)
+    private static readonly StreamInfo Denied = new(ProbeState.LoginRequired, "未获访问权限，请检查账号有效期和会员权限。");
+
+    public static StreamInfo Read(string json, string diagnostics, int code, bool authorized = false)
     {
+        StreamInfo Problem()
+        {
+            var reason = FromError(diagnostics);
+            return authorized && reason.State == ProbeState.LoginRequired ? Denied : reason;
+        }
         if (code != 0 || string.IsNullOrWhiteSpace(json))
-            return FromError(diagnostics);
+            return Problem();
         try
         {
             using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 64 });
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                return FromError(diagnostics);
+                return Problem();
             if (root.Text("_type") is "playlist" or "multi_video" or "url" or "url_transparent")
                 return new(ProbeState.Invalid, "这是列表或频道，请改用单个直播间的链接。");
 
-            string? title = Metadata.Display(root.Text("title"), 160);
+            string? title = authorized ? null : Metadata.Display(root.Text("title"), 160);
             // Direct HLS inputs often use the signed file name instead of a display title.
             if (root.Text("extractor_key") == "Generic" && root.Text("id") is { Length: > 0 } id &&
                 title?.StartsWith(id, StringComparison.Ordinal) == true)
                 title = null;
-            string? channel = Metadata.Display(root.Text("channel") ?? root.Text("uploader"), 60);
-            var image = Thumbnail(root);
+            string? channel = authorized ? null : Metadata.Display(root.Text("channel") ?? root.Text("uploader"), 60);
+            var image = authorized ? null : Thumbnail(root);
             var live = root.Text("live_status");
+            bool restricted = root.Text("availability") is "needs_auth" or "subscriber_only" or "premium_only" or "private";
             StreamInfo info;
             if (live == "is_upcoming")
                 info = Upcoming;
             else if (live is "post_live" or "was_live" || root.IsTrue("was_live"))
                 info = new(ProbeState.Ended, "直播已结束，请换一个正在直播的链接。");
-            else if (root.Text("availability") is "needs_auth" or "subscriber_only" or "premium_only" or "private")
+            else if (restricted && (!authorized || root.Text("availability") == "needs_auth"))
                 info = Login;
             else if (live == "not_live" || (!root.IsTrue("is_live") && live != "is_live" && root.Number("duration") > 0))
                 info = new(ProbeState.NotLive, "这是点播内容，请添加直播间链接。");
             else
             {
-                var formats = FormatReader.Read(root);
+                var formats = FormatReader.Read(root, authorized);
                 if (formats.Count == 0)
                 {
-                    var known = FromError(diagnostics);
+                    var known = restricted ? Login : FromError(diagnostics);
                     info = known.State is ProbeState.LoginRequired or ProbeState.Upcoming ? known :
                         new(ProbeState.NoFormats, "站点没有返回可用的音视频格式，请稍后重试。");
                 }
@@ -52,6 +60,8 @@ public static class ProbeReader
                 else
                     info = new(ProbeState.Unknown, "站点未说明是否正在直播，以下仅列出可用格式。", Formats: formats);
             }
+            // Never fetch an account-specific thumbnail or put private metadata into history.
+            if (authorized) return info.State == ProbeState.LoginRequired ? Denied : info;
             return info with { Title = title, Channel = channel, Thumbnail = image };
         }
         catch (JsonException)

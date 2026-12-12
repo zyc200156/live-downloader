@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using LiveDownloader.Core.Accounts;
 
 namespace LiveDownloader.Core.Recording;
 
@@ -47,6 +48,9 @@ public sealed class TestSignal : IAsyncDisposable
     private const int Length = TestSignalLibrary.Length;
     private const int HeadStart = 10;
     private int _failures;
+    private readonly string? _requiredCookie;
+    private int _denied;
+    internal int DeniedRequests => Volatile.Read(ref _denied);
 
     // Only affect this synthetic channel, and only its next playlist reads.
     public bool SimulateDisconnect(bool prolonged) =>
@@ -63,8 +67,13 @@ public sealed class TestSignal : IAsyncDisposable
 
     public TestSignal(string sample) : this(new TestSignalLibrary(sample), false) { }
 
-    public TestSignal(TestSignalLibrary library, bool dual)
+    public TestSignal(TestSignalLibrary library, bool dual, SiteAccount? account = null)
     {
+        if (account != null)
+        {
+            if (!account.IsSample || account.Read() is not { } sample) throw new InvalidOperationException();
+            _requiredCookie = "LD_Test=" + sample.SampleValue;
+        }
         _library = library;
         _dual = dual;
         const string small = "#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=320x180,FRAME-RATE=25,CODECS=\"mp4v.20.9,mp4a.40.2\"\nclock.m3u8\n";
@@ -114,9 +123,18 @@ public sealed class TestSignal : IAsyncDisposable
             length += read;
             if (buffer.AsSpan(0, length).IndexOf("\r\n\r\n"u8) >= 0) break;
         }
-        string[] request = Encoding.ASCII.GetString(buffer, 0, length).Split("\r\n", 2)[0].Split(' ');
+        string[] lines = Encoding.ASCII.GetString(buffer, 0, length).Split("\r\n");
+        string[] request = lines[0].Split(' ');
         if (request.Length != 3 || request[0] is not ("GET" or "HEAD") ||
             !request[1].StartsWith(_prefix, StringComparison.Ordinal)) return;
+        if (_requiredCookie != null && !lines.Any(line =>
+                line.StartsWith("Cookie:", StringComparison.OrdinalIgnoreCase) && line[7..].Trim() == _requiredCookie))
+        {
+            Interlocked.Increment(ref _denied);
+            const string denied = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            await socket.WriteAsync(Encoding.ASCII.GetBytes(denied), token).ConfigureAwait(false);
+            return;
+        }
         string file = request[1][_prefix.Length..];
         if (request[0] == "GET" && file is "clock.m3u8" or "large/clock.m3u8" && DropRequest())
         {

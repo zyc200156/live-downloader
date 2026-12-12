@@ -23,6 +23,22 @@ internal static class Dialogs
         }
     }
 
+    public static string? ChooseAuthorization(Window owner)
+    {
+        var dialog = new OpenFileDialog
+        {
+            AddToRecent = false, Multiselect = false, DereferenceLinks = false, CheckFileExists = true,
+            Filter = "站点授权文件 (*.txt)|*.txt", Title = "选择仅含当前站点授权的文件"
+        };
+        try { return dialog.ShowDialog(owner) == true ? dialog.FileName : null; }
+        catch (Exception e) when (e is COMException or InvalidOperationException or Win32Exception)
+        {
+            MessageBox.Show(owner, "无法打开系统文件选择器，请稍后重试。", "选择授权文件",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
+        }
+    }
+
     public static string? ChooseLog(Window owner, bool raw)
     {
         var dialog = new SaveFileDialog

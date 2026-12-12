@@ -1,6 +1,28 @@
-# Windows 运行日志与恢复验证版
+# Windows 使用与验证
 
-[首页](../README.md) · [日志与恢复 #7](https://github.com/zyc200156/live-downloader/issues/7) · [开发阶段](development.md)
+[首页](../README.md) · [账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8) · [开发阶段](development.md)
+
+## 0.6.0 账号管理与授权解析
+
+### 先用本机信号试录
+
+1. 在「账号管理」点「创建测试账号」，选 30 分钟，先不勾选记住。按 `Ctrl+N`，在「解析账号」里选该编号，点「添加测试直播」，选择从头开始并指定 10 秒。到「录制历史」播放成片。
+2. 再创建一个已过期账号，检查它不出现在新任务选项里。重新导入，勾选「在本机记住这个账号」并重启。只有记住的账号会恢复。
+3. 点移除，先取消，再确认。旧任务需重新选择账号。原文件和录制结果保留。测试账号只适用于用该账号新建的本机信号，换号后需要重新添加测试直播。
+
+测试信号只在本机提供，使用随机生成的数据，缺失或不匹配的测试授权会被拒绝。全程无需真实站点文件。模拟结果不能证明真实站点可用。
+
+### 使用自己的站点授权
+
+| 操作 | 行为 |
+| --- | --- |
+| 导入 | 选择哔哩哔哩或 YouTube，打开本人有权使用的单站点 [Netscape 格式](https://curl.se/docs/http-cookies.html) `.txt` 文件。只读本地普通文件，UTF-8、最大 256 KiB、最多 256 条有效记录。拒绝混合站点、损坏或全部过期的文件。不读取浏览器。 |
+| 选择 | 新任务默认「仅公开内容」。需登录时选择账号，使用 `live.bilibili.com` 或 `www.youtube.com` 等本平台 HTTPS 完整链接。短链请先在浏览器确认最终直播间地址。混合提交时，平台不符的任务单独提示，不发起解析。 |
+| 访问 | 解析和开录前复核使用同一个选择。录制时按请求重新检查授权，[域名和路径](https://www.rfc-editor.org/rfc/rfc6265#section-5.4)不匹配的媒体请求不附加登录信息。授权任务只显示通用标题和匿名编号，不显示站点封面，后者可能携带身份信息。 |
+| 状态 | 「待站点验证」仅表示文件通过本地检查。到期时间取最后一条有效记录的期限，含无期限记录时显示「未标明有效期」。站点可提前注销登录，能否访问取决于实际权限。 |
+| 换号或移除 | 先停止本窗口内相关解析和录制。重新导入保留本地编号，默认取消记住，确认后才替换。关联任务不会自动换号或改用公开模式。其他窗口下次取用已存账号时会检查版本，已发出的请求无法撤回。 |
+
+请只处理获准访问和录制的直播。遇到站点明确拒绝、会员条件不满足或加密媒体时，请停止操作。反馈只提供平台、版本、脱敏后的状态和复现步骤，不要发送账号、Cookie、授权文件或私人链接。
 
 ## 0.5.0 日志与恢复
 
@@ -44,7 +66,7 @@
 ## 直播源与录制行为
 
 - [0.2.0 已验收的解析与偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)继续可用。每批最多 20 条，最多 200 张卡片，解析与复核共用 2 个 yt-dlp 名额，每次执行最多等待 45 秒。可单独取消、编辑、重试或移除。
-- [yt-dlp 2026.12.06](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06) 只解析公开链接。未标明直播状态、需要账号、必须使用额外 JS 运行时或受保护的内容不保证可用。缺少目标分辨率时先选最高可用档，确认录制后不自动换档。
+- [yt-dlp 2026.12.06](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06) 默认仅解析公开链接。选择站点账号后，仍可能因平台权限、地区、JS 运行时或直播状态不明而无法录制。缺少目标分辨率时先选最高可用档，确认录制后不自动换档。
 - 支持未加密的 HLS 和 HTTP-FLV。打开录制选项和确认启动时都会重新检查直播与所选格式。录制期间可以解析其他链接。更换默认或临时目录不影响正在写入的文件。
 - [FFmpeg 9.1](https://ffmpeg.org/download.html) 复制所选音视频流。默认 MKV，识别为 H.264、H.265、AV1 或 MPEG-4 视频搭配 AAC、MP3 或 AC3 时可选分片 MP4。实际播放仍需本机播放器支持相应编码。
 
@@ -103,6 +125,9 @@
 
 ## 本机数据
 
+- 只在勾选记住时，将站点授权用 [Windows DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=windowsdesktop-10.0) 加密，保存在 `%LOCALAPPDATA%\LiveDownloader\accounts\`。同一 Windows 用户下的其他程序仍可能访问数据。请勿共享 Windows 账号，原始授权文件由自己保管。
+- [yt-dlp 可能回写授权文件](https://github.com/yt-dlp/yt-dlp#filesystem-options)。每次授权解析时，应用在 `accounts\transient\` 下的[受限目录](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemaclextensions.createdirectory?view=net-10.0)创建临时明文副本。命令行只传固定相对文件名。进程结束后删除副本，异常退出后下次启动补清，跳过其他在用副本。若清理失败，请退出全部窗口，检查本地目录权限再启动。
+
 - `%LOCALAPPDATA%\LiveDownloader\preferences.json` 保存默认目录、分辨率、封装、并发上限和断线重试开关。`history\` 逐项保存标题、规格、结果、时间和本地文件位置。损坏条目会跳过并提示。早期版本的设置可继续使用。
 - 开录前在历史目录创建独占的 `.pending` 记录，历史保存成功后移除。重启时根据遗留记录查找片段或已经校验改名的文件，跳过其他窗口仍在使用的记录。
 - 未导出的会话日志只在内存中，关闭窗口后清空。不保存输入链接、临时目录偏好、请求头或未处理的解析器输出。直播链接经标准输入传给 yt-dlp。选中媒体由应用读取，经管道送入 FFmpeg，不将媒体链接写进命令行。分享截图时遮盖本地路径与账号。
@@ -127,6 +152,7 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | 检查 | 覆盖范围 |
 | --- | --- |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
+| [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |
 | [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | 自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
 | [窗口操作](../tests/LiveDownloader.Tests/RecordingWindowChecks.cs) | 在独立临时目录验证录制、目录锁定、停止、关闭和重启。传入 `--snapshots <目录>` 可输出布局图。 |
 | [批量筛选](../tests/LiveDownloader.Tests/BatchChecks.cs) | 旧版设置迁移、上限、未知与小数帧率、未匹配保留、取消及过期预览 |
@@ -137,4 +163,4 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [输入框菜单](../tests/LiveDownloader.Tests/MenuChecks.cs) | 默认检查中文文案、快捷键提示、选区、命令目标和只读状态。仅在临时测试机上给发布脚本加 `-TestClipboard` 测试真实剪切、复制和粘贴，该选项会覆盖剪贴板。 |
 | 联网抽测 | 追加 `--live-file <文本文件>`，每行一个已获授权的公开地址，至少一条正在直播。只检查解析，样本与截图保留在仓库外。 |
 
-[录制核心](../src/LiveDownloader.Core/Recording)负责清单、重试、校验、历史和恢复。[日志模块](../src/LiveDownloader.Core/Logging)负责字段筛选、顺序、压缩分页和导出。[桌面端](../src/LiveDownloader.App)的 `ViewModels` 管理任务、录制和设置，`Views` 负责交互。
+[账号模块](../src/LiveDownloader.Core/Accounts)负责校验、授权存取和临时文件管理。[录制核心](../src/LiveDownloader.Core/Recording)负责清单、重试、校验、历史和恢复。[日志模块](../src/LiveDownloader.Core/Logging)负责字段筛选、顺序、压缩分页和导出。[桌面端](../src/LiveDownloader.App)的 `ViewModels` 管理任务、录制和设置，`Views` 负责交互。

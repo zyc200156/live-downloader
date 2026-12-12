@@ -52,6 +52,12 @@ public partial class MainWindow
 
     private async void AddSignal(object sender, RoutedEventArgs e)
     {
+        if (AccountBox.SelectedItem is not AccountChoice choice || choice.Account is { IsSample: false } ||
+            choice.Account is { Available: false })
+        {
+            ShowError("创建测试直播时请选「仅公开内容」或有效的本机测试账号。");
+            return;
+        }
         int count = sender == GroupSignalButton ? 3 : 1;
         if (_signals.Count + count > Preferences.MaxRecordings || Board.AllCount + count > ViewModels.TaskBoard.MaxTasks)
         {
@@ -61,7 +67,7 @@ public partial class MainWindow
 
         using var opening = new CancellationTokenSource();
         _openingSignals = opening;
-        SignalPanel.IsEnabled = LinkBox.IsEnabled = ConfirmButton.IsEnabled = false;
+        SignalPanel.IsEnabled = LinkBox.IsEnabled = AccountBox.IsEnabled = ConfirmButton.IsEnabled = false;
         List<TestSignal> group = [];
         try
         {
@@ -69,9 +75,9 @@ public partial class MainWindow
             var library = _library ?? await Task.Run(() => new TestSignalLibrary(sample));
             if (opening.IsCancellationRequested || _closing) return;
             // The third channel lacks the higher rendition so the no-match case is reproducible.
-            for (int i = 0; i < count; i++) group.Add(new TestSignal(library, count == 3 && i < 2));
+            for (int i = 0; i < count; i++) group.Add(new TestSignal(library, count == 3 && i < 2, choice.Account));
             int start = Board.AllCount;
-            if (Board.Add(string.Join('\n', group.Select(s => s.Link))) is { } error)
+            if (Board.Add(string.Join('\n', group.Select(s => s.Link)), choice.Account) is { } error)
             {
                 ShowError(error);
                 return;
@@ -86,6 +92,10 @@ public partial class MainWindow
             group.Clear();
             TaskPage.ShowAdded(null, start);
             CloseOverlay();
+        }
+        catch (InvalidOperationException)
+        {
+            if (!opening.IsCancellationRequested) ShowError("测试授权已变化或已过期，请重新选择账号。");
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or SocketException)
         {
@@ -104,6 +114,6 @@ public partial class MainWindow
         if (_openingSignals == null) return;
         _openingSignals.Cancel();
         _openingSignals = null;
-        SignalPanel.IsEnabled = LinkBox.IsEnabled = ConfirmButton.IsEnabled = true;
+        SignalPanel.IsEnabled = LinkBox.IsEnabled = AccountBox.IsEnabled = ConfirmButton.IsEnabled = true;
     }
 }

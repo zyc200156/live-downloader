@@ -38,6 +38,7 @@ public sealed record Preferences(string DirectoryPath, int DefaultHeight,
 
 public sealed class PreferenceStore(string file)
 {
+    public string AccountDirectory => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, "accounts");
     public string HistoryDirectory => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, "history");
 
     public static PreferenceStore ForCurrentUser() => new(Path.Combine(

@@ -250,7 +250,7 @@
                                             Visibility="{Binding CanRecord, Converter={StaticResource Visible}}" AutomationProperties.Name="重新解析">
                                         <ui:Icon Data="{StaticResource icon-refresh-cw}"/>
                                     </Button>
-                                    <Button Click="Edit" ToolTip="修改链接" AutomationProperties.Name="修改链接" Padding="7,5">
+                                    <Button x:Name="EditButton" Click="Edit" ToolTip="修改链接" AutomationProperties.Name="修改链接" Padding="7,5">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource Ghost}">
                                                 <Style.Triggers>

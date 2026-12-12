@@ -27,6 +27,16 @@ internal static class Program
                 PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
+                await AccountChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
+                await AccountWindowChecks.RunAsync(temp.Root, snapshots);
+                if (Option(args, "--media-tools") is { } accountTools && Option(args, "--tool") is { } accountParser)
+                    await AccountWindowChecks.RecordAsync(temp.Root, accountTools, accountParser, snapshots);
+                if (args.Contains("--accounts-only"))
+                {
+                    Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                    app.Shutdown(0);
+                    return;
+                }
                 CoreChecks.Run(temp.Root);
                 await LogChecks.RunAsync(temp.Root);
                 await RetryChecks.ReadsAsync(temp.Root);

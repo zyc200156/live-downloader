@@ -40,11 +40,30 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             bool local = input.Address.IsLoopback && url.IsLoopback &&
                 input.Address.Authority.Equals(url.Authority, StringComparison.OrdinalIgnoreCase);
             using var message = new HttpRequestMessage(HttpMethod.Get, url);
-            message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.5");
-            if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
-                message.Headers.Referrer = new Uri(refLink.Address.GetLeftPart(UriPartial.Path));
-            if (track.Origin is { } origin && LinkInput.TryCreate(origin, out var page))
-                message.Headers.TryAddWithoutValidation("Origin", page.Address.GetLeftPart(UriPartial.Authority));
+            if (input.Account is { } account)
+            {
+                if (input.AuthorizationError != null || account.Read() is not { } auth)
+                    throw new RecordingException("账号授权已变化或已过期，请检查账号管理。");
+                // Recompute the scope on every redirect, playlist refresh and retry.
+                if (auth.ForRequest(input.Address, url) is { } header)
+                    message.Headers.TryAddWithoutValidation("Cookie", header);
+            }
+            if (input.Account == null)
+            {
+                message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.6");
+                if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
+                    message.Headers.Referrer = new Uri(refLink.Address.GetLeftPart(UriPartial.Path));
+                if (track.Origin is { } origin && LinkInput.TryCreate(origin, out var page))
+                    message.Headers.TryAddWithoutValidation("Origin", page.Address.GetLeftPart(UriPartial.Authority));
+            }
+            else
+            {
+                // Do not forward arbitrary metadata supplied by a signed-in page to its CDNs.
+                message.Headers.UserAgent.ParseAdd("LiveDownloader/0.6");
+                string origin = input.Address.GetLeftPart(UriPartial.Authority);
+                message.Headers.Referrer = new Uri(origin);
+                message.Headers.TryAddWithoutValidation("Origin", origin);
+            }
             if (part.Offset is { } start && part.Length is { } length)
                 message.Headers.Range = new RangeHeaderValue(start, start + length - 1);
             if (resumeAt > 0)

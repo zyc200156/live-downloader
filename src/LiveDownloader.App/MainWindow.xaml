@@ -20,7 +20,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="6,27,0,35">
+                    <StackPanel x:Name="BrandRow" Orientation="Horizontal" Margin="6,27,0,35">
                         <Image Source="Assets/Logo.png" Width="33" Height="33" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Live Downloader" x:Name="Brand" VerticalAlignment="Center" FontFamily="Segoe UI"
                                    FontSize="15" FontWeight="SemiBold" Margin="9,0,0,0"/>
@@ -47,6 +47,12 @@
                                 <TextBlock Text="运行日志"/>
                             </StackPanel>
                         </RadioButton>
+                        <RadioButton Style="{StaticResource Navigation}" x:Name="ShowAccounts" AutomationProperties.Name="账号管理">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Icon Data="{StaticResource icon-key-round}" Width="19" Height="19" Margin="0,0,12,0"/>
+                                <TextBlock Text="账号管理"/>
+                            </StackPanel>
+                        </RadioButton>
                         <RadioButton Style="{StaticResource Navigation}" x:Name="ShowSettings" AutomationProperties.Name="偏好设置">
                             <StackPanel Orientation="Horizontal">
                                 <ui:Icon Data="{StaticResource icon-settings}" Width="19" Height="19" Margin="0,0,12,0"/>
@@ -66,7 +72,7 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.5.0" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="v0.6.0" FontSize="12" Foreground="{StaticResource Dim}"/>
                             <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
@@ -80,6 +86,8 @@
                                    Visibility="{Binding IsChecked, ElementName=ShowHistory, Converter={StaticResource Visible}}"/>
                 <views:LogView x:Name="LogPage" DataContext="{Binding Logs}"
                                Visibility="{Binding IsChecked, ElementName=ShowLogs, Converter={StaticResource Visible}}"/>
+                <views:AccountView x:Name="AccountPage"
+                                   Visibility="{Binding IsChecked, ElementName=ShowAccounts, Converter={StaticResource Visible}}"/>
                 <views:SettingsView x:Name="SettingsPage" DataContext="{Binding Settings}"
                                     Visibility="{Binding IsChecked, ElementName=ShowSettings, Converter={StaticResource Visible}}"/>
                 <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,13,0,15"
@@ -165,20 +173,23 @@
                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </DockPanel>
                         <Grid>
-                            <TextBox x:Name="LinkBox" Height="125" TextWrapping="Wrap" AcceptsReturn="True"
+                            <TextBox x:Name="LinkBox" Height="100" TextWrapping="Wrap" AcceptsReturn="True"
                                      FontFamily="Consolas, Microsoft YaHei UI" FontSize="14" VerticalScrollBarVisibility="Auto"
                                      TextChanged="UpdateCount" IsUndoEnabled="False" AutomationProperties.Name="直播链接"/>
                             <TextBlock x:Name="Placeholder" Text="在这里粘贴直播间链接…" Foreground="{StaticResource Dim}"
                                        IsHitTestVisible="False" Margin="14,12,0,0" VerticalAlignment="Top"/>
                         </Grid>
-                        <DockPanel Margin="0,13,0,0">
+                        <DockPanel Margin="0,14,0,0">
+                            <TextBlock Text="解析账号" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <ComboBox x:Name="AccountBox" SelectionChanged="AccountChanged" AutomationProperties.Name="解析账号"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,11,0,0">
                             <ui:Icon Data="{StaticResource icon-info}" Foreground="{StaticResource Mint}" Margin="0,1,9,0" VerticalAlignment="Top"/>
-                            <TextBlock Style="{StaticResource Secondary}"
-                                       Text="只添加获授权的公开直播。确认录制后才会保存媒体。链接只在本次会话使用，请勿输入密码或 Cookie。"/>
+                            <TextBlock x:Name="AccountHint" Style="{StaticResource Secondary}"/>
                         </DockPanel>
                         <StackPanel Margin="0,17,0,0" x:Name="SignalPanel">
-                            <TextBlock Text="本机测试直播" FontWeight="SemiBold"/>
-                            <TextBlock Text="带时间码与提示音，每路 90 秒。添加 3 路可体验不同画质的批量筛选。" Style="{StaticResource Secondary}" Margin="0,4,0,10"/>
+                            <TextBlock Text="本机测试直播" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="SignalDescription" Text="带时间码与提示音，每路 90 秒。添加 3 路可体验不同画质的批量筛选。" Style="{StaticResource Secondary}" Margin="0,0,0,10"/>
                             <UniformGrid Columns="2">
                                 <Button x:Name="SignalButton" Click="AddSignal" Content="添加测试直播" Margin="0,0,5,0"
                                         AutomationProperties.Name="添加测试直播" Style="{StaticResource Compact}"/>
@@ -186,6 +197,69 @@
                                         AutomationProperties.Name="添加 3 路测试直播" Style="{StaticResource Compact}"/>
                             </UniformGrid>
                         </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="ImportPanel" Visibility="Collapsed">
+                        <TextBlock Text="直播平台" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="AccountSiteBox" SelectionChanged="SiteChanged" AutomationProperties.Name="直播平台">
+                            <ComboBoxItem Content="哔哩哔哩"/>
+                            <ComboBoxItem Content="YouTube"/>
+                            <ComboBoxItem Content="本机测试直播"/>
+                        </ComboBox>
+                        <StackPanel x:Name="FileGroup" Margin="0,17,0,0">
+                            <TextBlock Text="站点授权文件" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                                    Padding="12,9" CornerRadius="8">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Click="PickAccountFile" x:Name="AccountFileButton"
+                                            Style="{StaticResource Compact}" Content="选择文件…" AutomationProperties.Name="选择授权文件"/>
+                                    <TextBlock x:Name="AccountFileHint" Text="尚未选择文件" VerticalAlignment="Center" FontSize="13"/>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Secondary}"
+                                       Text="请选择有权使用的单站点 Netscape 格式 .txt 文件。仅支持 UTF-8，最大 256 KiB。请勿上传或分享授权文件。"/>
+                        </StackPanel>
+                        <StackPanel x:Name="SampleGroup" Margin="0,17,0,0" Visibility="Collapsed">
+                            <TextBlock Text="测试有效期" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <ComboBox x:Name="SampleTerm" AutomationProperties.Name="测试有效期">
+                                <ComboBoxItem Content="30 分钟"/>
+                                <ComboBoxItem Content="60 秒"/>
+                                <ComboBoxItem Content="已过期"/>
+                            </ComboBox>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Secondary}"
+                                       Text="使用随机生成的测试数据，无需真实文件。请在「添加直播」里选中该账号，然后点击「添加测试直播」。"/>
+                        </StackPanel>
+                        <CheckBox x:Name="RememberAccount" Margin="0,20,0,0" Content="在本机记住这个账号"
+                                  VerticalContentAlignment="Center" Foreground="{StaticResource Ink}" Cursor="Hand"
+                                  AutomationProperties.Name="在本机记住这个账号">
+                            <CheckBox.Template>
+                                <ControlTemplate TargetType="CheckBox">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="CheckFrame" Width="19" Height="19" CornerRadius="5" BorderThickness="1"
+                                                Background="{StaticResource Input}" BorderBrush="{StaticResource Muted}" Margin="0,0,9,0">
+                                            <ui:Icon x:Name="CheckMark" Data="{StaticResource icon-check}" Foreground="#0B2922" Visibility="Hidden"/>
+                                        </Border>
+                                        <ContentPresenter VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="CheckFrame" Property="Background" Value="{StaticResource Mint}"/>
+                                            <Setter TargetName="CheckFrame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+                                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="CheckFrame" Property="BorderBrush" Value="White"/>
+                                            <Setter TargetName="CheckFrame" Property="BorderThickness" Value="2"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </CheckBox.Template>
+                        </CheckBox>
+                        <TextBlock x:Name="RememberHint" Margin="0,8,0,0" Style="{StaticResource Secondary}"/>
+                    </StackPanel>
+                    <StackPanel x:Name="RemoveAccountPanel" Visibility="Collapsed">
+                        <TextBlock x:Name="RemoveAccountText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,9"/>
+                        <TextBlock Text="移除后，关联任务需要重新选择账号。原授权文件和已保存的录制文件都会保留。"
+                                   Style="{StaticResource Secondary}"/>
                     </StackPanel>
                     <StackPanel x:Name="TemporaryPanel" Visibility="Collapsed">
                         <TextBlock Text="默认保存目录" Style="{StaticResource Secondary}"/>

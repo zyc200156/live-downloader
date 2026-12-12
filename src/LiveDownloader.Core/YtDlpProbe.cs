@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LiveDownloader.Core.Accounts;
 using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core;
@@ -29,6 +30,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
 
     public async Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation, LogChannel log)
     {
+        if (input.AuthorizationError is { } problem) return new(ProbeState.LoginRequired, problem);
         try { await _slots.WaitAsync(cancellation).ConfigureAwait(false); }
         catch (OperationCanceledException) { return StreamInfo.Cancelled; }
         try { return await InspectOnceAsync(input, cancellation, log).ConfigureAwait(false); }
@@ -65,9 +67,12 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
 
     private async Task<StreamInfo> RunAsync(LinkInput input, CancellationToken token, LogChannel log)
     {
+        using var transfer = OpenTransfer(input);
+        if (input.Account != null && transfer == null)
+            return new(ProbeState.LoginRequired, "授权不可用，请检查账号状态和本地目录权限。");
         var start = new ProcessStartInfo(_executable)
         {
-            WorkingDirectory = Path.GetDirectoryName(_executable)!,
+            WorkingDirectory = transfer?.Folder ?? Path.GetDirectoryName(_executable)!,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -82,7 +87,12 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
             "--ignore-no-formats-error", "--encoding", "utf-8", "--batch-file", "-"
         ];
         foreach (var arg in args) start.ArgumentList.Add(arg);
-        if (input.Address.IsLoopback)
+        if (transfer != null)
+        {
+            start.ArgumentList.Add("--cookies");
+            start.ArgumentList.Add(AccountTransfer.FileName);
+        }
+        if (input.Address.IsLoopback || transfer != null)
         {
             start.ArgumentList.Add("--proxy");
             start.ArgumentList.Add("");
@@ -95,7 +105,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
 
         try
         {
-            // Never include user input in command-line arguments, shell commands or temporary files.
+            // The URL goes only to stdin. The tool sees a fixed relative name for its disposable jar.
             var output = DrainAsync(process.StandardOutput, 8 * 1024 * 1024, log);
             var errors = DiagnosticReader.ReadAsync(process.StandardError, log, Tool.YtDlp, 64 * 1024);
             await process.StandardInput.WriteLineAsync(input.Address.AbsoluteUri).ConfigureAwait(false);
@@ -106,12 +116,22 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
             var json = await output.ConfigureAwait(false);
             if (json.Overflow)
                 return new(ProbeState.Failed, "站点返回的数据过大，请改用单个直播间链接。");
-            return ProbeReader.Read(json.Text, await errors.ConfigureAwait(false), process.ExitCode);
+            if (input.Account != null && input.Account.Read() == null)
+                return new(ProbeState.LoginRequired, "授权已变化或已过期，请重新选择账号。");
+            return ProbeReader.Read(json.Text, await errors.ConfigureAwait(false), process.ExitCode, input.Account != null);
         }
         finally
         {
             Terminate(process);
         }
+    }
+
+    private static AccountTransfer? OpenTransfer(LinkInput input)
+    {
+        if (input.Account == null || input.AuthorizationError != null) return null;
+        try { return AccountTransfer.Begin(input.Account); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+            or System.Security.SecurityException) { return null; }
     }
 
     private static async Task<(string Text, bool Overflow)> DrainAsync(StreamReader stream, int limit, LogChannel log)

@@ -40,7 +40,9 @@ public partial class MainWindow : Window
             if (args.PropertyName == nameof(SettingsViewModel.RecordingLimit))
                 Recordings.Limit = Settings.RecordingLimit;
         };
+        Accounts = new(store.AccountDirectory, new WindowsAccountProtection());
         InitializeComponent();
+        InitializeAccounts();
         DataContext = this;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 12);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 12);
@@ -90,6 +92,10 @@ public partial class MainWindow : Window
         bool compact = e.NewSize.Width < 1010;
         if (RawPanel?.IsVisible == true) FitLogPreview();
         RailColumn.Width = new GridLength(compact ? 174 : 202);
+        bool shortWindow = e.NewSize.Height < 590;
+        LinkBox.Height = shortWindow ? 64 : 100;
+        SignalDescription.Visibility = shortWindow ? Visibility.Collapsed : Visibility.Visible;
+        BrandRow.Margin = shortWindow ? new Thickness(6, 14, 0, 15) : new Thickness(6, 27, 0, 35);
         Brand.FontSize = compact ? 12 : 15;
         ContentGrid.Margin = compact ? new Thickness(17, 19, 17, 0) : new Thickness(30, 28, 30, 0);
         SummaryArea.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -102,7 +108,7 @@ public partial class MainWindow : Window
         if (Overlay.IsVisible)
         {
             if (e.Key == Key.Escape) CloseOverlay();
-            else if (ctrl && e.Key == Key.Enter) Submit();
+            else if (ctrl && e.Key == Key.Enter && RemoveAccountPanel.Visibility != Visibility.Visible) Submit();
             else return;
         }
         else if (ctrl && e.Key == Key.N) ShowEditor(null, false);
@@ -119,6 +125,7 @@ public partial class MainWindow : Window
         LineHint.Text = card == null ? "每行一条，最多 20 条" : "请填写一条链接";
         ConfirmButton.Content = card == null ? "解析并添加" : "重新解析";
         OpenOverlay(LinkPanel);
+        FillChoices(card);
         LinkBox.Text = card?.EditValue ?? "";
         if (paste)
         {
@@ -148,7 +155,8 @@ public partial class MainWindow : Window
         DialogFrame.Width = 512;
         if (panel == RawPanel) FitLogPreview();
         foreach (var child in new FrameworkElement[]
-            { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel, RawPanel, RecoveryPanel, DropPanel })
+            { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel, RawPanel, RecoveryPanel, DropPanel,
+              ImportPanel, RemoveAccountPanel })
             child.Visibility = child == panel ? Visibility.Visible : Visibility.Collapsed;
         DialogBody.ScrollToTop();
         ConfirmButton.IsEnabled = true;
@@ -168,7 +176,8 @@ public partial class MainWindow : Window
         int count = LinkInput.Lines(LinkBox.Text).Length;
         LineCount.Text = $"{count} 条";
         Placeholder.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        SignalPanel.Visibility = count == 0 && _edited == null ? Visibility.Visible : Visibility.Collapsed;
+        SignalPanel.Visibility = count == 0 && _edited == null && AccountBox.SelectedItem is AccountChoice
+            { Account: null or { IsSample: true } } ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Dismiss(object sender, RoutedEventArgs e) => CloseOverlay();
@@ -177,6 +186,8 @@ public partial class MainWindow : Window
     private void Submit()
     {
         if (!ConfirmButton.IsEnabled || !Overlay.IsVisible) return;
+        if (ImportPanel.Visibility == Visibility.Visible) { SaveAccount(false); return; }
+        if (RemoveAccountPanel.Visibility == Visibility.Visible) { SaveAccount(true); return; }
         if (DropPanel.Visibility == Visibility.Visible) { SimulateDisconnect(); return; }
         if (RawPanel.Visibility == Visibility.Visible) { SavePreview(); return; }
         if (RecoveryPanel.Visibility == Visibility.Visible) { StartRecovery(); return; }
@@ -191,6 +202,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (AccountBox.SelectedItem is not AccountChoice choice || choice.Account is { Available: false })
+        {
+            ShowError("请选择可用的账号或「仅公开内容」。");
+            return;
+        }
+        if (choice.Account is { IsSample: true } && (_edited?.TestKey == null ||
+            _edited.Input?.Account != choice.Account || LinkBox.Text.Trim() != _edited.EditValue))
+        {
+            ShowError(_edited == null ? "请清空链接后点击「添加测试直播」。" :
+                "请关闭此窗口，在「添加直播」中选择测试账号并添加新的测试直播。");
+            return;
+        }
         int start = Board.AllCount;
         if (_edited is { } card)
         {
@@ -200,9 +223,9 @@ public partial class MainWindow : Window
                 ShowError("请填写一条有效的 HTTP 或 HTTPS 直播链接。");
                 return;
             }
-            Board.Edit(card, lines[0]);
+            Board.Edit(card, lines[0], choice.Account);
         }
-        else if (Board.Add(LinkBox.Text) is { } message)
+        else if (Board.Add(LinkBox.Text, choice.Account) is { } message)
         {
             ShowError(message);
             return;
@@ -221,6 +244,7 @@ public partial class MainWindow : Window
     {
         _simulationTarget = null;
         ResetSignals();
+        ResetAccountDialog();
         ResetRecordingDialog();
         ClearPreview();
         Overlay.Visibility = Visibility.Collapsed;
@@ -285,6 +309,7 @@ public partial class MainWindow : Window
         if (Overlay.IsVisible) CloseOverlay();
         IsEnabled = false;
         _timer.Stop();
+        _expiry.Stop();
         Board.CancelAll();
         Recordings.CancelRecovery();
         // Return to the dispatcher before closing again, even if no process is active.
@@ -293,6 +318,7 @@ public partial class MainWindow : Window
         await Task.WhenAll(_signals.Values.Select(signal => signal.DisposeAsync().AsTask()));
         _signals.Clear();
         _library = null;
+        Accounts.Dispose();
         _readyToClose = true;
         Close();
     }

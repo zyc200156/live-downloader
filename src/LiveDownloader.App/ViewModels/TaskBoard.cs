@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Data;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Accounts;
 using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.App.ViewModels;
@@ -51,7 +52,7 @@ public sealed class TaskBoard : NotifyBase
         set { if (Set(ref _filter, value)) Refresh(filterChanged: true); }
     }
 
-    public string? Add(string text)
+    public string? Add(string text, SiteAccount? account = null)
     {
         var lines = LinkInput.Lines(text);
         if (lines.Length == 0) return "请先粘贴直播链接。";
@@ -63,7 +64,7 @@ public sealed class TaskBoard : NotifyBase
         {
             var card = new TaskCard(++_next);
             _cards.Add(card);
-            Start(card, line);
+            Start(card, line, account);
         }
         Refresh();
         return null;
@@ -71,14 +72,14 @@ public sealed class TaskBoard : NotifyBase
 
     public void Retry(TaskCard card)
     {
-        if (card.CanRetry && card.EditValue is { } url) Start(card, url);
+        if (card.CanRetry && card.EditValue is { } url) Start(card, url, card.Input?.Account);
     }
 
-    public void Edit(TaskCard card, string value)
+    public void Edit(TaskCard card, string value, SiteAccount? account = null)
     {
         if (!card.IsBusy && !card.IsRecording)
         {
-            Start(card, value);
+            Start(card, value, account);
             if (card.TestKey != null && card.Input?.Key != card.TestKey)
             {
                 TestRemoved?.Invoke(card.TestKey);
@@ -93,14 +94,31 @@ public sealed class TaskBoard : NotifyBase
         Refresh();
     }
 
-    private void Start(TaskCard card, string line)
+    public void InvalidateAccounts()
+    {
+        bool changed = false;
+        foreach (var card in Cards)
+        {
+            if (card.IsRecording || card.IsBusy || card.State is ProbeState.Duplicate or ProbeState.LoginRequired ||
+                card.Input?.AuthorizationError is not { } problem) continue;
+            card.Apply(new(ProbeState.LoginRequired, problem));
+            _log?.ForTask(card.Number).Parsed(card.State);
+            changed = true;
+        }
+        if (changed) Refresh();
+    }
+
+    private void Start(TaskCard card, string line, SiteAccount? account)
     {
         if (!_cards.Contains(card) || card.Operation != null || card.IsRecording) return;
         LinkInput.TryCreate(line, out var input);
+        if (input != null && account != null) input = input.WithAccount(account);
         card.Reset(input, line, _defaultHeight());
         if (input == null)
             card.Apply(StreamInfo.Invalid);
-        else if (_cards.FirstOrDefault(c => c != card && c.State != ProbeState.Duplicate &&
+        else if (input.AuthorizationError is { } problem)
+            card.Apply(new(ProbeState.LoginRequired, problem));
+        else if (_cards.FirstOrDefault(c => c != card && c.State != ProbeState.Duplicate && c.Input?.AuthorizationError == null &&
                  c.Input?.Key == input.Key) is { } existing)
             card.Apply(new(ProbeState.Duplicate, $"与任务 {existing.NumberText} 重复，本次没有再次请求该链接。"));
         else
@@ -111,7 +129,7 @@ public sealed class TaskBoard : NotifyBase
             _pending.Add(card.Completion);
             _ = ForgetAfterExitAsync(card.Completion);
         }
-        if (card.State is ProbeState.Duplicate or ProbeState.Invalid) _log?.ForTask(card.Number).Parsed(card.State);
+        if (card.State is ProbeState.Duplicate or ProbeState.Invalid or ProbeState.LoginRequired) _log?.ForTask(card.Number).Parsed(card.State);
         Refresh();
     }
 

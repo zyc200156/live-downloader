@@ -165,6 +165,7 @@ internal static class RecordingErrors
     // Include the fault category without forwarding potentially untrusted provider diagnostics.
     public static string Category(string message) => message switch
     {
+        _ when message.Contains("授权") || message.Contains("账号") => "请检查站点授权",
         _ when message.Contains("空间不足") => "磁盘空间不足",
         _ when message.Contains("目录") || message.Contains("写入") => "目录或写入异常",
         _ when message.Contains("访问被拒绝") || message.Contains("失效") => "媒体访问失效",

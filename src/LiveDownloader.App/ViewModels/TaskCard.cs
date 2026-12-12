@@ -28,7 +28,8 @@ public sealed class TaskCard(int number) : NotifyBase
     internal string? EditValue => Input?.Address.OriginalString ?? _correction;
     public string Host => Input?.Host ?? "输入有误";
     private bool IsTest => TestKey != null && Input?.Key == TestKey;
-    public string Source => IsTest ? "本机测试流   ·   共 90 秒" :
+    public string Source => Input?.Account is { } account ? $"{(IsTest ? "本机测试流" : Host)}   ·   账号 {account.Number}" :
+        IsTest ? "本机测试流   ·   共 90 秒" :
         string.IsNullOrEmpty(_info.Channel) ? Host : $"{Host}   ·   {_info.Channel}";
     public string Title => IsTest ? $"测试直播 {Number:00} · 时间码与提示音" : _info.Title ?? State switch
     {
@@ -36,7 +37,7 @@ public sealed class TaskCard(int number) : NotifyBase
         ProbeState.Running => "正在读取直播间",
         ProbeState.Invalid => $"请检查第 {Number} 条链接",
         ProbeState.Duplicate => "该链接已在任务列表中",
-        ProbeState.Live => "直播流",
+        ProbeState.Live => Input?.Account == null ? "直播流" : $"授权直播 {NumberText}",
         ProbeState.Unknown => "媒体流",
         ProbeState.NotLive => "点播视频",
         ProbeState.Upcoming => "等待开播",
@@ -60,7 +61,8 @@ public sealed class TaskCard(int number) : NotifyBase
     public bool ShowRetry => CanRetry && !CanRecord;
     public bool IsRecording => _recording != null;
     public bool Editable => !IsRecording;
-    public bool CanRecord => !IsRecording && State == ProbeState.Live && Input != null && _selected != null;
+    public bool CanRecord => !IsRecording && State == ProbeState.Live &&
+        Input is { AuthorizationError: null } && _selected != null;
     public bool CanStop => IsRecording && !_stopping && _progress?.Phase != RecordingPhase.Finalizing;
     public bool CanSimulate => IsTest && CanStop && _progress is { Phase: RecordingPhase.Recording, Elapsed.TotalSeconds: >= 2, Bytes: > 0 };
     public bool RetryEnabled => _recording?.RetryOnDisconnect == true;
