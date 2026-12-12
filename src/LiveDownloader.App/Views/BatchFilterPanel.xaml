@@ -21,35 +21,46 @@
                        VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
         <Border CornerRadius="9" Padding="13,2" Background="{StaticResource Input}">
-            <ScrollViewer MaxHeight="285" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Rows}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,10,6,10">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Card.Identity}" ToolTip="{Binding Card.Title}" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding Before, StringFormat='当前    {0}'}" FontSize="12" Margin="0,4,0,3"
-                                               Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Before}"/>
-                                    <TextBlock Text="{Binding Result, StringFormat='结果    {0}'}" FontSize="13"
-                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Matched}" Value="False">
-                                                        <Setter Property="Foreground" Value="{StaticResource Warn}"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <ItemsControl x:Name="Results" ItemsSource="{Binding Rows}" MaxHeight="285"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          VirtualizingPanel.ScrollUnit="Pixel">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <ItemsPresenter/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,10,6,10">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Card.Identity}" ToolTip="{Binding Card.Title}" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Before, StringFormat='当前    {0}'}" FontSize="12" Margin="0,4,0,3"
+                                           Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Before}"/>
+                                <TextBlock Text="{Binding Result, StringFormat='结果    {0}'}" FontSize="13"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Matched}" Value="False">
+                                                    <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </Border>
         <TextBlock Style="{StaticResource Secondary}" Margin="0,12,0,0" Text="只改变匹配项的画质。「全部开始」仍会包含未匹配的待录制任务，可先逐路调整画质。"/>
     </StackPanel>

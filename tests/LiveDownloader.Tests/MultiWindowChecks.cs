@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.App.Views;
 using LiveDownloader.Core;
@@ -159,5 +160,41 @@ internal static class MultiWindowChecks
             center.Entries.Count(e => e.Stopped) == 6 && store.Load(out _).RecordingLimit == 2,
             "cleanup and history after multi-exit");
         Assert.Passed("6 concurrent sessions, per-stream opening, live limit changes, pending-only filtering and clean exit");
+        await CheckLargePreviewAsync(store, probe);
+    }
+
+    private static async Task CheckLargePreviewAsync(PreferenceStore store, IStreamProbe probe)
+    {
+        var window = CreateWindow(store, probe);
+        var board = window.Board;
+        for (int i = 0; i < TaskBoard.MaxTasks; i += LinkInput.MaxBatch)
+        {
+            var lines = Enumerable.Range(i, Math.Min(LinkInput.MaxBatch, TaskBoard.MaxTasks - i))
+                .Select(n => "https://demo.test/stream/" + n);
+            Assert.True(board.Add(string.Join('\n', lines)) == null, "add preview tasks");
+        }
+        await board.WaitForIdleAsync();
+        await Settle();
+        Click(Find<Button>(Find<TaskView>(window, "TaskPage"), "BatchButton"));
+        var panel = Find<BatchFilterPanel>(window, "FilterPanel");
+        var filter = (BatchFilter)panel.DataContext;
+        filter.Height = filter.Heights.Single(h => h.Value == 720);
+        await Settle();
+        var results = Find<ItemsControl>(panel, "Results");
+        var generator = results.ItemContainerGenerator;
+        int count = Enumerable.Range(0, board.AllCount).Count(i => generator.ContainerFromIndex(i) != null);
+        Assert.True(count > 0 && count < board.AllCount && filter.MatchedCount == TaskBoard.MaxTasks,
+            "measure only visible and cached results");
+        var scroll = (ScrollViewer)VisualTreeHelper.GetChild(results, 0);
+        scroll.ScrollToEnd();
+        await Settle();
+        await Settle();
+        Assert.True(generator.ContainerFromIndex(board.AllCount - 1) is FrameworkElement { IsVisible: true },
+            "last result can be reached");
+        Click(Find<Button>(window, "ConfirmButton"));
+        Assert.True(board.Cards.All(c => c.Selected?.Height == 720), "apply includes offscreen matches");
+        window.Close();
+        await Until(() => !window.IsVisible, "close large preview");
+        Assert.Passed("200 pending tasks, virtualized preview, last row and offscreen selections");
     }
 }
