@@ -60,6 +60,8 @@
 
 ### 0.5.0 日志与恢复
 
+[日志与恢复已通过人工验收](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)，反馈未列出问题。测试版本、环境和站点未注明。以下为开发测试记录。
+
 [验证包与 SHA-256](https://github.com/zyc200156/live-downloader/releases/tag/v0.5.0-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49009434370)生成。[本步源码](https://github.com/zyc200156/live-downloader/tree/6863bd30fb23f86536fc6056407b1a94c6581630)与[发布分支](https://github.com/zyc200156/live-downloader/blob/a0599f535a96a758d4a834c10fbdb059e0e97dfb/.github/workflows/preview-windows.yml)仅相差发布工作流。GitHub 通过 46 组检查。下载发布包后核对 SHA-256、包内 20 个文件和 11 项固定哈希。用重新下载的源码与包内组件通过 45 组本地检查。
 
 - 在 150% 缩放下运行发布包，用本机信号实测短时和持续断线，通过 Windows 保存对话框导出筛选结果和完整脱敏日志，逐行核对预览和导出结果。分别在录制 MKV 和分片 MP4 时强制终止测试程序及子进程。重启后从历史将片段另存至其他目录，两份新 MKV 分别为 16.021 秒和 17.024 秒，均可完整解码，原片段 SHA-256 不变。
@@ -84,6 +86,8 @@
 
 ### 0.3.1 输入框菜单
 
+[中文右键菜单已通过人工验收](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)，反馈未列出问题。未注明复测使用的版本及环境。
+
 [验证包及校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.1-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48998623288)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/791295770da8bc3b3f9aed1bd71db54ef441abfe/.github/workflows/preview-windows.yml)相对[补丁源码](https://github.com/zyc200156/live-downloader/commit/ab88683a1ac6c56f47cad355d08ff9a1c423d720)仅增加发布工作流。23 组检查通过，包含 Windows 剪贴板实测。
 
 「添加直播」与「修改链接」、指定时长和临时目录使用同一套中文右键菜单。剪切、复制、粘贴沿用 WPF 编辑命令，快捷键为 `Ctrl+X`、`Ctrl+C`、`Ctrl+V`。只读目录只允许复制选中的文字。
@@ -92,7 +96,7 @@
 
 [验证包与校验值](https://github.com/zyc200156/live-downloader/releases/tag/v0.3.0-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/48994284126)生成。[发布分支](https://github.com/zyc200156/live-downloader/blob/8878c691d811525b4aaca511c320cde52fce215a/.github/workflows/preview-windows.yml)相对[本步源码](https://github.com/zyc200156/live-downloader/commit/edca2ee69bc65dff36d07a5214046df692554b4d)仅增加发布工作流。
 
-- [0.3.0 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)，覆盖从头、从当前、限时、下播、停止与退出、目录、历史和实际直播。[右键菜单中文化](https://github.com/zyc200156/live-downloader/issues/5)单独跟踪。
+- [0.3.0 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)，覆盖从头、从当前、限时、下播、停止与退出、目录、历史和实际直播。[右键菜单中文化](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)已单独验收。
 - GitHub 构建和干净源码配合发布包组件均通过 21 组测试。重新下载 ZIP 后核对 SHA-256，运行包内 EXE 验证文件夹选择、两种起点、指定时长、停止确认和录制历史。
 - 自制 1080p 59.94 fps H.264 / AAC 信号覆盖 TS、分片 MP4 和 HTTP-FLV。检查首帧和完整解码，并验证滑动清单中的独立音轨与断流时的片段保留。
 - Mux 与哔哩哔哩公开样本只做解析和开录前检查。本次均可从当前开始，音频编码信息不足时使用 MKV。不同站点、播放器与实际屏幕缩放需人工验证。

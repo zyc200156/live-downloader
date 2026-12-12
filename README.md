@@ -4,7 +4,7 @@ Windows 11 x64 桌面程序，支持批量解析公开直播、选择画质和�
 
 [下载 Windows x64 验证包（约 114.4 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.5.0-preview.1/LiveDownloader-0.5.0-win-x64.zip) · [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.5.0-preview.1/LiveDownloader-0.5.0-win-x64.zip.sha256) · [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.5.0-preview.1)
 
-[0.5.0 验证与反馈 #7](https://github.com/zyc200156/live-downloader/issues/7) · [0.4.0 人工验收通过](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903) · [中文菜单复测 #5](https://github.com/zyc200156/live-downloader/issues/5) · [使用与构建](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
+[0.5.0 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909) · [中文菜单已通过验收](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760) · [使用与构建](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
 
 ## 快速使用
 
