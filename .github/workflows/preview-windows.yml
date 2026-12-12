@@ -1,0 +1,52 @@
+name: Windows preview for issue 3
+on:
+  push:
+    branches: [preview-issue-3]
+permissions:
+  contents: write
+concurrency:
+  group: windows-preview-issue-3
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'zyc200156/live-downloader'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+          cache: false
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+      - name: Compile FFmpeg, run the Windows tests and verify the portable package
+        run: ./build/Publish.ps1
+      - name: Publish the verified Windows package as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $file = '.artifacts/LiveDownloader-0.3.0-win-x64.zip'
+          $tag = 'v0.3.0-preview.1'
+          $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+          if ((Get-Content "$file.sha256" -Raw).Trim() -ne "$hash  $(Split-Path $file -Leaf)") {
+              throw 'Invalid package checksum'
+          }
+          $body = @"
+          Windows 11 x64 单路录制验证包，供 #3 人工验证。
+
+          下载下方 **LiveDownloader-0.3.0-win-x64.zip**，完整解压后运行 LiveDownloader.exe。程序未签名，随包提供 .NET 运行时、yt-dlp、FFmpeg、ffprobe、测试信号和许可文件。仅录制已获授权的公开直播。可通过「添加直播 → 添加测试直播」用本机的 90 秒信号验证时间码与音画同步。操作与反馈见 [Issue #3](https://github.com/zyc200156/live-downloader/issues/3)。
+
+          SHA-256  $hash
+          "@
+          gh release create $tag $file "$file.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.3.0 · 单路录制验证版' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
