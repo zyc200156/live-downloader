@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Live Downloader · 离线交互预览</title>
+  <link rel="icon" href="../icon/live-downloader.svg">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="dialogs.css">
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <aside id="side"></aside>
+  <main id="main"></main>
+  <dialog id="popup" aria-labelledby="modal-title"></dialog>
+  <output id="toast" role="status" aria-live="polite"></output>
+  <script src="icons.js"></script>
+  <script src="setup.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+  <script src="dialogs.js"></script>
+  <script src="actions.js"></script>
+</body>
+</html>

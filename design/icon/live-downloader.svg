@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Live Downloader</title>
+  <defs>
+    <linearGradient id="mint" x1=".1" y1="0" x2=".8" y2="1">
+      <stop stop-color="#ABFFDA"/>
+      <stop offset=".48" stop-color="#5DE5BD"/>
+      <stop offset="1" stop-color="#17C5B5"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="61" fill="url(#mint)"/>
+  <g fill="none" stroke="#0C2330" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M65 56a89 89 0 0 0-13 110m139-110a89 89 0 0 1 13 110"/>
+    <path d="M91 81a53 53 0 0 0-8 62m82-62a53 53 0 0 1 8 62"/>
+    <path d="M128 122v81m-30-25 30 30 30-30" stroke-width="21"/>
+  </g>
+  <circle cx="128" cy="117" r="17" fill="#0C2330"/>
+</svg>
