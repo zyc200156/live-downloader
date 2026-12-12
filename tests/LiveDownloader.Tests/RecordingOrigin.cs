@@ -23,6 +23,7 @@ internal sealed class RecordingOrigin : IAsyncDisposable
     public bool ReplaceFirst { get; set; }
     public bool FailMidstream { get; set; }
     public bool Ended { get; set; }
+    public Func<string, byte[], LocalHls.Reply>? Intercept { set => _server.Intercept = value; }
     public int InitialCount { get; set; } = 6;
     public ConcurrentQueue<string> Requests { get; } = new();
 
@@ -84,6 +85,9 @@ internal sealed class RecordingOrigin : IAsyncDisposable
         });
         return ProbeReader.Read(JsonSerializer.Serialize(new { is_live = true, formats }), "", 0);
     }
+
+    public Task<string> MediaHashAsync(string file) =>
+        RunAsync(["-xerror", "-i", file, "-map", "0:v", "-map", "0:a", "-f", "md5", "pipe:1"]);
 
     public Task<string> FirstFrameAsync(string file) =>
         RunAsync(["-i", file, "-an", "-frames:v", "1", "-f", "md5", "pipe:1"]);

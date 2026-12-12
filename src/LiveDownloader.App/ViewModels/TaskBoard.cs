@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Data;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.App.ViewModels;
 
@@ -9,6 +10,7 @@ namespace LiveDownloader.App.ViewModels;
 public sealed class TaskBoard : NotifyBase
 {
     private readonly IStreamProbe _probe;
+    private readonly SessionLog? _log;
     private readonly Func<int> _defaultHeight;
     private readonly SemaphoreSlim _slots;
     private readonly ObservableCollection<TaskCard> _cards = [];
@@ -17,9 +19,10 @@ public sealed class TaskBoard : NotifyBase
     private TaskGroup _filter;
     public const int MaxTasks = 200;
 
-    public TaskBoard(IStreamProbe probe, Func<int> defaultHeight, int concurrency = 2)
+    public TaskBoard(IStreamProbe probe, Func<int> defaultHeight, int concurrency = 2, SessionLog? log = null)
     {
         _probe = probe;
+        _log = log;
         _defaultHeight = defaultHeight;
         _slots = new SemaphoreSlim(concurrency, concurrency);
         Cards = new(_cards);
@@ -108,6 +111,7 @@ public sealed class TaskBoard : NotifyBase
             _pending.Add(card.Completion);
             _ = ForgetAfterExitAsync(card.Completion);
         }
+        if (card.State is ProbeState.Duplicate or ProbeState.Invalid) _log?.ForTask(card.Number).Parsed(card.State);
         Refresh();
     }
 
@@ -123,7 +127,9 @@ public sealed class TaskBoard : NotifyBase
                 token.ThrowIfCancellationRequested();
                 card.Apply(new(ProbeState.Running, "正在读取直播信息和可用画质…"));
                 Refresh();
-                result = await Task.Run(() => _probe.InspectAsync(input, token), token);
+                var channel = _log?.ForTask(card.Number) ?? default;
+                channel.Parsed(ProbeState.Running);
+                result = await Task.Run(() => _probe.InspectAsync(input, token, channel), token);
             }
             finally { _slots.Release(); }
         }
@@ -134,6 +140,7 @@ public sealed class TaskBoard : NotifyBase
         {
             card.Operation = null;
             card.Apply(token.IsCancellationRequested ? StreamInfo.Cancelled : result);
+            _log?.ForTask(card.Number).Parsed(card.State, card.Formats.Count);
             Refresh();
         }
         operation.Dispose();
@@ -145,6 +152,7 @@ public sealed class TaskBoard : NotifyBase
         card.Operation = null;
         _ = op.CancelAsync();
         card.Apply(StreamInfo.Cancelled);
+        _log?.ForTask(card.Number).Parsed(ProbeState.Cancelled);
         Refresh();
     }
 

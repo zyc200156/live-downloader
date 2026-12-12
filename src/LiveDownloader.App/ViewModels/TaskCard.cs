@@ -52,7 +52,8 @@ public sealed class TaskCard(int number) : NotifyBase
     }
     public bool HasBatchNote => BatchNote != "" && CanRecord;
     public string Identity => $"{NumberText}    {Title}";
-    public string SpeedText => _speed <= 0 ? "" : $"{HistoryEntry.Size((long)_speed)}/s";
+    public bool IsRetrying => _progress?.Phase == RecordingPhase.Reconnecting && !_stopping;
+    public string SpeedText => IsRetrying || _speed <= 0 ? "" : $"{HistoryEntry.Size((long)_speed)}/s";
     public ProbeState State => _info.State;
     public bool IsBusy => State is ProbeState.Queued or ProbeState.Running;
     public bool CanRetry => !IsRecording && !IsBusy && Input != null;
@@ -61,6 +62,8 @@ public sealed class TaskCard(int number) : NotifyBase
     public bool Editable => !IsRecording;
     public bool CanRecord => !IsRecording && State == ProbeState.Live && Input != null && _selected != null;
     public bool CanStop => IsRecording && !_stopping && _progress?.Phase != RecordingPhase.Finalizing;
+    public bool CanSimulate => IsTest && CanStop && _progress is { Phase: RecordingPhase.Recording, Elapsed.TotalSeconds: >= 2, Bytes: > 0 };
+    public bool RetryEnabled => _recording?.RetryOnDisconnect == true;
     public bool ShowFormats => HasFormats && !IsRecording;
     public string? Destination => _recording?.DirectoryPath;
     public string RecordingLabel => _recording is { } r ? $"{r.Format.Label}  ·  {r.Container.ToString().ToUpperInvariant()}" : "";
@@ -108,6 +111,7 @@ public sealed class TaskCard(int number) : NotifyBase
     {
         RecordingPhase.Checking => "复核中",
         RecordingPhase.Connecting => "连接中",
+        RecordingPhase.Reconnecting => $"重试 {_progress.RetryAttempt}/3",
         RecordingPhase.Finalizing => "校验中",
         _ => "录制中"
     };
@@ -134,10 +138,12 @@ public sealed class TaskCard(int number) : NotifyBase
             _speed = Math.Max(0, (value.Bytes - _lastBytes) / seconds);
             _lastBytes = value.Bytes;
             _lastSample = now;
-            Notify(nameof(SpeedText));
         }
         Notify(nameof(Status));
         Notify(nameof(CanStop));
+        Notify(nameof(CanSimulate));
+        Notify(nameof(IsRetrying));
+        Notify(nameof(SpeedText));
         Notify(nameof(ProgressLabel));
         Notify(nameof(Percent));
     }
@@ -147,6 +153,9 @@ public sealed class TaskCard(int number) : NotifyBase
         _stopping = true;
         Notify(nameof(Status));
         Notify(nameof(CanStop));
+        Notify(nameof(CanSimulate));
+        Notify(nameof(IsRetrying));
+        Notify(nameof(SpeedText));
     }
 
     internal void MarkEnded() => Apply(_info with

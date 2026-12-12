@@ -8,6 +8,7 @@ public sealed record HistoryEntry(RecordingResult Result)
     public string Status => Result.Status;
     public bool Incomplete => Result.Outcome == RecordingOutcome.Interrupted;
     public bool Stopped => Result.Outcome == RecordingOutcome.Stopped;
+    public bool CanRecover => Result.Recoverable;
     public bool HasFile => Result.FilePath != null;
     public string Location => Result.FilePath ?? "未生成文件";
     public string Date => Result.Started.ToLocalTime().ToString("yyyy-MM-dd  HH:mm");

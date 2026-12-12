@@ -74,7 +74,7 @@ internal static class CoverLoader
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, address);
-                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.4");
+                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.5");
                 using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                     timeout.Token).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > ByteLimit ||

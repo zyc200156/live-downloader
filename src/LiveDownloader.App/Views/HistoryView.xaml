@@ -8,12 +8,18 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,24">
-            <TextBlock Text="录制历史" Style="{StaticResource Title}"/>
-            <TextBlock Text="在这台电脑上完成、停止或中断的录制，按开始时间排列。" Style="{StaticResource Secondary}" Margin="0,9,0,0"/>
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Visibility="{Binding Recovering, Converter={StaticResource Visible}}">
+                    <TextBlock Text="正在恢复片段…" Foreground="{StaticResource Mint}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Button x:Name="CancelRecoveryButton" Content="取消恢复" Style="{StaticResource Compact}" Click="CancelRecovery"/>
+                </StackPanel>
+                <TextBlock Text="录制历史" Style="{StaticResource Title}"/>
+            </DockPanel>
+            <TextBlock Text="按开始时间排列。中断后可尝试恢复片段，另存的文件会单独显示。" Style="{StaticResource Secondary}" Margin="0,9,0,0"/>
             <TextBlock Text="部分历史无法读取或保存，请检查本机应用数据目录。" Foreground="{StaticResource Warn}"
                        Margin="0,9,0,0" Visibility="{Binding HasWarning, Converter={StaticResource Visible}}"/>
         </StackPanel>
-        <ListBox Grid.Row="1" ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0"
+        <ListBox Grid.Row="1" Template="{StaticResource WorkspaceList}" ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0"
                  Foreground="{StaticResource Ink}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
                  VirtualizingPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch" Padding="0">
@@ -75,6 +81,9 @@
                                            TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <Button Click="Recover" x:Name="RecoverButton" Style="{StaticResource Compact}" Content="恢复片段"
+                                        IsEnabled="{Binding DataContext.CanRecover, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Visibility="{Binding CanRecover, Converter={StaticResource Visible}}"/>
                                 <Button Click="Play" Style="{StaticResource Compact}" Content="播放"
                                         Visibility="{Binding Result.Playable, Converter={StaticResource Visible}}"/>
                                 <Button Click="OpenDirectory" Style="{StaticResource Ghost}" Margin="0,5,0,0"

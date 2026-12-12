@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Pipes;
+using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core.Recording;
 
@@ -11,10 +12,27 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
     private readonly TaskCompletionSource<string> _failure = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TimeSpan _elapsed;
     private long _bytes;
+    private TimeSpan _nextReport;
+    private readonly Lock _progressGate = new();
+    private int _retrying;
+    private int _attempt;
     public TimeSpan Elapsed => _elapsed;
+
+    private void Report(int? retry = null)
+    {
+        lock (_progressGate)
+        {
+            if (retry == 1) _retrying++;
+            if (retry == 0) _retrying--;
+            if (retry is > 0) _attempt = retry.Value;
+            progress.Report(_retrying > 0 ? new(RecordingPhase.Reconnecting, _elapsed, _bytes, _attempt) :
+                new(RecordingPhase.Recording, _elapsed, _bytes));
+        }
+    }
 
     public async Task<string?> RunAsync(MediaTools tools, string output, CancellationToken stop)
     {
+        source.Retry.Changed = attempt => Report(attempt);
         var positions = RecordingResolver.Positions(stream, request.Start);
         string pipeName = "LiveDownloader-" + Guid.NewGuid().ToString("N");
         using var audioChannel = stream.Media.Audio == null ? null :
@@ -24,12 +42,13 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
         using var feeds = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var args = Arguments(output, pipeName, positions.Offset);
         stop.ThrowIfCancellationRequested();
+        request.Log.Command(Tool.FFmpeg, args);
         using var process = MediaTools.Launch(tools.FFmpeg, request.DirectoryPath, args, input: true);
         progress.Report(new(RecordingPhase.Connecting, TimeSpan.Zero, 0));
         try
         {
             var monitoring = ReadProgressAsync(process.StandardOutput);
-            var diagnostic = ReadDiagnosticAsync(process.StandardError);
+            var diagnostic = MediaTools.ReadDiagnosticAsync(process.StandardError, request.Log);
             var exited = process.WaitForExitAsync();
             var video = FeedAsync(process.StandardInput.BaseStream, stream.Media.Video, stream.Video,
                 positions.Video, feeds.Token);
@@ -48,10 +67,12 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
 
             await Task.WhenAll(finished, monitoring, diagnostic, exited).WaitAsync(TimeSpan.FromSeconds(8))
                 .ConfigureAwait(false);
+            request.Log.Exit(Tool.FFmpeg, process.ExitCode);
             progress.Report(new(RecordingPhase.Finalizing, _elapsed, _bytes));
             if (forced) return "封装超时，已保留录制片段。";
             if (process.ExitCode != 0)
-                return _failure.Task.IsCompletedSuccessfully ? _failure.Task.Result : diagnostic.Result;
+                return diagnostic.Result is "磁盘空间不足。" or "保存目录不可写。" || !_failure.Task.IsCompletedSuccessfully
+                    ? diagnostic.Result : _failure.Task.Result;
             // A successful timed run closes the pipes before a producer's last write.
             if (request.Limit is { } limit && _elapsed >= limit - TimeSpan.FromMilliseconds(250)) return null;
             return _failure.Task.IsCompletedSuccessfully ? _failure.Task.Result : null;
@@ -128,12 +149,18 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
     {
         while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
         {
+            request.Log.Output(Tool.FFmpeg, line);
             int equal = line.IndexOf('=');
             if (equal < 0) continue;
             string key = line[..equal];
             if (key == "progress")
             {
-                progress.Report(new(RecordingPhase.Recording, _elapsed, _bytes));
+                if (_elapsed >= _nextReport || line == "progress=end")
+                {
+                    request.Log.Progress(_elapsed, _bytes);
+                    _nextReport = _elapsed + TimeSpan.FromSeconds(10);
+                }
+                Report();
                 continue;
             }
             if (!long.TryParse(line.AsSpan(equal + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out long n) || n < 0)
@@ -142,18 +169,5 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
                 _elapsed = TimeSpan.FromTicks(n * 10);
             if (key == "total_size") _bytes = n;
         }
-    }
-
-    private static async Task<string> ReadDiagnosticAsync(StreamReader reader)
-    {
-        string result = "封装失败，请检查直播源或改用其他画质。";
-        while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
-        {
-            if (line.Contains("No space left", StringComparison.OrdinalIgnoreCase)) result = "磁盘空间不足。";
-            else if (line.Contains("Permission denied", StringComparison.OrdinalIgnoreCase)) result = "保存目录不可写。";
-            else if (line.Contains("matches no streams", StringComparison.OrdinalIgnoreCase)) result = "未检测到需要的视频或音频轨道。";
-            else if (line.Contains("not currently supported", StringComparison.OrdinalIgnoreCase)) result = "当前编码不兼容该封装格式，请尝试 MKV。";
-        }
-        return result;
     }
 }

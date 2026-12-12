@@ -8,6 +8,12 @@ public partial class HistoryView : UserControl
 {
     public HistoryView() => InitializeComponent();
     public event Action<string>? Feedback;
+    public event Action<HistoryEntry>? RecoveryRequested;
+
+    private void Recover(object sender, RoutedEventArgs e) =>
+        RecoveryRequested?.Invoke((HistoryEntry)((Button)sender).DataContext);
+
+    private void CancelRecovery(object sender, RoutedEventArgs e) => ((RecordingCenter)DataContext).CancelRecovery();
 
     private void OpenDirectory(object sender, RoutedEventArgs e)
     {

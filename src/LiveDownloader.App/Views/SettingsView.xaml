@@ -89,6 +89,44 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                         </Grid>
+                        <Border Height="1" Background="{StaticResource Line}"/>
+                        <Grid Margin="0,19">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Text="断线自动重试" FontWeight="SemiBold"/>
+                                <TextBlock Text="网络中断后最多重试 3 次。无法确认连续性时保留片段。保存后对新录制生效。"
+                                           Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" x:Name="RetrySwitch" VerticalAlignment="Center" Cursor="Hand"
+                                      AutomationProperties.Name="断线自动重试" IsChecked="{Binding RetryDraft, Mode=TwoWay}">
+                                <CheckBox.Template>
+                                    <ControlTemplate TargetType="CheckBox">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="SwitchLabel" Text="已关闭" Foreground="{StaticResource Muted}"
+                                                       Margin="0,0,11,0" VerticalAlignment="Center" FontSize="13"/>
+                                            <Border x:Name="Track" Width="46" Height="26" Background="{StaticResource Stroke}"
+                                                    Padding="3" BorderThickness="1" BorderBrush="Transparent" CornerRadius="13">
+                                                <Ellipse x:Name="Thumb" Width="18" Height="18" HorizontalAlignment="Left" Fill="{StaticResource Ink}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="SwitchLabel" Property="Text" Value="已开启"/>
+                                                <Setter TargetName="Track" Property="Background" Value="{StaticResource Mint}"/>
+                                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                                                <Setter TargetName="Thumb" Property="Fill" Value="#0B2922"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </CheckBox.Template>
+                            </CheckBox>
+                        </Grid>
                     </StackPanel>
                 </Border>
                 <TextBlock Text="当前会话" FontWeight="SemiBold" Margin="0,26,0,12"/>

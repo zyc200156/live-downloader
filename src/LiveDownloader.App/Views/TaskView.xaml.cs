@@ -10,6 +10,7 @@ public partial class TaskView : UserControl
     public event Action<TaskCard?, bool>? EditRequested;
     public event Action<TaskCard>? RecordRequested;
     public event Action<TaskCard>? StopRequested;
+    public event Action<TaskCard>? SimulationRequested;
     public event Action? BatchRequested;
     public event Action? StartAllRequested;
     public event Action? StopAllRequested;
@@ -52,6 +53,7 @@ public partial class TaskView : UserControl
     private void Edit(object sender, RoutedEventArgs e) => EditRequested?.Invoke(Card(sender), false);
     private void Stop(object sender, RoutedEventArgs e) => Board.Cancel(Card(sender));
     private void Record(object sender, RoutedEventArgs e) => RecordRequested?.Invoke(Card(sender));
+    private void Simulate(object sender, RoutedEventArgs e) => SimulationRequested?.Invoke(Card(sender));
     private void StopRecording(object sender, RoutedEventArgs e) => StopRequested?.Invoke(Card(sender));
     private void ShowFilter(object sender, RoutedEventArgs e) => BatchRequested?.Invoke();
     private void StartAll(object sender, RoutedEventArgs e) => StartAllRequested?.Invoke();

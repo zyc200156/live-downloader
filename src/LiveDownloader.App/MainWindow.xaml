@@ -41,6 +41,12 @@
                                 <TextBlock Text="录制历史"/>
                             </StackPanel>
                         </RadioButton>
+                        <RadioButton Style="{StaticResource Navigation}" x:Name="ShowLogs" AutomationProperties.Name="运行日志">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Icon Data="{StaticResource icon-square-terminal}" Width="19" Height="19" Margin="0,0,12,0"/>
+                                <TextBlock Text="运行日志"/>
+                            </StackPanel>
+                        </RadioButton>
                         <RadioButton Style="{StaticResource Navigation}" x:Name="ShowSettings" AutomationProperties.Name="偏好设置">
                             <StackPanel Orientation="Horizontal">
                                 <ui:Icon Data="{StaticResource icon-settings}" Width="19" Height="19" Margin="0,0,12,0"/>
@@ -60,7 +66,7 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.4.0" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="v0.5.0" FontSize="12" Foreground="{StaticResource Dim}"/>
                             <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
@@ -72,6 +78,8 @@
                                 Visibility="{Binding IsChecked, ElementName=ShowTasks, Converter={StaticResource Visible}}"/>
                 <views:HistoryView x:Name="HistoryPage" DataContext="{Binding Recordings}"
                                    Visibility="{Binding IsChecked, ElementName=ShowHistory, Converter={StaticResource Visible}}"/>
+                <views:LogView x:Name="LogPage" DataContext="{Binding Logs}"
+                               Visibility="{Binding IsChecked, ElementName=ShowLogs, Converter={StaticResource Visible}}"/>
                 <views:SettingsView x:Name="SettingsPage" DataContext="{Binding Settings}"
                                     Visibility="{Binding IsChecked, ElementName=ShowSettings, Converter={StaticResource Visible}}"/>
                 <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,13,0,15"
@@ -124,7 +132,7 @@
         </Border>
         <Grid x:Name="Overlay" Visibility="Collapsed" Background="#AC05080C"
               KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
-            <Border Width="512" VerticalAlignment="Center" Margin="0,12" HorizontalAlignment="Center" Style="{StaticResource Panel}"
+            <Border x:Name="DialogFrame" Width="512" VerticalAlignment="Center" Margin="0,12" HorizontalAlignment="Center" Style="{StaticResource Panel}"
                     Padding="25,21,25,23" BorderBrush="#404955" CornerRadius="16">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,17">
@@ -190,6 +198,43 @@
                         </DockPanel>
                         <TextBlock Style="{StaticResource Secondary}" Margin="0,12,0,0"
                                    Text="只影响本次会话之后开始的录制。已开录的任务继续写入原目录。恢复默认或退出后清除临时选择。"/>
+                    </StackPanel>
+                    <StackPanel x:Name="RawPanel" Visibility="Collapsed">
+                        <DockPanel Margin="0,0,0,10">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="PreviousPage" Content="上一页" Style="{StaticResource Compact}" Click="PageLog"/>
+                                <TextBlock x:Name="PageLabel" VerticalAlignment="Center" Margin="10,0" FontSize="13"/>
+                                <Button x:Name="NextPage" Content="下一页" Style="{StaticResource Compact}" Click="PageLog"/>
+                            </StackPanel>
+                            <TextBlock x:Name="RawSummary" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="按接收顺序包含命令、标准输出和错误输出，不受日志筛选影响。导出内容固定为打开预览时的全部页。"
+                                   Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
+                        <TextBox x:Name="RawText" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap"
+                                 Height="300" Background="#0B0E13" FontFamily="Consolas, Microsoft YaHei UI" FontSize="13"
+                                 VerticalScrollBarVisibility="Auto" AutomationProperties.Name="原始日志预览"/>
+                        <TextBlock Text="已隐藏个人路径、链接和登录信息。未识别的工具文本会隐藏，分享前请再次检查。"
+                                   Style="{StaticResource Secondary}" Margin="0,11,0,0"/>
+                    </StackPanel>
+                    <StackPanel x:Name="DropPanel" Visibility="Collapsed">
+                        <TextBlock Text="仅影响当前本机测试直播。不会断开网络或更改其他任务。" Style="{StaticResource Secondary}"/>
+                        <ComboBox x:Name="DropDuration" Margin="0,16,0,12" SelectedIndex="0"
+                                  AutomationProperties.Name="选择断线测试">
+                            <ComboBoxItem Content="短时断线 · 前 2 次请求失败"/>
+                            <ComboBoxItem Content="持续断线 · 连续 4 次请求失败"/>
+                        </ComboBox>
+                        <TextBlock x:Name="DropHint" Style="{StaticResource Secondary}"/>
+                    </StackPanel>
+                    <StackPanel x:Name="RecoveryPanel" Visibility="Collapsed">
+                        <TextBlock Text="原始片段" Style="{StaticResource Secondary}"/>
+                        <TextBlock x:Name="RecoverySource" TextWrapping="Wrap" Margin="0,5,0,18"/>
+                        <TextBlock Text="另存位置" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="浏览…" Click="PickRecovery" Margin="10,0,0,0"/>
+                            <TextBox x:Name="RecoveryDirectory" IsReadOnly="True" AutomationProperties.Name="恢复文件保存位置"/>
+                        </DockPanel>
+                        <TextBlock Text="将可读的音视频另存为新的 MKV 文件并检查，原片段保持不变。未录到或已损坏的内容可能无法恢复。"
+                                   Style="{StaticResource Secondary}" Margin="0,12,0,0"/>
                     </StackPanel>
                     <views:BatchFilterPanel x:Name="FilterPanel" Visibility="Collapsed"/>
                     <views:RecordingPanel x:Name="RecordPanel" Visibility="Collapsed"/>

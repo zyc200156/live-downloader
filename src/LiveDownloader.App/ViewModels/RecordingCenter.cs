@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Logging;
 using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.App.ViewModels;
@@ -16,12 +17,18 @@ public sealed class RecordingCenter : NotifyBase
     private readonly Dictionary<TaskCard, Session> _jobs = [];
     private readonly IRecorder _recorder;
     private readonly HistoryStore _store;
+    private readonly SessionLog _log;
+    private readonly FragmentRecovery _recovery;
+    private CancellationTokenSource? _recovering;
+    private Task _recoveryWork = Task.CompletedTask;
     private int _limit;
 
-    public RecordingCenter(IRecorder recorder, HistoryStore store, int limit)
+    public RecordingCenter(IRecorder recorder, HistoryStore store, int limit, SessionLog? log = null)
     {
         _recorder = recorder;
         _store = store;
+        _log = log ?? new();
+        _recovery = (recorder as Recorder)?.Recovery ?? new FragmentRecovery(Path.Combine(AppContext.BaseDirectory, "tools"));
         Limit = limit;
         Loaded = LoadAsync();
     }
@@ -44,7 +51,10 @@ public sealed class RecordingCenter : NotifyBase
     public string LimitMessage => $"当前正在处理 {Count} 路，并发上限为 {Limit} 路。请等名额空出或在偏好设置中提高上限。";
     public TaskCard[] Stoppable => _jobs.Keys.Where(card => card.CanStop).OrderBy(card => card.Number).ToArray();
     public ObservableCollection<HistoryEntry> Entries { get; } = [];
-    public Task Completion => Task.WhenAll(_jobs.Values.Select(job => job.Completion));
+    public Task Completion => Task.WhenAll(_jobs.Values.Select(job => job.Completion).Append(_recoveryWork));
+    public bool Recovering => _recovering != null;
+    public bool CanRecover => !Recovering;
+    public event Action<string>? RecoveryFinished;
     public Task Loaded { get; }
     public bool HasWarning { get; private set; }
     public event Action<TaskCard, RecordingResult, bool>? Finished;
@@ -55,13 +65,16 @@ public sealed class RecordingCenter : NotifyBase
         var (results, incomplete) = await Task.Run(_store.Load);
         foreach (var result in results) Entries.Add(new(result));
         HasWarning = incomplete;
+        if (incomplete) _log.ForTask().HistoryWarning();
         Notify(nameof(HasWarning));
     }
 
     public async Task CheckAsync(RecordingCandidate candidate, CancellationToken token)
     {
-        try { candidate.Options = await _recorder.CheckAsync(candidate.Input, candidate.Format, token); }
+        var channel = _log.ForTask(candidate.Card.Number);
+        try { candidate.Options = await _recorder.CheckAsync(candidate.Input, candidate.Format, token, channel); }
         catch (Exception) { candidate.Options = RecordingOptions.Unavailable("无法核对录制条件，请稍后重新解析。"); }
+        channel.Checked(candidate.Options.CanStart);
     }
 
     public bool Start(TaskCard card, RecordingRequest request)
@@ -70,6 +83,7 @@ public sealed class RecordingCenter : NotifyBase
             card.Selected != request.Format || _jobs.ContainsKey(card)) return false;
         var job = new Session();
         _jobs.Add(card, job);
+        request = request with { Log = _log.ForTask(card.Number) };
         card.SetRecording(request);
         job.Completion = RunAsync(card, request, job);
         NotifyCapacity();
@@ -85,26 +99,19 @@ public sealed class RecordingCenter : NotifyBase
         });
         var started = DateTimeOffset.Now;
         RecordingResult result;
+        bool saved;
+        await Loaded;
         try
         {
-            result = await Task.Run(() => _recorder.RecordAsync(request, progress, job.Stop.Token));
+            (result, saved) = await Task.Run(() => _store.RecordAsync(_recorder, request, progress, job.Stop.Token));
         }
         catch (Exception)
         {
             result = new(Guid.NewGuid(), started, request.Title, request.Format.Label, null,
                 RecordingOutcome.Interrupted, TimeSpan.Zero, 0, "未能完成录制，请检查本次保存目录。");
+            saved = await Task.Run(() => _store.TryAdd(result));
         }
-        await Loaded;
-        bool saved = await Task.Run(() => _store.TryAdd(result));
-        // Different streams may finish in an order different from their start times.
-        int position = 0;
-        while (position < Entries.Count && Entries[position].Result.Started > result.Started) position++;
-        Entries.Insert(position, new(result));
-        if (!saved)
-        {
-            HasWarning = true;
-            Notify(nameof(HasWarning));
-        }
+        AddHistory(result, saved);
         _jobs.Remove(card);
         job.Stop.Dispose();
         card.SetRecording(null);
@@ -113,11 +120,63 @@ public sealed class RecordingCenter : NotifyBase
         ActiveChanged?.Invoke();
     }
 
+    private void AddHistory(RecordingResult result, bool saved)
+    {
+        // Different streams may finish in an order different from their start times.
+        int position = 0;
+        while (position < Entries.Count && Entries[position].Result.Started > result.Started) position++;
+        Entries.Insert(position, new(result));
+        if (!saved)
+        {
+            HasWarning = true;
+            _log.ForTask().HistoryWarning();
+            Notify(nameof(HasWarning));
+        }
+    }
+
+    public bool Recover(HistoryEntry entry, string directory)
+    {
+        if (Recovering || !entry.CanRecover || !Entries.Contains(entry)) return false;
+        _recovering = new();
+        Notify(nameof(Recovering));
+        Notify(nameof(CanRecover));
+        _recoveryWork = RecoverAsync(entry, directory, _recovering.Token);
+        return true;
+    }
+
+    public void CancelRecovery() => _recovering?.Cancel();
+
+    private async Task RecoverAsync(HistoryEntry entry, string directory, CancellationToken token)
+    {
+        string message;
+        try
+        {
+            var result = await Task.Run(() => _recovery.RecoverAsync(entry.Result, directory, _log.ForTask(), token));
+            message = result.Message;
+            if (result.Recording is { } recovered)
+            {
+                bool saved = await Task.Run(() => _store.TryAdd(recovered));
+                AddHistory(recovered, saved);
+                if (!saved) message = "恢复文件已保存，但历史写入失败。请检查恢复目录。";
+            }
+        }
+        catch (Exception) { message = "未能完成片段恢复，请检查文件与保存目录。"; }
+        finally
+        {
+            _recovering?.Dispose();
+            _recovering = null;
+            Notify(nameof(Recovering));
+            Notify(nameof(CanRecover));
+        }
+        RecoveryFinished?.Invoke(message);
+    }
+
     public void Stop(IEnumerable<TaskCard> targets)
     {
         foreach (var card in targets.ToArray())
         {
             if (!card.CanStop || !_jobs.TryGetValue(card, out var job)) continue;
+            _log.ForTask(card.Number).Stopping();
             card.MarkStopping();
             _ = job.Stop.CancelAsync();
         }

@@ -104,6 +104,12 @@
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="#D4DDEA"/>
     </Style>
+    <ControlTemplate x:Key="WorkspaceList" TargetType="ListBox">
+        <ScrollViewer Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Background="Transparent">
+            <ItemsPresenter/>
+        </ScrollViewer>
+    </ControlTemplate>
     <Style x:Key="Navigation" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
         <Setter Property="Cursor" Value="Hand"/>

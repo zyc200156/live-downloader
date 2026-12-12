@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.App.Views;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Logging;
 using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.App;
@@ -16,6 +17,8 @@ public partial class MainWindow : Window
     public SettingsViewModel Settings { get; }
     public RecordingCenter Recordings { get; }
     public TaskBoard Board { get; }
+    public SessionLog Session { get; } = new();
+    public LogViewModel Logs { get; }
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(4) };
     private TaskCard? _edited;
     private IInputElement? _previousFocus;
@@ -27,10 +30,11 @@ public partial class MainWindow : Window
 
     public MainWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null)
     {
+        Logs = new LogViewModel(Session);
         Settings = new SettingsViewModel(store);
-        Board = new TaskBoard(probe, () => Settings.DefaultHeight);
+        Board = new TaskBoard(probe, () => Settings.DefaultHeight, log: Session);
         Recordings = new RecordingCenter(recorder ?? new Recorder(probe, Path.Combine(AppContext.BaseDirectory, "tools")),
-            new HistoryStore(store.HistoryDirectory), Settings.RecordingLimit);
+            new HistoryStore(store.HistoryDirectory), Settings.RecordingLimit, Session);
         Settings.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(SettingsViewModel.RecordingLimit))
@@ -42,12 +46,22 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 12);
         TaskPage.EditRequested += ShowEditor;
         TaskPage.RecordRequested += ShowRecording;
+        TaskPage.SimulationRequested += ShowSimulation;
         TaskPage.StopRequested += card => ShowStop([card], false, false);
         TaskPage.BatchRequested += ShowBatchFilter;
         TaskPage.StartAllRequested += () => ShowRecording(null);
         TaskPage.StopAllRequested += () => ShowStop(Recordings.Stoppable, false, true);
         HistoryPage.Feedback += NotifyUser;
+        HistoryPage.RecoveryRequested += ShowRecovery;
+        LogPage.PreviewRequested += PreviewLog;
+        LogPage.ExportRequested += lines => SaveLog(lines, lines.Length, false);
         Recordings.Finished += OnRecordingFinished;
+        Recordings.RecoveryFinished += text =>
+        {
+            if (_closing) return;
+            Settings.NotifyFolder();
+            NotifyUser(text);
+        };
         Recordings.ActiveChanged += Board.RecordingsChanged;
         Board.TestRemoved += ReleaseSignal;
         SettingsPage.Feedback += NotifyUser;
@@ -74,6 +88,7 @@ public partial class MainWindow : Window
     private void AdjustLayout(object sender, SizeChangedEventArgs e)
     {
         bool compact = e.NewSize.Width < 1010;
+        if (RawPanel?.IsVisible == true) FitLogPreview();
         RailColumn.Width = new GridLength(compact ? 174 : 202);
         Brand.FontSize = compact ? 12 : 15;
         ContentGrid.Margin = compact ? new Thickness(17, 19, 17, 0) : new Thickness(30, 28, 30, 0);
@@ -130,7 +145,10 @@ public partial class MainWindow : Window
         HideToast();
         _previousFocus = Keyboard.FocusedElement;
         Validation.Visibility = Visibility.Collapsed;
-        foreach (var child in new FrameworkElement[] { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel })
+        DialogFrame.Width = 512;
+        if (panel == RawPanel) FitLogPreview();
+        foreach (var child in new FrameworkElement[]
+            { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel, RawPanel, RecoveryPanel, DropPanel })
             child.Visibility = child == panel ? Visibility.Visible : Visibility.Collapsed;
         DialogBody.ScrollToTop();
         ConfirmButton.IsEnabled = true;
@@ -159,6 +177,9 @@ public partial class MainWindow : Window
     private void Submit()
     {
         if (!ConfirmButton.IsEnabled || !Overlay.IsVisible) return;
+        if (DropPanel.Visibility == Visibility.Visible) { SimulateDisconnect(); return; }
+        if (RawPanel.Visibility == Visibility.Visible) { SavePreview(); return; }
+        if (RecoveryPanel.Visibility == Visibility.Visible) { StartRecovery(); return; }
         if (FilterPanel.Visibility == Visibility.Visible) { ApplyBatchFilter(); return; }
         if (RecordPanel.Visibility == Visibility.Visible) { StartRecording(); return; }
         if (StopPanel.Visibility == Visibility.Visible) { ConfirmStop(); return; }
@@ -198,8 +219,10 @@ public partial class MainWindow : Window
 
     private void CloseOverlay()
     {
+        _simulationTarget = null;
         ResetSignals();
         ResetRecordingDialog();
+        ClearPreview();
         Overlay.Visibility = Visibility.Collapsed;
         Workspace.IsEnabled = true;
         LinkBox.Clear();
@@ -263,9 +286,10 @@ public partial class MainWindow : Window
         IsEnabled = false;
         _timer.Stop();
         Board.CancelAll();
+        Recordings.CancelRecovery();
         // Return to the dispatcher before closing again, even if no process is active.
         await Dispatcher.Yield();
-        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, Task.WhenAll(_checks.ToArray()));
+        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, _export, Task.WhenAll(_checks.ToArray()));
         await Task.WhenAll(_signals.Values.Select(signal => signal.DisposeAsync().AsTask()));
         _signals.Clear();
         _library = null;

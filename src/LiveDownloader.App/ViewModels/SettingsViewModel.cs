@@ -17,6 +17,7 @@ public sealed class SettingsViewModel : NotifyBase
     private QualityChoice _choice;
     private RecordingContainer _container;
     private int _limit;
+    private bool _retry;
 
     public SettingsViewModel(PreferenceStore store)
     {
@@ -27,6 +28,7 @@ public sealed class SettingsViewModel : NotifyBase
         _choice = new(_saved.DefaultHeight);
         _container = _saved.DefaultContainer;
         _limit = _saved.RecordingLimit;
+        _retry = _saved.RetryOnDisconnect;
     }
 
     public IReadOnlyList<QualityChoice> Choices { get; } = Preferences.Heights.Select(h => new QualityChoice(h)).ToList();
@@ -36,12 +38,19 @@ public sealed class SettingsViewModel : NotifyBase
     public int DefaultHeight => _saved.DefaultHeight;
     public RecordingContainer DefaultContainer => _saved.DefaultContainer;
     public int RecordingLimit => _saved.RecordingLimit;
+    public bool RetryOnDisconnect => _saved.RetryOnDisconnect;
     public IReadOnlyList<int> Limits { get; } = Enumerable.Range(1, Preferences.MaxRecordings).ToArray();
     public string EffectiveDirectory => _temporary ?? DefaultDirectory;
     public bool HasTemporary => _temporary != null;
     public string FolderKind => HasTemporary ? "临时目录" : "默认目录";
     public bool HasChanges => _directory != _saved.DirectoryPath || _choice.Height != _saved.DefaultHeight ||
-        _container != _saved.DefaultContainer || _limit != _saved.RecordingLimit;
+        _container != _saved.DefaultContainer || _limit != _saved.RecordingLimit || _retry != _saved.RetryOnDisconnect;
+
+    public bool RetryDraft
+    {
+        get => _retry;
+        set { if (Set(ref _retry, value)) Notify(nameof(HasChanges)); }
+    }
 
     public int LimitDraft
     {
@@ -73,11 +82,12 @@ public sealed class SettingsViewModel : NotifyBase
         QualityDraft = new(_saved.DefaultHeight);
         ContainerDraft = _saved.DefaultContainer;
         LimitDraft = _saved.RecordingLimit;
+        RetryDraft = _saved.RetryOnDisconnect;
     }
 
     public string? Save()
     {
-        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft, LimitDraft);
+        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft, LimitDraft, RetryDraft);
         if (!_store.TrySave(updated, out var error)) return error;
         _saved = updated;
         Notify(nameof(HasChanges));
@@ -85,6 +95,7 @@ public sealed class SettingsViewModel : NotifyBase
         Notify(nameof(DefaultHeight));
         Notify(nameof(DefaultContainer));
         Notify(nameof(RecordingLimit));
+        Notify(nameof(RetryOnDisconnect));
         NotifyFolder();
         return null;
     }

@@ -5,6 +5,17 @@ namespace LiveDownloader.Core.Recording;
 /// <summary>One small atomic record per attempt. Never persist an input, media endpoint or header.</summary>
 public sealed class HistoryStore(string directory)
 {
+    public async Task<(RecordingResult Result, bool Saved)> RecordAsync(IRecorder recorder, RecordingRequest request,
+        IProgress<RecordingProgress> progress, CancellationToken stop)
+    {
+        using var journal = new RecordingJournal(directory);
+        var result = await recorder.RecordAsync(request with { Checkpoint = journal.Begin }, progress, stop)
+            .ConfigureAwait(false);
+        bool saved = TryAdd(result);
+        if (saved) journal.Complete();
+        return (result, saved);
+    }
+
     public bool TryAdd(RecordingResult entry)
     {
         string path = Path.Combine(directory, $"{entry.Id:N}.json");
@@ -36,6 +47,17 @@ public sealed class HistoryStore(string directory)
         {
             if (Directory.Exists(directory))
             {
+                foreach (var path in Directory.EnumerateFiles(directory, "*.pending"))
+                {
+                    try
+                    {
+                        if (RecordingJournal.Inspect(path) is { } entry) results.Add(entry);
+                    }
+                    catch (FileNotFoundException) { /* Another instance has finished. */ }
+                    catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33) { /* Still recording. */ }
+                    catch (Exception e) when (e is JsonException or IOException or InvalidDataException or
+                        ArgumentException or UnauthorizedAccessException) { incomplete = true; }
+                }
                 foreach (var path in Directory.EnumerateFiles(directory, "*.json"))
                 {
                     try
@@ -57,7 +79,7 @@ public sealed class HistoryStore(string directory)
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { incomplete = true; }
-        return (results.OrderByDescending(entry => entry.Started).ToList(), incomplete);
+        return (results.AsEnumerable().Reverse().DistinctBy(entry => entry.Id).OrderByDescending(entry => entry.Started).ToList(), incomplete);
     }
 
     public static bool IsMediaPath(string path) =>

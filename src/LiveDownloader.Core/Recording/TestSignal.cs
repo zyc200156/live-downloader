@@ -46,6 +46,18 @@ public sealed class TestSignal : IAsyncDisposable
     private readonly byte[] _master;
     private const int Length = TestSignalLibrary.Length;
     private const int HeadStart = 10;
+    private int _failures;
+
+    // Only affect this synthetic channel, and only its next playlist reads.
+    public bool SimulateDisconnect(bool prolonged) =>
+        Interlocked.CompareExchange(ref _failures, prolonged ? 4 : 2, 0) == 0;
+    public void ClearDisconnect() => Interlocked.Exchange(ref _failures, 0);
+
+    private bool DropRequest()
+    {
+        int pending = Volatile.Read(ref _failures);
+        return pending > 0 && Interlocked.CompareExchange(ref _failures, pending - 1, pending) == pending;
+    }
 
     public string Link { get; }
 
@@ -106,6 +118,12 @@ public sealed class TestSignal : IAsyncDisposable
         if (request.Length != 3 || request[0] is not ("GET" or "HEAD") ||
             !request[1].StartsWith(_prefix, StringComparison.Ordinal)) return;
         string file = request[1][_prefix.Length..];
+        if (request[0] == "GET" && file is "clock.m3u8" or "large/clock.m3u8" && DropRequest())
+        {
+            const string fault = "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            await socket.WriteAsync(Encoding.ASCII.GetBytes(fault), token).ConfigureAwait(false);
+            return;
+        }
         byte[]? data = file switch
         {
             "sample.m3u8" => _master,

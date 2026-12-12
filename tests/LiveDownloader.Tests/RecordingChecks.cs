@@ -29,6 +29,7 @@ internal static class RecordingChecks
         Assert.True(progress.Values.Any(p => p.Phase == RecordingPhase.Recording && p.Bytes > 0) &&
             progress.Values.Last().Phase == RecordingPhase.Finalizing, "recording progress");
         Assert.Passed("EVENT from first frame to ENDLIST, real MKV audio/video decode and progress");
+        await RetryChecks.RecordingAsync(stream, service, fromStart, head);
 
         stream.Requests.Clear();
         stream.IsEvent = false;
@@ -112,6 +113,7 @@ internal static class RecordingChecks
         Assert.True(fragment.FilePath!.EndsWith(".mp4") && Math.Abs(fragment.Duration.TotalSeconds - 4) < 0.25,
             $"fragmented MP4 duration {fragment.Duration}");
         await stream.DecodeAsync(fragment.FilePath);
+        await RecoveryChecks.RunAsync(root, stream, service.Recovery, head, fragment);
         Assert.Passed("fragmented HLS initialization, 4 s MP4 output and full audio/video decode");
 
         stream.Requests.Clear();

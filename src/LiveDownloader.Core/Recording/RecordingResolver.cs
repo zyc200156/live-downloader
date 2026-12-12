@@ -5,7 +5,7 @@ internal sealed class RecordingResolver(IStreamProbe probe)
     public async Task<ResolvedStream> ResolveAsync(LinkInput link, StreamFormat selected, MediaSource source,
         CancellationToken token)
     {
-        var info = await probe.InspectAsync(link, token).ConfigureAwait(false);
+        var info = await probe.InspectAsync(link, token, source.Log).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (info.State != ProbeState.Live)
             throw new RecordingException(info.State == ProbeState.Unknown ? "未能确认直播状态，请重新解析。" :

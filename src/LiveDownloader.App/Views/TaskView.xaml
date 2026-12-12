@@ -66,19 +66,11 @@
                 </Button>
             </StackPanel>
         </Grid>
-        <ListBox x:Name="TaskList" Grid.Row="2" Background="Transparent" BorderThickness="0"
+        <ListBox Template="{StaticResource WorkspaceList}" x:Name="TaskList" Grid.Row="2" Background="Transparent" BorderThickness="0"
                  ItemsSource="{Binding View}" Foreground="{StaticResource Ink}" Padding="0"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
                  VirtualizingPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch">
-            <ListBox.Template>
-                <ControlTemplate TargetType="ListBox">
-                    <ScrollViewer Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto" Background="Transparent">
-                        <ItemsPresenter/>
-                    </ScrollViewer>
-                </ControlTemplate>
-            </ListBox.Template>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -153,6 +145,10 @@
                                                     <DataTrigger Binding="{Binding State}" Value="Live">
                                                         <Setter Property="Background" Value="{StaticResource Active}"/>
                                                         <Setter Property="TextElement.Foreground" Value="{StaticResource Mint}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsRetrying}" Value="True">
+                                                        <Setter Property="Background" Value="#3A2E24"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource Warn}"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsBusy}" Value="True">
                                                         <Setter Property="Background" Value="#21333F"/>
@@ -236,6 +232,9 @@
                                         <TextBlock Text="停止"/>
                                     </StackPanel>
                                 </Button>
+                                <Button Click="Simulate" x:Name="SimulateButton" Content="模拟断线" Margin="0,6,0,0"
+                                        Style="{StaticResource Ghost}" FontSize="12" ToolTip="仅当前测试直播受影响"
+                                        Visibility="{Binding CanSimulate, Converter={StaticResource Visible}}"/>
                                 <Button Click="Stop" Content="取消解析" Style="{StaticResource Compact}"
                                         Visibility="{Binding IsBusy, Converter={StaticResource Visible}}"/>
                                 <Button Click="Retry" Style="{StaticResource Compact}" Padding="6,6"

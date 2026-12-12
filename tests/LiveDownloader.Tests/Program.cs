@@ -28,17 +28,23 @@ internal static class Program
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
                 CoreChecks.Run(temp.Root);
+                await LogChecks.RunAsync(temp.Root);
+                await RetryChecks.ReadsAsync(temp.Root);
                 await BoardChecks.RunAsync();
                 await BatchChecks.RunAsync(temp.Root);
                 await ToolChecks.RunAsync(temp.Root, Option(args, "--tool"));
                 await RecordingChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
                 await WindowChecks.RunAsync(temp.Root, snapshots);
+                await LogWindowChecks.RunAsync(temp.Root, snapshots);
                 await MultiWindowChecks.RunAsync(temp.Root, snapshots);
                 await MenuChecks.RunAsync(temp.Root, snapshots, args.Contains("--test-clipboard"));
                 if (Option(args, "--media-tools") is { } tools)
                 {
                     if (Option(args, "--tool") is { } parser)
+                    {
                         await MultiSignalChecks.RunAsync(temp.Root, tools, parser, snapshots);
+                        await OutageWindowChecks.RunAsync(temp.Root, tools, parser, snapshots);
+                    }
                     await RecordingWindowChecks.RunAsync(temp.Root, tools, snapshots);
                 }
                 if (Option(args, "--live-file") is { } links)

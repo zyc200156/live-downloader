@@ -23,6 +23,23 @@ internal static class Dialogs
         }
     }
 
+    public static string? ChooseLog(Window owner, bool raw)
+    {
+        var dialog = new SaveFileDialog
+        {
+            AddToRecent = false, AddExtension = true, DefaultExt = ".log", OverwritePrompt = true,
+            Filter = "日志文件 (*.log)|*.log|文本文件 (*.txt)|*.txt",
+            Title = raw ? "导出原始日志" : "导出筛选日志",
+            FileName = $"LiveDownloader-{(raw ? "raw" : "filtered")}-{DateTime.Now:yyyyMMdd-HHmmss}.log"
+        };
+        try { return dialog.ShowDialog(owner) == true ? dialog.FileName : null; }
+        catch (Exception e) when (e is COMException or InvalidOperationException or Win32Exception)
+        {
+            MessageBox.Show(owner, "无法打开保存窗口，请稍后重试。", "导出日志", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
+        }
+    }
+
     public static bool PlayMedia(string path) =>
         HistoryStore.IsMediaPath(path) && Preferences.IsLocalDirectory(Path.GetDirectoryName(path)) &&
         File.Exists(path) && Open(path);

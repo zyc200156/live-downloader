@@ -33,6 +33,9 @@ internal sealed class LocalHls : IAsyncDisposable
     private readonly Task _server;
     public string BaseUrl => $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}";
     public bool RequestedSegment { get; private set; }
+    public Action<string>? HeaderReceived { get; set; }
+    public Func<string, byte[], Reply>? Intercept { get; set; }
+    internal sealed record Reply(byte[] Body, string Status = "200 OK", int? Announced = null, string Headers = "");
     public TaskCompletionSource SlowRequest { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private readonly Func<string, byte[]?>? _response;
@@ -63,7 +66,7 @@ internal sealed class LocalHls : IAsyncDisposable
         using var input = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
         string[] request = (await input.ReadLineAsync(token) ?? "").Split(' ');
         if (request.Length < 2) return;
-        while ((await input.ReadLineAsync(token)) is { Length: > 0 }) { }
+        while ((await input.ReadLineAsync(token)) is { Length: > 0 } header) HeaderReceived?.Invoke(header);
         string path = request[1].Split('?')[0];
         if (path == "/slow.m3u8")
         {
@@ -75,9 +78,11 @@ internal sealed class LocalHls : IAsyncDisposable
             Encoding.ASCII.GetBytes((path == "/master.m3u8" ? Master : Media) + "\n");
         string mime = path.EndsWith(".m3u8", StringComparison.Ordinal) ?
             "application/vnd.apple.mpegurl" : "application/octet-stream";
-        string status = content == null ? "404 Not Found" : "200 OK";
+        var reply = content == null ? new Reply([], "404 Not Found") : Intercept?.Invoke(path, content) ?? new Reply(content);
+        string status = reply.Status;
+        content = reply.Body;
         string headers = $"HTTP/1.1 {status}\r\nContent-Type: {mime}\r\n" +
-            $"Content-Length: {content?.Length ?? 0}\r\nConnection: close\r\n\r\n";
+            $"{reply.Headers}Content-Length: {reply.Announced ?? content.Length}\r\nConnection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(headers), token);
         if (content != null && request[0] != "HEAD") await stream.WriteAsync(content, token);
     }

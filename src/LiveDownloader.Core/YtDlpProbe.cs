@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core;
 
@@ -23,15 +24,18 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         return (doc.RootElement.Text("version")!, doc.RootElement.Text("sha256")!);
     }
 
-    public async Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation)
+    public Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation) =>
+        InspectAsync(input, cancellation, default);
+
+    public async Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation, LogChannel log)
     {
         try { await _slots.WaitAsync(cancellation).ConfigureAwait(false); }
         catch (OperationCanceledException) { return StreamInfo.Cancelled; }
-        try { return await InspectOnceAsync(input, cancellation).ConfigureAwait(false); }
+        try { return await InspectOnceAsync(input, cancellation, log).ConfigureAwait(false); }
         finally { _slots.Release(); }
     }
 
-    private async Task<StreamInfo> InspectOnceAsync(LinkInput input, CancellationToken cancellation)
+    private async Task<StreamInfo> InspectOnceAsync(LinkInput input, CancellationToken cancellation, LogChannel log)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(_timeout);
@@ -45,7 +49,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
             byte[] digest = await SHA256.HashDataAsync(tool, token).ConfigureAwait(false);
             if (!Convert.ToHexString(digest).Equals(Identity.Hash, StringComparison.OrdinalIgnoreCase))
                 return StreamInfo.ToolMissing;
-            return await RunAsync(input, token).ConfigureAwait(false);
+            return await RunAsync(input, token, log).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -59,7 +63,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         }
     }
 
-    private async Task<StreamInfo> RunAsync(LinkInput input, CancellationToken token)
+    private async Task<StreamInfo> RunAsync(LinkInput input, CancellationToken token, LogChannel log)
     {
         var start = new ProcessStartInfo(_executable)
         {
@@ -85,22 +89,24 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         }
         using var process = new Process { StartInfo = start };
         token.ThrowIfCancellationRequested();
+        log.Command(Tool.YtDlp, start.ArgumentList);
         if (!process.Start()) return StreamInfo.ToolMissing;
         using var registration = token.Register(() => Terminate(process));
 
         try
         {
             // Never include user input in command-line arguments, shell commands or temporary files.
-            var output = DrainAsync(process.StandardOutput, 8 * 1024 * 1024);
-            var errors = DrainAsync(process.StandardError, 64 * 1024);
+            var output = DrainAsync(process.StandardOutput, 8 * 1024 * 1024, log);
+            var errors = DiagnosticReader.ReadAsync(process.StandardError, log, Tool.YtDlp, 64 * 1024);
             await process.StandardInput.WriteLineAsync(input.Address.AbsoluteUri).ConfigureAwait(false);
             process.StandardInput.Close();
             await Task.WhenAll(output, errors, process.WaitForExitAsync(token)).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
+            log.Exit(Tool.YtDlp, process.ExitCode);
             var json = await output.ConfigureAwait(false);
             if (json.Overflow)
                 return new(ProbeState.Failed, "站点返回的数据过大，请改用单个直播间链接。");
-            return ProbeReader.Read(json.Text, (await errors.ConfigureAwait(false)).Text, process.ExitCode);
+            return ProbeReader.Read(json.Text, await errors.ConfigureAwait(false), process.ExitCode);
         }
         finally
         {
@@ -108,7 +114,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         }
     }
 
-    private static async Task<(string Text, bool Overflow)> DrainAsync(StreamReader stream, int limit)
+    private static async Task<(string Text, bool Overflow)> DrainAsync(StreamReader stream, int limit, LogChannel log)
     {
         var text = new StringBuilder();
         var buffer = new char[8192];
@@ -120,7 +126,9 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
             text.Append(buffer, 0, take);
             overflow |= take != count;
         }
-        return (text.ToString(), overflow);
+        string json = text.ToString();
+        log.Output(Tool.YtDlp, overflow ? "..." : json);
+        return (json, overflow);
     }
 
     private static void Terminate(Process process)

@@ -178,7 +178,7 @@ internal static class RecordingWindowChecks
         Assert.Passed("WPF recording, timing, stop/exit confirmation, locked paths, single slot and history after restart");
     }
 
-    internal static Button ActionButton(DependencyObject parent, TaskCard card, string name)
+    internal static Button ActionButton(DependencyObject parent, object card, string name)
     {
         static IEnumerable<Button> Buttons(DependencyObject view)
         {

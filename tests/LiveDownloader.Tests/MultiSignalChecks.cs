@@ -110,12 +110,26 @@ internal static class MultiSignalChecks
         Capture(window, snapshots, "cancel-all");
         Click(cancel);
         Assert.True(cards.All(c => c.CanStop), "dismiss preserves all recordings");
+        await Until(() => cards[1].CanSimulate, "second test feed is writable");
+        await Settle();
+        Click(ActionButton(view, cards[1], "SimulateButton"));
+        Find<ComboBox>(window, "DropDuration").SelectedIndex = 1;
+        await Settle();
+        Click(confirm);
+        await Until(() => cards[1].IsRetrying, "second stream is reconnecting");
+        var previous = cards[0].ProgressLabel;
+        await Until(() => cards[0].ProgressLabel != previous, "first stream continues to receive media");
+        Assert.True(cards[1].CanStop && cards[1].IsRetrying && !cards[0].IsRetrying && !cards[2].IsRetrying,
+            "only interrupted task retries");
+        await Settle();
+        Capture(window, snapshots, "concurrent-retry");
         Click(ActionButton(view, cards[1], "StopButton"));
         Assert.True(list.Items.Count == 1 && list.Items[0] == cards[1], "single stop scope");
         Click(confirm);
         await Until(() => center.Count == 2, "second channel finalized");
         Assert.True(cards[0].CanStop && cards[2].CanStop && cards[1].CanRecord && center.Entries.Single().Stopped,
             "stop one leaves two running and one pending");
+        Assert.Passed("three real streams, stop one during backoff while other lanes advance");
         Click(Find<Button>(view, "StopAllButton"));
         Assert.True(list.Items.Cast<TaskCard>().SequenceEqual([cards[0], cards[2]]), "exclude pending");
         Click(confirm);

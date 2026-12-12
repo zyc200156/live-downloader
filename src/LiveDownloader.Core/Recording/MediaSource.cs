@@ -1,12 +1,16 @@
 using System.Buffers;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core.Recording;
 
 /// <summary>Downloads only the selected rendition. FFmpeg receives bytes, never the remote URL or request headers.</summary>
-internal sealed class MediaSource(LinkInput input)
+internal sealed class MediaSource(LinkInput input, LogChannel log = default, bool? retry = null)
 {
+    public LogChannel Log { get; } = log;
+    public MediaRetry Retry { get; } = new(retry, log);
     private const int ManifestBytes = 8 * 1024 * 1024;
     private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(20);
     private static readonly HttpClient Public = CreateClient(false);
@@ -24,7 +28,8 @@ internal sealed class MediaSource(LinkInput input)
         return new(handler) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
-    private async Task<HttpResponseMessage> GetAsync(MediaTrack track, MediaPart part, CancellationToken token)
+    private async Task<HttpResponseMessage> GetAsync(MediaTrack track, MediaPart part,
+        CancellationToken token, long resumeAt = 0, EntityTagHeaderValue? validator = null)
     {
         var url = part.Address;
         for (int i = 0; i < 5; i++)
@@ -35,13 +40,18 @@ internal sealed class MediaSource(LinkInput input)
             bool local = input.Address.IsLoopback && url.IsLoopback &&
                 input.Address.Authority.Equals(url.Authority, StringComparison.OrdinalIgnoreCase);
             using var message = new HttpRequestMessage(HttpMethod.Get, url);
-            message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.4");
+            message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.5");
             if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
                 message.Headers.Referrer = new Uri(refLink.Address.GetLeftPart(UriPartial.Path));
             if (track.Origin is { } origin && LinkInput.TryCreate(origin, out var page))
                 message.Headers.TryAddWithoutValidation("Origin", page.Address.GetLeftPart(UriPartial.Authority));
             if (part.Offset is { } start && part.Length is { } length)
                 message.Headers.Range = new RangeHeaderValue(start, start + length - 1);
+            if (resumeAt > 0)
+            {
+                message.Headers.Range = new RangeHeaderValue(resumeAt, null);
+                message.Headers.IfRange = new RangeConditionHeaderValue(validator!);
+            }
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(ReadTimeout);
@@ -59,12 +69,21 @@ internal sealed class MediaSource(LinkInput input)
             {
                 var status = response.StatusCode;
                 response.Dispose();
+                if ((int)status is 408 or 429 or 500 or 502 or 503 or 504)
+                    throw new HttpRequestException("暂时无法读取直播。", null, status);
+                Log.Write(LogLevel.ERROR, $"媒体请求失败  ·  HTTP {(int)status}");
                 throw new RecordingException(status switch
                 {
                     HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "媒体访问被拒绝，链接可能已经失效，请重新解析。",
                     HttpStatusCode.NotFound or HttpStatusCode.Gone => "直播分片已不可用，请重新解析。",
                     _ => "直播源暂时不可用，请检查网络后重新解析。"
                 });
+            }
+            if (resumeAt > 0 && (response.StatusCode != HttpStatusCode.PartialContent ||
+                response.Content.Headers.ContentRange?.From != resumeAt || !validator!.Equals(response.Headers.ETag)))
+            {
+                response.Dispose();
+                throw new RecordingException("HTTP-FLV 续传位置无法确认，已保留之前的片段。");
             }
             if (part.Offset != null && (response.StatusCode != HttpStatusCode.PartialContent ||
                 response.Content.Headers.ContentRange?.From != part.Offset ||
@@ -78,7 +97,10 @@ internal sealed class MediaSource(LinkInput input)
         throw new RecordingException("直播源重定向次数过多。");
     }
 
-    public async Task<HlsPlaylist> PlaylistAsync(MediaTrack track, CancellationToken token)
+    public Task<HlsPlaylist> PlaylistAsync(MediaTrack track, CancellationToken token) =>
+        Retry.RunAsync(_ => ReadPlaylistAsync(track, token), token);
+
+    private async Task<HlsPlaylist> ReadPlaylistAsync(MediaTrack track, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(ReadTimeout);
@@ -90,25 +112,80 @@ internal sealed class MediaSource(LinkInput input)
 
     public async Task CopyAsync(MediaTrack track, MediaPart part, Stream destination, CancellationToken token)
     {
-        using var response = await GetAsync(track, part, token).ConfigureAwait(false);
-        await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-        using var timer = CancellationTokenSource.CreateLinkedTokenSource(token);
+        // HLS can replay a whole segment. Verify its emitted prefix before forwarding any new bytes.
+        // A continuous HTTP-FLV input can only resume with a strong entity tag and an exact byte range.
+        using var sent = retry == true && track.IsHls ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
+        long written = 0;
+        EntityTagHeaderValue? tag = null;
+        long? originalLength = null;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(65536);
-        long total = 0;
-        try
+        try { await Retry.RunAsync(TransferAsync, token).ConfigureAwait(false); }
+        finally { ArrayPool<byte>.Shared.Return(buffer); }
+
+        async Task<long> TransferAsync(Action restored)
         {
-            while (true)
+            long resume = track.IsHls ? 0 : written;
+            if (resume > 0 && tag == null)
+                throw new RecordingException("HTTP-FLV 不支持可靠续传，已保留之前的片段。");
+            using var response = await GetAsync(track, part, token, resume, tag).ConfigureAwait(false);
+            if (!track.IsHls)
+            {
+                if (resume == 0)
+                {
+                    originalLength = response.Content.Headers.ContentLength;
+                    tag = response.Headers.ETag is { IsWeak: false } strong && response.Headers.AcceptRanges.Contains("bytes")
+                        ? strong : null;
+                }
+                else
+                {
+                    var range = response.Content.Headers.ContentRange!;
+                    if (range.To is not { } last || range.Length is not { } total || last != total - 1 ||
+                        originalLength.HasValue && total != originalLength || response.Content.Headers.ContentLength != total - resume)
+                        throw new RecordingException("HTTP-FLV 续传范围不完整，已保留之前的片段。");
+                }
+            }
+            await using var from = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+            using var timer = CancellationTokenSource.CreateLinkedTokenSource(token);
+            async ValueTask<int> ReadAsync(int max)
             {
                 timer.CancelAfter(ReadTimeout);
-                int read = await source.ReadAsync(buffer, timer.Token).ConfigureAwait(false);
+                int count = await from.ReadAsync(buffer.AsMemory(0, max), timer.Token).ConfigureAwait(false);
                 timer.CancelAfter(Timeout.InfiniteTimeSpan);
-                if (read == 0) break;
-                await destination.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
-                total += read;
+                return count;
             }
-            if (total == 0 || part.Length.HasValue && part.Length != total)
-                throw new RecordingException("未取得完整媒体分片，已保留收到的内容。");
+
+            if (track.IsHls && written > 0)
+            {
+                using var replay = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long remaining = written;
+                while (remaining > 0)
+                {
+                    int count = await ReadAsync((int)Math.Min(remaining, buffer.Length)).ConfigureAwait(false);
+                    if (count == 0) throw new EndOfStreamException();
+                    replay.AppendData(buffer, 0, count);
+                    remaining -= count;
+                }
+                if (!replay.GetCurrentHash().AsSpan().SequenceEqual(sent!.GetCurrentHash()))
+                    throw new RecordingException("重试时直播分片内容发生变化，已保留之前的片段。");
+            }
+
+            while (true)
+            {
+                int read = await ReadAsync(buffer.Length).ConfigureAwait(false);
+                if (read == 0) break;
+                if (part.Length is { } size && read > size - written)
+                    throw new RecordingException("站点返回的分片长度不符，已停止录制。");
+                try { await destination.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false); }
+                catch (IOException ex) when (RecordingErrors.IsDiskFull(ex)) { throw new RecordingException("磁盘空间不足。"); }
+                catch (IOException) { throw new RecordingException("封装管道已关闭，请检查磁盘空间和录制组件。"); }
+                if (!track.IsHls && written == resume) restored();
+                sent?.AppendData(buffer, 0, read);
+                written += read;
+            }
+            if (written == 0 || part.Length.HasValue && part.Length != written ||
+                response.Content.Headers.ContentLength is { } expected && written - resume != expected)
+                throw new EndOfStreamException();
+            return written;
         }
-        finally { ArrayPool<byte>.Shared.Return(buffer); }
     }
 }

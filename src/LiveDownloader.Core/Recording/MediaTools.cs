@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core.Recording;
 
@@ -60,6 +61,20 @@ internal sealed class MediaTools : IDisposable
         {
             throw new RecordingException("无法启动媒体组件，请检查工具文件和目录权限。");
         }
+    }
+
+    internal static async Task<string> ReadDiagnosticAsync(StreamReader reader, LogChannel log)
+    {
+        string result = "封装失败，请检查直播源或改用其他画质。";
+        await DiagnosticReader.ReadAsync(reader, log, Tool.FFmpeg, inspect: line =>
+        {
+            if (result == "磁盘空间不足。") return;
+            if (line.Contains("No space left", StringComparison.OrdinalIgnoreCase)) result = "磁盘空间不足。";
+            else if (line.Contains("Permission denied", StringComparison.OrdinalIgnoreCase)) result = "保存目录不可写。";
+            else if (line.Contains("matches no streams", StringComparison.OrdinalIgnoreCase)) result = "未检测到需要的视频或音频轨道。";
+            else if (line.Contains("not currently supported", StringComparison.OrdinalIgnoreCase)) result = "当前编码不兼容该封装格式，请尝试 MKV。";
+        }).ConfigureAwait(false);
+        return result;
     }
 
     public static void Kill(Process process)

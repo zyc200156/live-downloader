@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using System.Windows;
+using LiveDownloader.App.ViewModels;
 using LiveDownloader.Core;
 using LiveDownloader.Core.Recording;
 
@@ -10,6 +11,37 @@ public partial class MainWindow
     private readonly Dictionary<string, TestSignal> _signals = [];
     private TestSignalLibrary? _library;
     private CancellationTokenSource? _openingSignals;
+
+    private TaskCard? _simulationTarget;
+
+    private void ShowSimulation(TaskCard card)
+    {
+        if (Overlay.IsVisible || _closing || !card.CanSimulate) return;
+        _simulationTarget = card;
+        DialogTitle.Text = $"模拟断线  ·  {card.NumberText}";
+        DropDuration.SelectedIndex = 0;
+        DropHint.Text = card.RetryEnabled
+            ? "短时断线后将自动重试并继续录制。持续断线会耗尽 3 次重试，可到历史页尝试恢复片段。"
+            : "这路录制未启用自动重试。两种测试都会中断录制，并保留已录片段。";
+        ConfirmButton.Content = "开始测试";
+        OpenOverlay(DropPanel);
+        DropDuration.Focus();
+    }
+
+    private void SimulateDisconnect()
+    {
+        var target = _simulationTarget;
+        bool prolonged = DropDuration.SelectedIndex == 1;
+        CloseOverlay();
+        if (target is not { CanSimulate: true, TestKey: { } key } || !_signals.TryGetValue(key, out var signal) ||
+            !signal.SimulateDisconnect(prolonged))
+        {
+            NotifyUser("测试任务已变化，请等待录制恢复后再试。");
+            return;
+        }
+        Session.ForTask(target.Number).TestDrop(prolonged);
+        NotifyUser($"{target.NumberText}  已模拟断线，可在「运行日志」查看结果。");
+    }
 
     private async void ReleaseSignal(string key)
     {

@@ -1,3 +1,5 @@
+using LiveDownloader.Core.Logging;
+
 namespace LiveDownloader.Core;
 
 public enum ProbeState
@@ -22,4 +24,6 @@ public sealed record StreamInfo(
 public interface IStreamProbe
 {
     Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation);
+    Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation, LogChannel log) =>
+        InspectAsync(input, cancellation);
 }

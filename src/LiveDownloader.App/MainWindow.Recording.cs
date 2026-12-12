@@ -72,7 +72,7 @@ public partial class MainWindow
         {
             var request = RecordPanel.CreateRequest(candidate, out var error);
             if (request == null) { ShowError(error!); return; }
-            ready.Add((candidate.Card, request));
+            ready.Add((candidate.Card, request with { RetryOnDisconnect = Settings.RetryOnDisconnect }));
         }
         if (ready.Count == 0) return;
         if (ready.Count > Recordings.Available) { ShowError(Recordings.LimitMessage); return; }
@@ -137,6 +137,8 @@ public partial class MainWindow
     private void OnRecordingFinished(TaskCard card, RecordingResult result, bool saved)
     {
         if (_closing) return;
+        if (card.TestKey is { } key && _signals.TryGetValue(key, out var signal)) signal.ClearDisconnect();
+        if (_simulationTarget == card) CloseOverlay();
         if (result.ReachedEnd) Board.MarkEnded(card);
         if (StopPanel.IsVisible && _stopTargets.Contains(card)) UpdateStopList();
         Settings.NotifyFolder();
