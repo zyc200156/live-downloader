@@ -86,6 +86,18 @@ internal static partial class BilibiliLiveChecks
         var anonymous = ProbeReader.Read(Listing(false), "", 0, plain);
         Assert.True(anonymous.Formats is { Count: 2 } && anonymous.Formats.All(f => f.Quality == "超清"),
             "public response has only the two available formats");
+        var mirrors = Enumerable.Range(0, 8).Select(i => new
+        {
+            format_id = $"ultra_high_res-{i}", format_note = "超清",
+            ext = i % 4 < 2 ? "flv" : "fmp4", protocol = i % 4 < 2 ? "https" : "m3u8",
+            vcodec = i is < 2 or >= 6 ? "hevc" : "avc", url = $"https://demo{i}.bilivideo.com/test"
+        });
+        var mixed = JsonSerializer.Serialize(new { id = "12345", extractor_key = "BiliLive", is_live = true,
+            formats = mirrors });
+        var codecs = ProbeReader.Read(mixed, "", 0, selected).Formats!;
+        Assert.True(codecs.Count == 4 && codecs.Select(f => (f.Container, f.Codec)).ToHashSet().SetEquals(
+            [("FLV", "H.264"), ("FLV", "H.265"), ("HLS", "H.264"), ("HLS", "H.265")]),
+            "BiliLive 0.9.0 field report: distinct AVC and HEVC on both transports");
         var choices = signed.Formats!;
         Assert.True(choices.Count == 4 && choices.First().Quality == "原画" &&
             choices.Select(f => (f.Quality, f.Container)).ToHashSet().SetEquals(
@@ -154,7 +166,11 @@ internal static partial class BilibiliLiveChecks
         Assert.Passed("BiliLive host name from matching public page only, no session, query or private preview fallback");
         await TestRequestsAsync(selected, plain, signed);
         await CardAsync(folder, filled, snapshots);
-        if (tools != null) await PlaybackAsync(folder, tools, selected, signed);
+        if (tools != null)
+        {
+            await PlaybackAsync(folder, tools, selected, signed);
+            await HlsBoundaryChecks.RunAsync(Path.Combine(folder, "moving"), tools);
+        }
     }
 
     private static async Task CardAsync(string root, StreamInfo info, string? snapshots)

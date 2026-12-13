@@ -109,9 +109,9 @@
 
 | 操作 | 行为 |
 | --- | --- |
-| 从当前开始 | HLS 从最近的完整分片开始，可能比直播画面略早。HTTP-FLV 从本次连接提供的数据开始。 |
+| 从当前开始 | HLS 读取最近的完整分片，可能比直播画面略早。音画合一的分片 MP4 会检查首个关键帧，必要时等下一段再开始计时。HTTP-FLV 从本次连接提供的数据开始。 |
 | 从头开始 | 要求 [EVENT 清单](https://www.rfc-editor.org/rfc/rfc8216.html#section-4.3.3.5)从序号 0 开始，开头未标缺失且复核时仍一致。独立音轨也需满足条件。滑动窗口不推断为完整回看。 |
-| 指定时长 | 1 秒至 99 小时 59 分 59 秒。按实际录入媒体计算，受帧边界影响，提前下播即结束。 |
+| 指定时长 | 1 秒至 99 小时 59 分 59 秒。按实际录入媒体计算，受帧边界影响。音画合一的分片 MP4 按较短轨道收尾，提前下播时文件可能短于设定时长。 |
 | 录到下播 | HLS 读取到结束标记，HTTP-FLV 读取到连接正常结束。网络错误、分片缺失和流切换可能导致中断。 |
 | 停止与退出 | 先确认，取消则继续。停止后等待封装与校验。ffprobe 核对音视频轨道、已知分辨率、起始时间差和时长。通过才改名。中断时保留已有 `.part.mkv` 或 `.part.mp4`，不覆盖旧文件。 |
 
@@ -257,7 +257,7 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [组件更新](../tests/LiveDownloader.Tests/UpdateChecks.cs) | 签名、文件哈希、真实程序自检、双窗口互斥、取消、回退和重启。[窗口测试](../tests/LiveDownloader.Tests/UpdateWindowChecks.cs)覆盖检查、空闲等待和进度。追加 `--updates-only` 可单独运行。 |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
 | [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |
-| [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | 自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
+| [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | [分片首尾逐帧核对](../tests/LiveDownloader.Tests/HlsBoundaryChecks.cs)、自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
 | [窗口操作](../tests/LiveDownloader.Tests/RecordingWindowChecks.cs) | 在独立临时目录验证录制、目录锁定、停止、关闭和重启。传入 `--snapshots <目录>` 可输出布局图。 |
 | [批量筛选](../tests/LiveDownloader.Tests/BatchChecks.cs) | 旧版设置迁移、上限、未知与小数帧率、未匹配保留、取消及过期预览 |
 | [多路窗口](../tests/LiveDownloader.Tests/MultiWindowChecks.cs) | 模拟 6 路，检查复核失败、名额变更、故障隔离和退出。 |

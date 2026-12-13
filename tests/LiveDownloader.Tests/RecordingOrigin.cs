@@ -25,6 +25,7 @@ internal sealed class RecordingOrigin : IAsyncDisposable
     public bool Ended { get; set; }
     public Func<string, byte[], LocalHls.Reply>? Intercept { set => _server.Intercept = value; }
     public int InitialCount { get; set; } = 6;
+    private int _totalCount = 12;
     public ConcurrentQueue<string> Requests { get; } = new();
 
     public RecordingOrigin(string root, string tools)
@@ -65,6 +66,20 @@ internal sealed class RecordingOrigin : IAsyncDisposable
         await RunAsync(["-i", "test.flv", "-itsoffset", "1.72", "-i", "test.flv", "-map", "0:v", "-map", "1:a",
             "-c", "copy", "-max_interleave_delta", "0", "-f", "hls", "-hls_time", "1", "-hls_list_size", "0",
             "-hls_segment_filename", "d%03d.ts", "delayed.m3u8"]);
+    }
+
+    public async Task PrepareMovingFragmentsAsync(bool earlyVideoEnd)
+    {
+        // One-second fragments, a keyframe every two seconds. Segment 5 needs the
+        // next keyframe. In the early-end case only audio remains after 14 s.
+        Fragmented = true;
+        _totalCount = earlyVideoEnd ? 14 : 18;
+        await RunAsync(["-f", "lavfi", "-i", $"testsrc2=size=320x180:rate=25:duration={_totalCount}",
+            "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=18",
+            "-c:v", "mpeg4", "-q:v", "6", "-sc_threshold", "1000000000", "-g", "50", "-bf", "0",
+            "-c:a", "aac", "-b:a", "96k", "-f", "hls", "-hls_time", "1", "-hls_flags", "split_by_time",
+            "-hls_list_size", "0", "-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4",
+            "-hls_segment_filename", "m%03d.m4s", "moving.m3u8"]);
     }
 
     public async Task PrepareFragmentedAvcAsync()
@@ -123,7 +138,7 @@ internal sealed class RecordingOrigin : IAsyncDisposable
             bool sound = path == "/sound.m3u8";
             string key = sound ? "a" : LateAudio ? "d" : Avc ? "v" : Fragmented ? "m" : "s";
             bool advanced = Requests.Any(x => x.StartsWith(key, StringComparison.Ordinal));
-            int count = advanced && !KeepLive ? 12 : InitialCount;
+            int count = advanced && !KeepLive ? _totalCount : InitialCount;
             var body = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n");
             if (IsEvent) body.AppendLine("#EXT-X-PLAYLIST-TYPE:EVENT");
             if (Fragmented && !sound) body.AppendLine("#EXT-X-MAP:URI=\"init.mp4\"");

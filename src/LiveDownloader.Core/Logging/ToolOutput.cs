@@ -20,6 +20,8 @@ internal static class ToolOutput
         "+genpts+discardcorrupt", "-i", "-map", "0:v:0", "1:a:0", "0:a:0", "-map_metadata", "-map_chapters",
         "-c", "copy", "-avoid_negative_ts", "make_zero", "-flush_packets", "-t", "-bsf:a", "aac_adtstoasc",
         "-movflags", "+frag_keyframe+delay_moov+default_base_moof", "-f", "mp4", "matroska", "-cluster_time_limit",
+        "-shortest", "-shortest_buf_duration", "-ss", "-select_streams", "v:0", "-read_intervals", "%+#512", "mov",
+        "format=start_time:packet=dts_time,flags",
         "-v", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,start_time", "-of", "json"
     };
 

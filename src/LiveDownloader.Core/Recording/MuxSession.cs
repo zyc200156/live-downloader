@@ -17,6 +17,7 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
     private int _retrying;
     private int _attempt;
     public TimeSpan Elapsed => _elapsed;
+    public bool CheckVideoStart { get; private set; }
 
     private void Report(int? retry = null)
     {
@@ -40,47 +41,74 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 0, 262144);
 
         using var feeds = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        var args = Arguments(output, pipeName, positions.Offset);
-        stop.ThrowIfCancellationRequested();
-        request.Log.Command(Tool.FFmpeg, args);
-        using var process = MediaTools.Launch(tools.FFmpeg, request.DirectoryPath, args, input: true);
-        progress.Report(new(RecordingPhase.Connecting, TimeSpan.Zero, 0));
+        HlsOpening? opening = null;
+        Task? priming = null;
         try
         {
-            var monitoring = ReadProgressAsync(process.StandardOutput);
-            var diagnostic = MediaTools.ReadDiagnosticAsync(process.StandardError, request.Log);
-            var exited = process.WaitForExitAsync();
-            var video = FeedAsync(process.StandardInput.BaseStream, stream.Media.Video, stream.Video,
-                positions.Video, feeds.Token);
-            var audio = audioChannel == null ? Task.CompletedTask :
-                FeedAsync(audioChannel, stream.Media.Audio!, stream.Audio, positions.Audio, feeds.Token);
-            var finished = Task.WhenAll(video, audio);
-            var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var stopRegistration = stop.Register(() => stopped.TrySetResult());
-
-            await Task.WhenAny(exited, finished, _failure.Task, stopped.Task).ConfigureAwait(false);
-            // EOF closes each input. Let FFmpeg write its trailer before considering a forced exit.
-            await feeds.CancelAsync().ConfigureAwait(false);
-            bool forced = false;
-            try { await exited.WaitAsync(TimeSpan.FromSeconds(12)).ConfigureAwait(false); }
-            catch (TimeoutException) { forced = true; MediaTools.Kill(process); }
-
-            await Task.WhenAll(finished, monitoring, diagnostic, exited).WaitAsync(TimeSpan.FromSeconds(8))
-                .ConfigureAwait(false);
-            request.Log.Exit(Tool.FFmpeg, process.ExitCode);
-            progress.Report(new(RecordingPhase.Finalizing, _elapsed, _bytes));
-            if (forced) return "封装超时，已保留录制片段。";
-            if (process.ExitCode != 0)
-                return diagnostic.Result is "磁盘空间不足。" or "保存目录不可写。" || !_failure.Task.IsCompletedSuccessfully
-                    ? diagnostic.Result : _failure.Task.Result;
-            // A successful timed run closes the pipes before a producer's last write.
-            if (request.Limit is { } limit && _elapsed >= limit - TimeSpan.FromMilliseconds(250)) return null;
-            return _failure.Task.IsCompletedSuccessfully ? _failure.Task.Result : null;
+            double skip = 0;
+            if (audioChannel == null && stream.Video?.Segments[positions.Video].Init != null)
+            {
+                progress.Report(new(RecordingPhase.Connecting, TimeSpan.Zero, 0));
+                CheckVideoStart = true;
+                opening = new HlsOpening(tools, request.DirectoryPath, request.Log);
+                priming = FeedAsync(opening, stream.Media.Video, stream.Video, positions.Video, feeds.Token);
+                skip = await opening.Offset.WaitAsync(stop).ConfigureAwait(false);
+                if (_failure.Task.IsCompletedSuccessfully) return _failure.Task.Result;
+                if (skip > 0)
+                    request.Log.Write(LogLevel.INFO, $"HLS 从首个关键帧开始，跳过约 {skip:0.###} 秒前导数据");
+            }
+            return await MuxAsync(skip).ConfigureAwait(false);
         }
         finally
         {
-            MediaTools.Kill(process);
             await feeds.CancelAsync().ConfigureAwait(false);
+            if (priming != null) await priming.ConfigureAwait(false);
+        }
+
+        async Task<string?> MuxAsync(double skip)
+        {
+            var args = Arguments(output, pipeName, positions.Offset, skip, opening != null);
+            stop.ThrowIfCancellationRequested();
+            request.Log.Command(Tool.FFmpeg, args);
+            using var process = MediaTools.Launch(tools.FFmpeg, request.DirectoryPath, args, input: true);
+            if (opening == null) progress.Report(new(RecordingPhase.Connecting, TimeSpan.Zero, 0));
+            try
+            {
+                var monitoring = ReadProgressAsync(process.StandardOutput);
+                var diagnostic = MediaTools.ReadDiagnosticAsync(process.StandardError, request.Log);
+                var exited = process.WaitForExitAsync();
+                opening?.Connect(process.StandardInput.BaseStream);
+                var video = priming ?? FeedAsync(process.StandardInput.BaseStream, stream.Media.Video, stream.Video,
+                    positions.Video, feeds.Token);
+                var audio = audioChannel == null ? Task.CompletedTask :
+                    FeedAsync(audioChannel, stream.Media.Audio!, stream.Audio, positions.Audio, feeds.Token);
+                var finished = Task.WhenAll(video, audio);
+                var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                using var stopRegistration = stop.Register(() => stopped.TrySetResult());
+
+                await Task.WhenAny(exited, finished, _failure.Task, stopped.Task).ConfigureAwait(false);
+                // EOF closes each input. Let FFmpeg write its trailer before considering a forced exit.
+                await feeds.CancelAsync().ConfigureAwait(false);
+                bool forced = false;
+                try { await exited.WaitAsync(TimeSpan.FromSeconds(12)).ConfigureAwait(false); }
+                catch (TimeoutException) { forced = true; MediaTools.Kill(process); }
+
+                await Task.WhenAll(finished, monitoring, diagnostic, exited).WaitAsync(TimeSpan.FromSeconds(8))
+                    .ConfigureAwait(false);
+                request.Log.Exit(Tool.FFmpeg, process.ExitCode);
+                progress.Report(new(RecordingPhase.Finalizing, _elapsed, _bytes));
+                if (forced) return "封装超时，已保留录制片段。";
+                if (process.ExitCode != 0)
+                    return diagnostic.Result is "磁盘空间不足。" or "保存目录不可写。" || !_failure.Task.IsCompletedSuccessfully
+                        ? diagnostic.Result : _failure.Task.Result;
+                // A successful timed run closes the pipes before a producer's last write.
+                if (request.Limit is { } limit && _elapsed >= limit - TimeSpan.FromMilliseconds(250)) return null;
+                return _failure.Task.IsCompletedSuccessfully ? _failure.Task.Result : null;
+            }
+            finally
+            {
+                MediaTools.Kill(process);
+            }
         }
     }
 
@@ -107,7 +135,7 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
         }
     }
 
-    private string[] Arguments(string output, string name, double audioOffset)
+    private string[] Arguments(string output, string name, double audioOffset, double skip, bool fragmented)
     {
         List<string> args =
         [
@@ -130,6 +158,11 @@ internal sealed class MuxSession(MediaSource source, ResolvedStream stream, Reco
         if (stream.Media.Audio != null) Input(@"\\.\pipe\" + name, "file", audioOffset);
         args.AddRange(["-map", "0:v:0", "-map", stream.Media.Audio != null ? "1:a:0" : "0:a:0",
             "-map_metadata", "-1", "-c", "copy", "-avoid_negative_ts", "make_zero", "-flush_packets", "1"]);
+        if (fragmented)
+        {
+            if (skip > 0) args.AddRange(["-ss", skip.ToString("0.######", CultureInfo.InvariantCulture)]);
+            args.AddRange(["-shortest", "-shortest_buf_duration", "4"]);
+        }
         if (request.Limit is { } duration)
             args.AddRange(["-t", duration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)]);
         if (request.Container == RecordingContainer.Mp4)

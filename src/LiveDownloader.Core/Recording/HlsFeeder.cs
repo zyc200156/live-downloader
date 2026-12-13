@@ -31,6 +31,9 @@ internal sealed class HlsFeeder(MediaSource source, MediaTrack track, HlsPlaylis
                     await source.CopyAsync(track, init, destination, token).ConfigureAwait(false);
                 }
                 await source.CopyAsync(track, segment.Data, destination, token).ConfigureAwait(false);
+                if (destination is HlsOpening opening)
+                    await opening.SegmentAsync(segment.Duration, playlist.Ended && index == playlist.Segments.Count - 1,
+                        token).ConfigureAwait(false);
                 next++;
                 hasData = true;
                 wait.Restart();

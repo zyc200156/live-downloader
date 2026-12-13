@@ -37,6 +37,7 @@
 
 - **桌面端**　C#、[.NET 10 LTS](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)、WPF 和 MVVM。界面只呈现任务状态。后台限并发执行解析和录制，异步读取进程输出，合并频繁的进度通知。
 - **解析**　抖音直播间使用独立的网页状态解析，其他站点调用应用内的 yt-dlp。区分可录制格式、账号限制和直播状态。每个站点用授权样本验证，记录工具版本和能力。上游的 [`--live-from-start`](https://github.com/yt-dlp/yt-dlp#general-options) 仍属实验功能，不能单凭直播状态开放回看。
+- **分片开头与结尾**　音画合在一起、带初始化段的 HLS 先在内存暂存开头，最多 8 MiB、4 段或累计 6 秒后不再等下一段。用 [ffprobe](https://ffmpeg.org/ffprobe.html) 检查首路视频的首个关键帧，以解码时间相对输入起点计算跳过量。原数据只下载一次，流复制时按[较短轨道收尾](https://ffmpeg.org/ffmpeg.html)。无法确定起点时仍做成片检查，画面晚于声音超过 0.35 秒则保留片段并提示。
 - **录制**　每路独立管理子进程、取消信号和输出文件。默认 MKV，兼容时采用 [FFmpeg 流复制](https://ffmpeg.org/ffmpeg.html#Streamcopy)。先写临时文件，停止时完成封装，用 [ffprobe](https://ffmpeg.org/ffprobe.html) 校验流与时长，成功后再改名。失败时保留片段，避免覆盖已有文件。
 - **隐私**　从首次接入外部进程起，只保留允许展示的日志字段，原始输出先脱敏再缓存。凭据不得出现在进程命令行、日志或错误报告中。选择记住账号时用 [Windows DPAPI 的 CurrentUser 范围](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 加密。限制临时文件访问权限，退出或异常重启时清理。
 - **组件**　首个验证包即固定随附工具的版本和校验值。更新时只处理应用自带的 yt-dlp，从[官方稳定版](https://github.com/yt-dlp/yt-dlp#update)获取文件，先用受信公钥核验[发布清单签名](https://github.com/yt-dlp/yt-dlp#release-files)，再比对 SHA-256。解析、录制均空闲后独占切换，运行版本自检，失败则恢复旧版。

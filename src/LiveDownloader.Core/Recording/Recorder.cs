@@ -116,8 +116,8 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
             if (saved == null) throw new RecordingException("直播源没有返回可保存的数据。");
 
             // Finalization must complete even after the user has requested a stop.
-            duration = await MediaVerifier.CheckAsync(tools, request.DirectoryPath, partial, stream.Format, request.Log)
-                .ConfigureAwait(false);
+            duration = await MediaVerifier.CheckAsync(tools, request.DirectoryPath, partial, stream.Format, request.Log,
+                session.CheckVideoStart).ConfigureAwait(false);
             if (request.Limit is { } max && duration > max + TimeSpan.FromSeconds(2))
                 throw new RecordingException("成片超过指定时长，请检查保留的片段。");
 

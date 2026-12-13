@@ -6,7 +6,8 @@ namespace LiveDownloader.Core.Recording;
 
 internal static class MediaVerifier
 {
-    public static async Task<TimeSpan> CheckAsync(MediaTools tools, string folder, string part, StreamFormat? format, LogChannel log = default)
+    public static async Task<TimeSpan> CheckAsync(MediaTools tools, string folder, string part, StreamFormat? format,
+        LogChannel log = default, bool checkVideoStart = false)
     {
         string[] args =
         [
@@ -36,8 +37,13 @@ internal static class MediaVerifier
         if (format?.Height is { } expected && video.Number("height") != expected ||
             format?.Width is { } width && video.Number("width") != width)
             throw new RecordingException("成片分辨率与所选画质不一致，请检查保留的片段。");
-        if (Seconds(video, "start_time") is { } a && Seconds(audio, "start_time") is { } b && Math.Abs(a - b) > 2)
-            throw new RecordingException("音视频起点相差较大，请检查保留的片段。");
+        if (Seconds(video, "start_time") is { } a && Seconds(audio, "start_time") is { } b)
+        {
+            if (checkVideoStart && a - b > 0.35)
+                throw new RecordingException("HLS 画面比声音晚超过 0.35 秒。已保留片段，请尝试其他格式。");
+            if (Math.Abs(a - b) > 2)
+                throw new RecordingException("音视频起点相差较大，请检查保留的片段。");
+        }
         if (Seconds(media, "duration") is not { } duration || duration <= 0 || duration > TimeSpan.MaxValue.TotalSeconds)
             throw Invalid();
         return TimeSpan.FromSeconds(duration);
