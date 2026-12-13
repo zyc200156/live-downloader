@@ -283,7 +283,7 @@
                                     <TextBlock Text="本人的 SESSDATA" FontWeight="SemiBold"/>
                                 </DockPanel>
                                 <PasswordBox x:Name="SessionValue" MaxLength="4106" MinHeight="42" FontSize="15" AllowDrop="False"
-                                             AutomationProperties.Name="本人的哔哩哔哩 SESSDATA" DataObject.Pasting="CheckSessionPaste"
+                                             AutomationProperties.Name="本人的哔哩哔哩 SESSDATA" CommandManager.PreviewExecuted="CheckSessionPaste"
                                              PasswordChanged="ClearSessionError"/>
                                 <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0"
                                            Text="只填单个授权值，勿填密码或整段 Cookie。请注意剪贴板历史和同步。仅用于哔哩哔哩直播，确认后再在任务中选用。"/>

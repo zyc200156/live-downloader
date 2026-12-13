@@ -47,8 +47,16 @@ internal static class MenuChecks
                 Clipboard.SetText(AccountChecks.Dummy + "\r\nextra");
                 secret.SelectAll();
                 secret.Paste();
-                Assert.True(secret.Password.Length == 0 && Find<TextBlock>(window, "Validation").IsVisible,
-                    "do not truncate multiline authorization");
+                await Settle();
+                Assert.Equal(0, secret.Password.Length, "do not truncate multiline authorization");
+                Assert.True(Find<TextBlock>(window, "Validation").IsVisible, "multiline refusal visible");
+                Clipboard.SetText(new string('x', 4106));
+                secret.Paste();
+                Assert.Equal(0, secret.Password.Length, "do not truncate a long authorization");
+                Clipboard.SetText(AccountChecks.Dummy);
+                secret.Paste();
+                Assert.True(secret.Password == AccountChecks.Dummy && !Find<TextBlock>(window, "Validation").IsVisible,
+                    "valid paste after refusal");
                 Find<RadioButton>(window, "FileMode").IsChecked = true;
                 Clipboard.SetText(AccountChecks.JsonFile);
                 Click(Find<Button>(window, "PasteAccountButton"));

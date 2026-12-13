@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 
 namespace LiveDownloader.App;
 
@@ -48,18 +49,30 @@ public partial class MainWindow
         Validation.Visibility = Visibility.Collapsed;
     }
 
-    // Reject multi-line or overlong pastes before PasswordBox can truncate them.
-    private void CheckSessionPaste(object sender, DataObjectPastingEventArgs e)
+    // Intercept the command, before the single-line editor can normalize the clipboard.
+    // One explicit paste replaces the entire value, never a truncated selection.
+    private void CheckSessionPaste(object sender, ExecutedRoutedEventArgs e)
     {
+        if (e.Command != ApplicationCommands.Paste) return;
+        e.Handled = true;
+        if (SessionValue.IsVisible && SessionValue.IsEnabled) PasteSessionValue();
+    }
+
+    internal void PasteSessionValue()
+    {
+        SessionValue.Clear();
         try
         {
-            if (e.DataObject.GetData(DataFormats.UnicodeText, false) is string { Length: > 0 and <= 4105 } value &&
-                !value.Any(char.IsControl)) return;
+            string text = ReadAuthorizationText();
+            if (text.Length is > 0 and <= 4105 && !text.Any(char.IsControl))
+            {
+                SessionValue.Password = text;
+                SessionValue.SelectAll();
+                return;
+            }
+            ShowError("只接受单行的 SESSDATA，未粘贴此内容。");
         }
-        catch (ExternalException) { /* The clipboard owner may have gone away. */ }
-        e.CancelCommand();
-        SessionValue.Clear();
-        ShowError("只接受单行的 SESSDATA，未粘贴此内容。");
+        catch (ExternalException) { ShowError("剪贴板暂不可用，请稍后再试。"); }
     }
 
     private void SignOutAll()

@@ -40,6 +40,7 @@ internal static class Program
                     await AccountWindowChecks.RecordAsync(temp.Root, accountTools, accountParser, snapshots);
                 if (args.Contains("--accounts-only"))
                 {
+                    if (args.Contains("--test-clipboard")) await MenuChecks.RunAsync(temp.Root, snapshots, true);
                     Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
                     app.Shutdown(0);
                     return;

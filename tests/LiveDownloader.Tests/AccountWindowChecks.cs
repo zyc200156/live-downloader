@@ -283,7 +283,15 @@ internal static class AccountWindowChecks
         show.IsChecked = true;
         await Settle();
         Click(add);
-        input.Password = AccountChecks.Dummy;
+        foreach (string invalid in new[] { AccountChecks.Dummy + "\nfoo", AccountChecks.Dummy + "\rbar", new string('x', 4106) })
+        {
+            window.ReadAuthorizationText = () => invalid;
+            window.PasteSessionValue();
+            Assert.True(input.Password.Length == 0 && alert.Text.Contains("未粘贴"), "reject pastes before truncation");
+        }
+        window.ReadAuthorizationText = () => AccountChecks.Dummy;
+        window.PasteSessionValue();
+        Assert.True(input.Password == AccountChecks.Dummy, "complete masked value");
         await Settle();
         Assert.True(input.IsVisible && !Find<CheckBox>(window, "RememberAccount").IsVisible &&
             input.ContextMenu is { Items.Count: 3 }, "private editor is masked, session-only and has a menu");
