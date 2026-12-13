@@ -8,6 +8,7 @@ public sealed record StreamFormat(
     string Quality, string Codec, string Container, double Rank, double Bitrate)
 {
     internal Recording.MediaPair? Sources { get; init; }
+    internal string? WebsiteBroadcast { get; init; }
     internal bool HasBroadcastId { get; init; }
     internal string AudioCodec { get; init; } = "";
     internal string VariantHint { get; init; } = "";
@@ -16,7 +17,7 @@ public sealed record StreamFormat(
     public StreamFormat WithoutSources() => this with { Sources = null };
 
     public bool Matches(StreamFormat other) =>
-        VideoId == other.VideoId && AudioId == other.AudioId &&
+        WebsiteBroadcast == other.WebsiteBroadcast && VideoId == other.VideoId && AudioId == other.AudioId &&
         Height == other.Height && Width == other.Width && Fps == other.Fps &&
         Codec == other.Codec && AudioCodec == other.AudioCodec && Container == other.Container && Quality == other.Quality;
 

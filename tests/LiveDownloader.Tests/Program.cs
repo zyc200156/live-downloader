@@ -29,7 +29,7 @@ internal static class Program
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
                 if (args.Contains("--sites-only"))
                 {
-                    WebsiteChecks.Run(temp.Root);
+                    await WebsiteChecks.RunAsync(temp.Root, snapshots);
                     Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
                     app.Shutdown(0);
                     return;
@@ -75,7 +75,7 @@ internal static class Program
                     return;
                 }
                 await AccountChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
-                WebsiteChecks.Run(temp.Root);
+                await WebsiteChecks.RunAsync(temp.Root, snapshots);
                 await BilibiliLiveChecks.RunAsync(temp.Root, Option(args, "--media-tools"), snapshots);
                 await AccountWindowChecks.RunAsync(temp.Root, snapshots);
                 if (Option(args, "--media-tools") is { } accountTools && Option(args, "--tool") is { } accountParser)

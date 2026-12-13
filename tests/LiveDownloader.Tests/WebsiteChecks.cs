@@ -4,7 +4,7 @@ using LiveDownloader.Core.Accounts;
 
 namespace LiveDownloader.Tests;
 
-internal static class WebsiteChecks
+internal static partial class WebsiteChecks
 {
     private const string Header = AccountChecks.FileHeader;
 
@@ -22,7 +22,7 @@ internal static class WebsiteChecks
         throw new InvalidOperationException("unexpectedly accepted account");
     }
 
-    internal static void Run(string root)
+    internal static async Task RunAsync(string root, string? snapshots)
     {
         foreach (var (host, expected) in new (string, string)[]
         {
@@ -72,5 +72,6 @@ internal static class WebsiteChecks
         var replacement = store.Import(AccountImport.FromText(Header + Row("twitch.tv")), false, saved);
         Assert.True(replacement.Available && !replacement.Remembered && saved.Revoked, "matching replacement");
         Console.WriteLine("PASS website JSON file, protected restore, host-only path, port, origin and replacement checks");
+        await CardsAsync(root, snapshots);
     }
 }

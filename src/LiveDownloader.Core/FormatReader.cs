@@ -5,7 +5,8 @@ namespace LiveDownloader.Core;
 
 internal static class FormatReader
 {
-    public static IReadOnlyList<StreamFormat> Read(JsonElement root, bool authorized = false, Uri? bilibili = null)
+    public static IReadOnlyList<StreamFormat> Read(JsonElement root, bool authorized = false,
+        Uri? bilibili = null, string? broadcast = null)
     {
         if (!root.TryGetProperty("formats", out var list) || list.ValueKind != JsonValueKind.Array)
             return [];
@@ -42,13 +43,15 @@ internal static class FormatReader
 
             var fps = f.Number("fps");
             string quality = bilibili != null ? BilibiliLive.Quality(f) :
+                broadcast != null ? WebsiteRoom.Quality(f) :
                 authorized ? "" : Metadata.Display(f.Text("format_note"), 22) ?? "";
             formats.Add(new StreamFormat(f.Text("format_id")!, audioId, Pixels(f, "width"), Pixels(f, "height"),
                 fps is > 0 and <= 1000 ? fps : null, quality,
                 Codec(video), Container(f), f.Number("quality") ?? -1, f.Number("tbr") ?? 0)
             {
                 Sources = new MediaPair(Source(f, root, authorized, bilibili), audioTrack),
-                VariantHint = bilibili != null && Pixels(f, "height") != null ? quality : "",
+                WebsiteBroadcast = broadcast,
+                VariantHint = (bilibili != null || broadcast != null) && Pixels(f, "height") != null ? quality : "",
                 AudioCodec = audioCodec?.Split('.')[0].ToLowerInvariant() switch
                 {
                     "aac" or "mp4a" => "AAC", "mp3" => "MP3", "ac3" or "ac-3" => "AC3", _ => ""

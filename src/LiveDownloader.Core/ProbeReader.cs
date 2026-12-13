@@ -14,7 +14,8 @@ public static class ProbeReader
         ReadCore(json, diagnostics, code, authorized, null);
 
     internal static StreamInfo Read(string json, string diagnostics, int code, LinkInput input) =>
-        ReadCore(json, diagnostics, code, input.Account != null, input.Address);
+        input.AuthorizationError != null ? Denied :
+            ReadCore(json, diagnostics, code, input.Account != null, input.Address);
 
     private static StreamInfo ReadCore(string json, string diagnostics, int code, bool authorized, Uri? address)
     {
@@ -44,6 +45,8 @@ public static class ProbeReader
             var image = authorized ? null : room == null ? Thumbnail(root) : BilibiliLive.Cover(root.Text("thumbnail"));
             var live = root.Text("live_status");
             bool restricted = root.Text("availability") is "needs_auth" or "subscriber_only" or "premium_only" or "private";
+            var broadcast = room == null && root.Text("availability") is null or "public"
+                ? WebsiteRoom.Identity(root, address) : null;
             StreamInfo info;
             if (live == "is_upcoming")
                 info = Upcoming;
@@ -55,7 +58,7 @@ public static class ProbeReader
                 info = new(ProbeState.NotLive, "这是点播内容，请添加直播间链接。");
             else
             {
-                var formats = FormatReader.Read(root, authorized, room);
+                var formats = FormatReader.Read(root, authorized, room, broadcast);
                 if (formats.Count == 0)
                 {
                     var known = restricted ? Login : FromError(diagnostics);
@@ -69,6 +72,8 @@ public static class ProbeReader
             }
             if (room != null && info.State == ProbeState.Live && !restricted)
                 info = info with { Preview = BilibiliLive.Preview(root) };
+            else if (broadcast != null && info.State == ProbeState.Live)
+                info = info with { Preview = WebsiteRoom.Preview(root) };
             // The card preview is separate from metadata used for history and file names.
             if (authorized) return info.State == ProbeState.LoginRequired ? Denied : info;
             return info with { Title = title, Channel = channel, Thumbnail = image };

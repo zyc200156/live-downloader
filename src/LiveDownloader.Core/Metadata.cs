@@ -22,6 +22,10 @@ internal static class Metadata
         if (string.IsNullOrWhiteSpace(text) || text.Contains("://", StringComparison.Ordinal) ||
             text.Contains("token=", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("cookie:", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("sessdata=", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("sessionid=", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("password=", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("authorization=", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("authorization:", StringComparison.OrdinalIgnoreCase) ||
             text.Contains(@":\", StringComparison.Ordinal))
             return null;
