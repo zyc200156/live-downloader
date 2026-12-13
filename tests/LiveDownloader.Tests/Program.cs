@@ -37,6 +37,8 @@ internal static class Program
                 if (args.Contains("--history-only"))
                 {
                     await HistoryClearChecks.RunAsync(temp.Root, snapshots);
+                    if (Option(args, "--media-tools") is { } historyTools && Option(args, "--tool") is { } historyParser)
+                        await HistoryRecordingChecks.RunAsync(temp.Root, historyTools, historyParser);
                     Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
                     app.Shutdown(0);
                     return;
@@ -93,6 +95,7 @@ internal static class Program
                 {
                     if (Option(args, "--tool") is { } parser)
                     {
+                        await HistoryRecordingChecks.RunAsync(temp.Root, tools, parser);
                         await MultiSignalChecks.RunAsync(temp.Root, tools, parser, snapshots);
                         await OutageWindowChecks.RunAsync(temp.Root, tools, parser, snapshots);
                     }

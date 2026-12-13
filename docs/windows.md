@@ -245,6 +245,8 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | --- | --- |
 | [安装验证](../build/Test-Installer.ps1) | 发布脚本追加 `-TestInstaller`，只在一次性 GitHub 托管 Windows 运行器执行。检查自选路径、升级、快捷方式、正在运行的进程、卸载和录像。 |
 | [抖音](../tests/LiveDownloader.Tests/DouyinChecks.cs) | 网页状态、分享链接、档位、[本机录制与权限隔离](../tests/LiveDownloader.Tests/DouyinChecks.Network.cs)、[窗口和离线样例](../tests/LiveDownloader.Tests/DouyinChecks.Window.cs)。追加 `--douyin-only` 可单独运行。 |
+| [哔哩哔哩](../tests/LiveDownloader.Tests/BilibiliLiveChecks.cs) | 公开与授权格式、房间资料、切换账号、拒绝提示和[自制信号录制解码](../tests/LiveDownloader.Tests/BilibiliLiveChecks.Playback.cs)。追加 `--bilibili-only` 可单独运行。 |
+| [历史清除](../tests/LiveDownloader.Tests/HistoryClearChecks.cs) | 单条和多选、取消、101 条跨屏全选、占用与重启。[并发录制测试](../tests/LiveDownloader.Tests/HistoryRecordingChecks.cs)在确认期间完成两路录制，检查账号、历史与原文件。追加 `--history-only` 可单独运行。 |
 | [组件更新](../tests/LiveDownloader.Tests/UpdateChecks.cs) | 签名、文件哈希、真实程序自检、双窗口互斥、取消、回退和重启。[窗口测试](../tests/LiveDownloader.Tests/UpdateWindowChecks.cs)覆盖检查、空闲等待和进度。追加 `--updates-only` 可单独运行。 |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
 | [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |
