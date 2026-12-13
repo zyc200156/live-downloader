@@ -1,13 +1,13 @@
 # Live Downloader · 直播下载器
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.7.0** 提供中文离线安装包及便携版。在「偏好设置」可手动检查 yt-dlp 稳定版，录制时可安排空闲更新。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.7.1** 现可直接输入哔哩哔哩直播 SESSDATA，支持闲置退出和手动退出本机。
 
 | 任选一份 | 下载 | 校验 |
 | --- | --- | --- |
-| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-Setup-x64.exe.sha256) |
-| 便携使用，完整解压后运行 | [便携 ZIP（116.9 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-win-x64.zip.sha256) |
+| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.7.1-preview.1/LiveDownloader-0.7.1-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.7.1-preview.1/LiveDownloader-0.7.1-Setup-x64.exe.sha256) |
+| 便携使用，完整解压后运行 | [便携 ZIP（116.9 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.7.1-preview.1/LiveDownloader-0.7.1-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.7.1-preview.1/LiveDownloader-0.7.1-win-x64.zip.sha256) |
 
-[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.7.0-preview.1) · [安装和更新验收 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [账号体验 #8](https://github.com/zyc200156/live-downloader/issues/8) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
+[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.7.1-preview.1) · [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) · [安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
 ## 快速使用
 
@@ -24,8 +24,9 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 ## 账号管理
 
 - **本机试录**　点「账号管理 → 创建测试账号」，再按 `Ctrl+N`，选中刚创建的账号并点「添加测试直播」。测试直播不需要真实授权。
-- **使用站点账号**　拖入本人有权使用的单站点 TXT 或 JSON 文件，或点「粘贴授权」输入同格式文本。自动识别哔哩哔哩或 YouTube，确认后才导入。请留意剪贴板历史与同步。新任务默认「仅公开内容」。请只处理获准访问和录制的直播。文件通过检查后，实际权限仍以站点响应为准。
-- **本机保存**　默认仅本次有效，选择记住后由当前 Windows 用户加密保存。解析器在受限目录使用临时明文副本，结束后清理。详见[使用说明与测试边界](docs/windows.md)。
+- **哔哩哔哩直播**　可在「导入账号」输入本人已有的 SESSDATA。输入内容遮蔽，仅限本次使用。添加或修改直播时点「导入并选用」，保留已填链接。
+- **授权文本与文件**　可主动粘贴单站点文本，或拖入、选择单站点 TXT 或 JSON 文件。核对平台后确认。请留意剪贴板历史与同步。只有勾选记住后才由当前 Windows 用户加密保存。
+- **退出本机**　未确认的输入闲置 5 分钟后清空，临时站点账号闲置 30 分钟或关闭程序后退出。使用中的任务不会因闲置中断。可手动退出一个或全部本机账号，网站和浏览器的登录不受影响。详见[授权方式、文件准备及退出范围](docs/authorization.md)。
 
 支持未加密的 HLS 和 HTTP-FLV。「从头开始」取决于能否确认开播分片。平台、地区和登录限制会影响可用格式。请勿在链接框或反馈里填写密码、Cookie 或授权文件内容。
 

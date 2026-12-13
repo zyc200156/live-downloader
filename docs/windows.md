@@ -6,10 +6,6 @@
 
 按 `Ctrl+N` 可添加「抖音离线样例」。实站请优先使用 `https://live.douyin.com/数字房间号`。详见[链接范围、画质、权限和本机验证](douyin.md)。
 
-## 0.7.0 安装与组件更新
-
-运行离线安装 EXE 或完整解压 ZIP。手动检查 yt-dlp 稳定版请打开「偏好设置」。有解析或录制时可以安排空闲更新或取消等待。详见[安装、升级、回退和卸载](installation.md)。
-
 ## 0.7.1 账号授权与退出
 
 哔哩哔哩直播可填写本人的 SESSDATA。其他方式可用「授权文本或文件」。未确认的输入闲置 5 分钟清空，临时站点账号闲置 30 分钟自动退出。正在解析、复核或录制时不因闲置退出。详见[选择方式、准备文件和退出范围](authorization.md)。
@@ -39,6 +35,10 @@
 解析和限时录制的进度条在卡片内单独占一行，距上方内容 12 个设备无关单位，沿用卡片 16 个单位的内边距。用本机信号从当前开始录制 30 秒，检查小窗口和 175% 缩放下的目录、按钮与进度条。
 
 请只处理获准访问和录制的直播。遇到站点明确拒绝、会员条件不满足或加密媒体时，请停止操作。反馈只提供平台、版本、脱敏后的状态和复现步骤，不要发送账号、Cookie、授权文件或私人链接。
+
+## 0.7.0 安装与组件更新
+
+运行离线安装 EXE 或完整解压 ZIP。手动检查 yt-dlp 稳定版请打开「偏好设置」。有解析或录制时可以安排空闲更新或取消等待。详见[安装、升级、回退和卸载](installation.md)。
 
 ## 0.5.0 日志与恢复
 
@@ -96,11 +96,17 @@
 
 ## 验证记录
 
+### 0.7.1 账号授权与退出
+
+[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) · [源码](https://github.com/zyc200156/live-downloader/tree/a967b816602c4be16a23e0086177ddcd9c5cdd03) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49071031682)。GitHub 通过 69 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 182 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 65 组检查。在临时 Windows 桌面验证剪贴板、拒绝多行粘贴、闲置清理、批量退出和重启。授权测试均使用虚构数据，真实站点登录未测。
+
 ### 0.7.0 Windows 安装与组件更新
 
 [下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [源码](https://github.com/zyc200156/live-downloader/tree/bc197257469674f2606fb7b55f2dfe30574c7fac) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49069196688)。GitHub Windows Server 2025 临时环境通过 65 组检查，含中文安装目录、非空目录保护、快捷方式、模拟旧版 0.6.99 升级、同版本修复、运行保护、卸载和保留文件解码。已从发布页重下 EXE、ZIP 和两份校验文件，核对 180 个源码文件、21 个包内文件、12 项固定哈希和程序版本。用下载的源码和随包工具在 Windows 本机复跑 61 组全部通过。另测 yt-dlp 官方 2026.12.06 → 2026.12.12 更新、签名、重启和损坏回退。Windows 11 图形安装流程仍需人工确认。
 
 ### 0.6.1 账号导入与进度条
+
+[人工复测](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)已确认原检查项通过、间距合适。简化授权和退出体验的意见继续在 #8 处理。
 
 [复测包、虚构样例和检查清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839) · [源码](https://github.com/zyc200156/live-downloader/tree/8ecf1c97c94c391572dfd6b652b6f1170ca80014) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49065068040)。GitHub 通过 56 组检查，包含系统剪贴板的粘贴预览和取消。重新下载并核对 164 个源码文件、20 个包内文件和 11 项固定哈希，54 组本地回归通过。用虚构授权检查了导入、取消、替换和加密重启，并在 840 × 520 窗口和 175% 离屏渲染中核对进度条间距。真实站点未测。
 
