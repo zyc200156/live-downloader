@@ -1,0 +1,71 @@
+name: Authorization file review and compatibility for issue 8
+on:
+  push:
+    branches: [preview-issue-8-txt]
+permissions:
+  contents: write
+concurrency:
+  group: windows-preview-issue-8-txt
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.repository == 'zyc200156/live-downloader'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+          cache: false
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+      - name: Compile FFmpeg, run Windows tests and verify install, upgrade and uninstall
+        run: ./build/Publish.ps1 -TestClipboard -TestInstaller
+      - name: Publish installer, portable ZIP and both checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = '.artifacts/LiveDownloader-0.8.1-Setup-x64.exe'
+          $zip = '.artifacts/LiveDownloader-0.8.1-win-x64.zip'
+          $tag = 'v0.8.1-preview.1'
+          foreach ($file in $setup, $zip) {
+              $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+              if ((Get-Content "$file.sha256" -Raw).Trim() -cne "$hash  $(Split-Path $file -Leaf)") {
+                  throw "Invalid package checksum for $file"
+              }
+          }
+          $installHash = (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
+          $body = @"
+          Windows 11 x64 授权文件复测版，任选下方一种方式。程序未签名，自带 .NET 运行时、yt-dlp、FFmpeg、ffprobe、测试信号和许可文件。
+
+          - **LiveDownloader-0.8.1-Setup-x64.exe** 可离线安装。为当前用户选择空目录，可选桌面快捷方式。升级或卸载前请先退出程序。保留录像、历史、偏好和已记住的加密授权。
+          - **LiveDownloader-0.8.1-win-x64.zip** 为便携版。完整解压到新的可写文件夹，运行 LiveDownloader.exe。
+
+          在「账号管理」直接选文件或拖入。首次打开也能预览。Netscape TXT 会列出可导入、过期或空值、重复和不兼容的条数。需要跳过不兼容记录时，程序会先征得同意。混合站点和缺少适用范围的 Header 文本会被拒绝。
+
+          用下方虚构样例检查预览，无需真实账号。应看到 1 条可导入、1 条过期、1 条重复和第 8 行 TXT-12。按取消即可。导入成功只表示本地格式检查通过。本版未接入网页授权或读取个人资料。
+
+          保留 0.8.0 抖音直播与离线样例、临时授权和退出、离线安装与 yt-dlp 手动更新。
+
+          [虚构 TXT](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/examples/bilibili-demo.txt) · [使用说明](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/authorization.md) · [反馈 #8](https://github.com/zyc200156/live-downloader/issues/8) · [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10)
+
+          仅处理获准访问和录制的直播。请勿提交授权文件、Cookie、账号或私密链接。
+
+          **SHA-256**
+
+          - 安装 EXE  $installHash
+          - 便携 ZIP  $zipHash
+          "@
+          gh release create $tag $setup "$setup.sha256" $zip "$zip.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.8.1 · 授权文件复测版' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
