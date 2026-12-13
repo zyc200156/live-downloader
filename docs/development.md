@@ -14,6 +14,8 @@
 
 ## 本轮开发
 
+[0.9.1 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1)已发布。三项复测共用同一份安装包或便携包，分开记录人工反馈。见[首尾音画对照与公开页面检查](windows.md#验证记录)。
+
 | 开发步骤 | 验收重点 |
 | --- | --- |
 | [哔哩哔哩授权录制 #8](https://github.com/zyc200156/live-downloader/issues/8) | 对照 HLS 与 FLV，检查首尾画面、声音和时长。网页登录仍需平台注册应用和回调服务，见[登录范围](authorization.md#登录范围)。 |

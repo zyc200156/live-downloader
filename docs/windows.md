@@ -129,6 +129,18 @@
 
 ## 验证记录
 
+### 0.9.1 HLS 首尾、录像命名和抖音刷新
+
+[发布包](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1) · [源码](https://github.com/zyc200156/live-downloader/tree/a80e962c3c599d2985a0cb060c1442ebdf0719bd) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49103512220)。GitHub 通过 109 组检查，含安装、升级、运行保护和卸载。重新下载并核对两份包及校验文件、219 个源码文件、21 个包内文件与 12 项组件哈希。本机用发布组件通过 105 组检查。
+
+| 复测项 | 已验证 | 待实测 |
+| --- | --- | --- |
+| [HLS 短片 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7671520014) | 自制 AVC、HEVC 分片从两个关键帧之间开始，视频比音频先结束。与 0.9.0 对照，首尾音画差从约 1.07 和 0.93 秒降至约 0.07 和 0.006 秒。只剩约 8 秒有效画面时，成片约 8 秒。 | 原直播间同档 HLS，核对播放器首尾画面与声音。 |
+| [录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7671520859) | 预览、单次选择、默认设置、历史与片段恢复。六路同名任务从不同位置开录，分别保存并重读历史。 | 授权任务匿名和标题切换、重启后的默认值。 |
+| [抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7671521376) | 同一公开房间在约 6、17、37 分钟后均识别到原有的 8 个规格，与首次相比地址均有更新。用本机样例测试临时缺项、拒绝访问、清单失效、服务要求等待和换场。 | 原卡片放置一段时间后直接开录，再检查重新解析结果。 |
+
+六路自制信号每秒更新一次，三路 1080p AVC、三路 720p HEVC，均为 30 fps。限时 10 秒，MKV 与 MP4 成片为 9.984 至 10.018 秒，逐帧间隔不超过 34 毫秒。网页检查未用真实账号或请求实际直播音视频。实站授权与录制由持有权限的测试者复核。
+
 ### 0.9.0 授权录制、房间资料与历史管理
 
 [0.9.0 便携版实测](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7670467988)已确认哔哩哔哩授权导入、房间资料、超清与原画能用。HLS 短片首尾有停顿。[抖音房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7670468561)和[清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7670466964)已通过人工验证。

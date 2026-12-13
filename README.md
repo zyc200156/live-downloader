@@ -1,15 +1,15 @@
 # Live Downloader
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.9.0 验证版** 改进哔哩哔哩授权录制和画质选择，补充哔哩哔哩与抖音的房间资料。可单条或批量清除历史，保留录像和片段。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.9.1 验证版** 改进 HLS 短片首尾音画同步，在录制前预览文件名，支持授权录像按直播间标题命名。抖音直播开录时会重新核对场次和画质。
 
 | 任选一份 | 下载 | 校验 |
 | --- | --- | --- |
-| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-Setup-x64.exe.sha256) |
-| 便携使用，完整解压后运行 | [便携 ZIP（117.0 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-win-x64.zip.sha256) |
+| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-Setup-x64.exe.sha256) |
+| 便携使用，完整解压后运行 | [便携 ZIP（117.0 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-win-x64.zip.sha256) |
 
-[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.0-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
+[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-**实测反馈**　[抖音房间资料](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7670468561)和[清除历史](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7670466964)已通过。哔哩哔哩授权可录超清和原画，短片有 [HLS 首尾停顿](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7670467988)反馈。[文件命名](https://github.com/zyc200156/live-downloader/issues/13)与[抖音解析稳定性](https://github.com/zyc200156/live-downloader/issues/14)正在处理。
+**本轮复测**　[HLS 首尾 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7671520014)、[授权录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7671520859)、[抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7671521376) 共用这一份包。参见[本机与实站验证范围](docs/windows.md#验证记录)。
 
 ## 快速使用
 
@@ -17,7 +17,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 2. 在「偏好设置」选本地目录、默认分辨率、封装格式和并发上限，按 `Ctrl+S` 保存。默认 4 路，可设 1 至 6 路。
 3. 按 `Ctrl+N`，点击「添加 3 路测试直播」即可本机试录。也可以每行粘贴一条已获授权的公开直播链接，按 `Ctrl+Enter` 确认。
 4. 每张卡片可单独选择画质。「批量筛选」按分辨率与帧率预览待录制任务，确认后只改动匹配项，其余任务保留原画质并显示原因。
-5. 点单路「录制」或「全部开始」，核对清单、起点、时长、封装和目录后确认。超过并发上限的任务不会自动开录。临时目录只影响本次会话中之后开始的录制。
+5. 点单路「录制」或「全部开始」，核对文件名、起点、时长、封装和目录后确认。授权录像默认匿名，可勾选[用直播间标题命名](docs/windows.md#录像文件名)。超过并发上限的任务不会自动开录。临时目录只影响本次会话中之后开始的录制。
 6. 单路点「停止」，或用「全部取消」核对任务清单。确认后保留已录内容，点「继续录制」可放弃停止。到「录制历史」播放成片或打开目录。
 7. 断线自动重试默认开启。录制测试直播时可点「模拟断线」。短时断线后观察进度恢复，持续断线会在 3 次重试后保留已有片段。
 8. 在「运行日志」按级别和关键词筛选，点「导出日志」只保存匹配项。「导出原始日志」可预览并保存本次会话截至预览时的全部脱敏记录。退出后日志清空。
@@ -27,7 +27,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 ## 抖音直播
 
 - **离线试录**　按 `Ctrl+N`，链接留空，保持「仅公开内容」，点「抖音离线样例」。选择画质，录制 10 秒后在「录制历史」检查画面与声音。样例只使用模拟房间和自制音画。
-- **实际直播**　从电脑浏览器复制 `https://live.douyin.com/数字房间号`。仅录制本人有权访问和录制的未加密 HLS 或 FLV。公开与授权模式均可显示[房间资料](docs/douyin.md#直播间资料)。相同规格会区分码率或档位，开录时重新核对。如提示无可用格式，反馈卡片上的 DY 编号即可。详见[链接范围、授权和常见提示](docs/douyin.md)。
+- **实际直播**　从电脑浏览器复制 `https://live.douyin.com/数字房间号`。仅录制本人有权访问和录制的未加密 HLS 或 FLV。公开与授权模式均可显示[房间资料](docs/douyin.md#直播间资料)。相同规格会区分码率或档位。[间隔一段时间再开录](docs/douyin.md#过一段时间再开录)时，换场或原规格不可用须重选。如提示无可用格式，反馈卡片上的 DY 编号即可。详见[链接范围、授权和常见提示](docs/douyin.md)。
 
 ## 账号管理
 
