@@ -99,11 +99,16 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             if (!response.IsSuccessStatusCode)
             {
                 var status = response.StatusCode;
+                bool retryLater = response.Headers.RetryAfter != null;
                 response.Dispose();
                 if (Douyin.DouyinLink.IsPlatform(input.Address))
                 {
                     if (status == HttpStatusCode.TooManyRequests)
                         throw new RecordingException("抖音暂时限制了媒体访问频率，请稍后重试。");
+                    // The server's explicit delay takes precedence over both the short
+                    // disconnect retries and a fresh lookup of an expired playlist.
+                    if (retryLater && status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+                        throw new RecordingException($"抖音媒体服务要求稍后再试（HTTP {(int)status}），已停止自动重试。");
                     if (playlist && status is HttpStatusCode.NotFound or HttpStatusCode.Gone)
                         throw new RecordingException("抖音播放清单已失效，请返回任务卡重新解析。")
                             { ExpiredPlaylist = true };

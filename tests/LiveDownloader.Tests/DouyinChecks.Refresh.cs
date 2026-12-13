@@ -97,6 +97,8 @@ internal static partial class DouyinChecks
                 PageReply(Page()), 2)).State == ProbeState.Live, "one transient 502");
             Assert.True((await Fetch(n => n == 1 ? throw new HttpRequestException(HttpRequestError.ConnectionError) :
                 PageReply(Page()), 2)).State == ProbeState.Live, "one transient connection error");
+            Assert.True((await Fetch(_ => Backoff(HttpStatusCode.ServiceUnavailable), 1)).Formats == null,
+                "respect a room service's Retry-After");
             foreach (var status in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests })
                 Assert.True((await Fetch(_ => new(status), 1)).Formats == null, "never retry denied access");
             foreach (string html in new[] { Page(login: true), Page(paid: 1), Page(status: 4), Page(status: 1),
@@ -120,6 +122,51 @@ internal static partial class DouyinChecks
             !lines.Contains(Number) && !lines.Contains("LD_Demo") && !lines.Contains("https://"), "safe refresh messages");
         Assert.Passed("Douyin missing-data and transport retry once in each mode, access stops, cancellation and log privacy");
         await RefreshPlaylistAsync(Input.WithAccount(account));
+        await RespectBackoffAsync(Input);
+        await RespectBackoffAsync(Input.WithAccount(account));
+        Assert.Passed("Douyin honors Retry-After on room, HLS playlist and data, and FLV without retries or URL renewal");
+    }
+
+    private static HttpResponseMessage Backoff(HttpStatusCode status)
+    {
+        var reply = new HttpResponseMessage(status);
+        reply.Headers.RetryAfter = new(TimeSpan.FromMinutes(1));
+        return reply;
+    }
+
+    private static async Task RespectBackoffAsync(LinkInput link)
+    {
+        var formats = DouyinPage.Read(Page(), Number, link.Account != null).Formats!;
+        var hls = formats.Single(f => f.Container == "HLS").Sources!.Video;
+        var flv = formats.Single(f => f.Container == "FLV").Sources!.Video;
+        foreach (var (track, playlist, status) in new[]
+        {
+            (hls, true, HttpStatusCode.ServiceUnavailable),
+            (hls, true, HttpStatusCode.Gone),
+            (hls, false, HttpStatusCode.BadGateway),
+            (flv, false, HttpStatusCode.ServiceUnavailable)
+        })
+        {
+            int requests = 0, retries = 0;
+            using var media = new HttpClient(new Handler((_, _) =>
+            {
+                requests++;
+                return Task.FromResult(Backoff(status));
+            }));
+            var source = new MediaSource(link, retry: true, client: media);
+            source.Retry.Changed = _ => retries++;
+            try
+            {
+                if (playlist) await source.PlaylistAsync(track, default);
+                else await source.CopyAsync(track, new(track.Address), Stream.Null, default);
+                throw new InvalidOperationException("expected the media service to request a pause");
+            }
+            catch (RecordingException e)
+            {
+                Assert.True(!e.ExpiredPlaylist && e.Message.Contains("稍后") && requests == 1 && retries == 0,
+                    $"Retry-After for HTTP {(int)status}, {requests} requests, {retries} retries");
+            }
+        }
     }
 
     private static async Task RefreshPlaylistAsync(LinkInput authorized)
