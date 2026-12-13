@@ -159,9 +159,15 @@ public partial class MainWindow
 
     private void ClearImport()
     {
+        if (_pendingImport?.Review?.RequiresConfirmation == true)
+        {
+            ConfirmButton.IsEnabled = true;
+            ShortcutHint.Text = "Ctrl + Enter 确认";
+        }
         _pendingImport = null;
         RememberAccount.IsChecked = false;
         AcceptPartial.IsChecked = false;
+        AcceptPartial.Content = null;
         PartialPanel.Visibility = Visibility.Collapsed;
         PartialReason.Text = "";
         FileTip.Visibility = Visibility.Visible;
@@ -225,8 +231,11 @@ public partial class MainWindow
                 if (review.RequiresConfirmation)
                 {
                     FileTip.Visibility = Visibility.Collapsed;
-                    PartialReason.Text = $"TXT-12 · {review.Incompatible} 条含不兼容字符，首处在第 {review.FirstIncompatibleLine} 行。";
+                    string first = review.Incompatible == 1 ? "第" : "首处在第";
+                    PartialReason.Text = $"TXT-12 · {first} {review.FirstIncompatibleLine} 行含不兼容字符。跳过后可能无法登录。";
+                    AcceptPartial.Content = $"同意跳过 {review.Incompatible} 条，只导入 {review.Accepted} 条兼容记录";
                     PartialPanel.Visibility = Visibility.Visible;
+                    RefreshImportConsent();
                     DialogBody.ScrollToTop();
                     AcceptPartial.Focus();
                     return;
@@ -243,8 +252,16 @@ public partial class MainWindow
         }
     }
 
-    private void AcknowledgePartial(object sender, RoutedEventArgs e) =>
+    private void AcknowledgePartial(object sender, RoutedEventArgs e) => RefreshImportConsent();
+
+    private void RefreshImportConsent()
+    {
+        if (_pendingImport?.Review?.RequiresConfirmation != true) return;
+        bool confirmed = AcceptPartial.IsChecked == true;
+        ConfirmButton.IsEnabled = confirmed;
+        ShortcutHint.Text = confirmed ? "Ctrl + Enter 确认" : "如要继续，请先勾选跳过";
         Validation.Visibility = Visibility.Collapsed;
+    }
 
     private void ReturnToEditor(SiteAccount? imported)
     {
@@ -311,7 +328,10 @@ public partial class MainWindow
             }
             string message = remove ? "已退出本机，原文件未改动" :
                 _changing != null ? "已替换授权，请为原任务重新选择账号" :
-                sample ? "已创建测试账号" : "已导入，登录有效性以站点响应为准";
+                sample ? "已创建测试账号" :
+                _pendingImport?.Review is { RequiresConfirmation: true } review
+                    ? $"已导入 {review.Accepted} 条，跳过 {review.Incompatible} 条不兼容记录。请在直播任务中选用账号验证。"
+                    : "已导入，登录有效性以站点响应为准";
             CloseOverlay();
             NotifyUser(message);
         }

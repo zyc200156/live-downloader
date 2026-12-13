@@ -151,12 +151,16 @@ internal static class FileImportChecks
         await Settle();
         Assert.True(Find<Border>(window, "ImportGuide").IsVisible, "file format help");
         Click(guide);
-        Click(confirm);
-        Assert.True(error.IsVisible && window.Accounts.Items.Count == 0, "explicit partial consent required");
+        Assert.True(!confirm.IsEnabled && window.Accounts.Items.Count == 0 &&
+            Equals(agree.Content, "同意跳过 1 条，只导入 1 条兼容记录") &&
+            Find<TextBlock>(window, "ShortcutHint").Text.Contains("请先勾选"), "explicit partial consent required");
+        agree.IsChecked = true;
+        Assert.True(confirm.IsEnabled && !error.IsVisible, "acknowledgement enables confirmation");
+        agree.IsChecked = false;
+        Assert.True(!confirm.IsEnabled, "revoking consent disables confirmation again");
         agree.IsChecked = remember.IsChecked = true;
-        Assert.True(!error.IsVisible, "acknowledgement clears the stale error");
         window.DropAuthorization([file]);
-        Assert.True(agree.IsChecked == false && remember.IsChecked == false, "no inherited consent on drop");
+        Assert.True(!confirm.IsEnabled && agree.IsChecked == false && remember.IsChecked == false, "no inherited consent on drop");
         agree.IsChecked = remember.IsChecked = true;
         window.PickAuthorization = _ => null;
         Click(Find<Button>(window, "AccountFileButton"));
@@ -181,6 +185,23 @@ internal static class FileImportChecks
         Click(cancel);
         window.Width = 1160;
         window.Height = 750;
+        // Same counts and line number as the report. All names and values are synthetic.
+        window.ReadAuthorizationText = () => Header +
+            string.Concat(Enumerable.Range(1, 26).Select(n => Row.Replace("LD_DEMO", $"LD_{n}"))) +
+            Row.Replace("demo-only", "quoted,preference");
+        Click(pick);
+        Click(paste);
+        await Settle();
+        Assert.True(!confirm.IsEnabled && warning.Text.Contains("第 28 行") &&
+            Equals(agree.Content, "同意跳过 1 条，只导入 26 条兼容记录") && stats.Text.Contains("可导入 26 条") &&
+            !warning.Text.Contains("preference") && remember.IsChecked == false, "review 26 usable rows and one incompatible row");
+        Capture(window, snapshots, "accounts-26-items", 1.75);
+        agree.IsChecked = true;
+        Click(confirm);
+        Assert.True(window.Accounts.Items.Single() is { Remembered: false } &&
+            Find<TextBlock>(window, "ToastText").Text.Contains("已导入 26 条，跳过 1 条"), "summary after explicit import");
+        window.Accounts.Remove(window.Accounts.Items.Single());
+        Assert.Passed("WPF real-world TXT counts, disabled confirmation until opt-in, reversal and subset receipt");
         Click(pick);
         await Settle();
         Capture(window, snapshots, "accounts-review");

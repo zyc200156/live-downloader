@@ -336,8 +336,8 @@
                                 <StackPanel x:Name="PartialPanel" Visibility="Collapsed" Margin="0,9,0,0">
                                     <TextBlock x:Name="PartialReason" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="13"/>
                                     <CheckBox x:Name="AcceptPartial" Margin="0,7,0,0" Cursor="Hand" Foreground="{StaticResource Ink}"
-                                              Template="{StaticResource AuthorizationCheck}" Content="只导入兼容记录，可能无法登录" Checked="AcknowledgePartial"
-                                              AutomationProperties.Name="确认只导入兼容记录"/>
+                                              Template="{StaticResource AuthorizationCheck}" Checked="AcknowledgePartial"
+                                              Unchecked="AcknowledgePartial"/>
                                 </StackPanel>
                             </StackPanel>
                             <Button x:Name="GuideButton" Content="如何授权和准备文件？" Click="ToggleGuide" HorizontalAlignment="Left"
@@ -350,7 +350,7 @@
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
                                         Text="同为 TXT，只有 Netscape 格式带站点和路径。Header 文本无法判断站点。使用本人单站点的原始文件，UTF-8，最多 256 KiB、256 条。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
-                                        Text="先核对平台和条数。如有不兼容记录，确认后只使用兼容部分。反馈时只需提供错误编号与行号，勿发文件或凭据。注意剪贴板历史和同步。"/>
+                                        Text="先核对平台和条数。如有不兼容记录，可勾选跳过，再确认导入。反馈时只需提供错误编号与行号，勿发文件或凭据。注意剪贴板历史和同步。"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
