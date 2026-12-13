@@ -9,6 +9,7 @@ public sealed record StreamFormat(
 {
     internal Recording.MediaPair? Sources { get; init; }
     internal string AudioCodec { get; init; } = "";
+    internal string VariantHint { get; init; } = "";
 
     internal bool Matches(StreamFormat other) =>
         VideoId == other.VideoId && AudioId == other.AudioId &&
@@ -28,7 +29,9 @@ public sealed record StreamFormat(
                 Height is not null ? $"{Height}p" :
                 Quality.Length > 0 ? Quality : "分辨率未知";
             string rate = DisplayFps is double n ? $"{n.ToString("0.##", CultureInfo.InvariantCulture)} fps" : "帧率未知";
-            return string.Join(" · ", new[] { size, rate, Codec, Container }.Where(s => s.Length > 0));
+            // Keep the distinguishing fields visible even in a narrow quality picker.
+            string[] parts = VariantHint.Length > 0 ? [size, Container, VariantHint, rate, Codec] : [size, rate, Codec, Container];
+            return string.Join(" · ", parts.Where(s => s.Length > 0));
         }
     }
 

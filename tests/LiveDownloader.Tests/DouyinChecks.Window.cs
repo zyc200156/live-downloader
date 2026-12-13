@@ -14,10 +14,11 @@ internal static partial class DouyinChecks
     private static async Task WindowAsync(string root, string? snapshots)
     {
         int requests = 0;
+        object reply = Maps("720x1280");
         using var http = new HttpClient(new Handler((message, _) =>
         {
             requests++;
-            return Task.FromResult(PageReply(Page(streams: Maps("720x1280"))));
+            return Task.FromResult(PageReply(Page(streams: reply)));
         }));
         var probe = new YtDlpProbe("unused.exe") { Rooms = new DouyinProbe(http) };
         var window = CreateWindow(new PreferenceStore(Path.Combine(root, "抖音窗口", "prefs.json")), probe);
@@ -49,6 +50,30 @@ internal static partial class DouyinChecks
         window.Height = 750;
         await Settle();
         Capture(window, snapshots, "douyin-cards");
+        reply = new { hls_pull_url = "https://unsupported.example.test/live/not-published" };
+        var card = cards[0];
+        window.Board.Retry(card);
+        await window.Board.WaitForIdleAsync();
+        await Settle();
+        Assert.True(!card.CanRecord && card.State == ProbeState.NoFormats &&
+            card.Message.Contains("DY-02") && !card.Message.Contains("not-published"), "actionable and private format error");
+        Capture(window, snapshots, "douyin-node-error");
+        reply = BitrateMap();
+        window.Board.Retry(card);
+        await window.Board.WaitForIdleAsync();
+        await Settle();
+        var picker = CardPart<ComboBox>(page, card, "FormatPicker");
+        Assert.True(picker.IsVisible && picker.Items.Count == 8, "both protocols at four tiers in WPF");
+        picker.SelectedItem = card.Formats.Single(f => f.Container == "FLV" && f.Bitrate == 3000);
+        await Settle();
+        Assert.True(card.Selected is { Container: "FLV", Bitrate: 3000 } && card.FormatDetail.Contains("3000 kbps") &&
+            card.CanRecord, "selected bitrate passed through the WPF binding");
+        Capture(window, snapshots, "douyin-bitrates");
+        window.Width = 840;
+        window.Height = 520;
+        await Settle();
+        Capture(window, snapshots, "douyin-bitrates-small");
+        Assert.Passed("WPF Douyin private diagnosis, retry with eight choices, selected bitrate and protocol binding");
         window.Close();
         await Until(() => !window.IsVisible, "close Douyin cards window");
         Assert.Passed("WPF Douyin link editor, direct authorization route, deduplication, portrait variants and video feedback");

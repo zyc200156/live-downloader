@@ -40,7 +40,8 @@ internal static partial class DouyinChecks
         var current = store.Items.Single();
         Assert.True(current.Number == id.Number && current.Site == AccountSite.Douyin, "encrypted restart");
         var cookie = current.Read()!;
-        foreach (var other in new[] { "https://www.douyin.com/", Room + "1", Flv, Hls, "https://v.douyin.com/demo/" })
+        foreach (var other in new[] { "https://www.douyin.com/", Room + "1", Flv, Hls,
+            AlternateHls.Replace("http:", "https:"), AlternateFlv.Replace("http:", "https:"), "https://v.douyin.com/demo/" })
             Assert.True(cookie.ForRequest(Input.Address, new Uri(other)) == null, "never share account with other hosts or rooms");
         bool mixed = false;
         try { AccountImport.FromText(AccountText + SiteRow); }
@@ -96,10 +97,15 @@ internal static partial class DouyinChecks
         cancelled.Cancel();
         Assert.Equal(ProbeState.Cancelled, (await probe.InspectAsync(Input, cancelled.Token)).State, "canceled request");
         expectAccount = true;
+        reply = _ => PageReply(Page(streams: new { hls_pull_url = "https://private.example.test/hidden" }));
+        int before = calls;
+        Assert.True((await Fetch(secure)).Message.StartsWith("DY-02") && calls == before + 1,
+            "no implicit retry without the chosen account");
         reply = _ => { store.Remove(current); return PageReply(Page()); };
         Assert.Equal(ProbeState.LoginRequired, (await Fetch(secure)).State, "revoked during request");
         string lines = string.Join('\n', log.Snapshot().Lines.Concat(log.Since(0).Select(x => x.Line)));
-        foreach (string secret in new[] { Dummy, Number, "local-only", "https://", "LD_Demo", current.Number })
+        Assert.True(lines.Contains("DY-02"), "fixed reason in diagnostics");
+        foreach (string secret in new[] { Dummy, Number, "local-only", "https://", "LD_Demo", current.Number, "private.example" })
             Assert.True(!lines.Contains(secret), "Douyin request privacy");
         Assert.Passed("Douyin login scope, site-only redirects, desktop and share requests, errors, cancellation and redaction");
     }
@@ -117,16 +123,21 @@ internal static partial class DouyinChecks
         {
             Assert.True(request.RequestUri == Input.Address && request.Headers.Contains("Cookie"), "authorization on room only");
             pages++;
-            return Task.FromResult(PageReply(Page(session: switched ? "777" : "456")));
+            string room = Page(session: switched ? "777" : "456");
+            // Start with the original provider, refresh into the alternate playback nodes.
+            if (pages > 1) room = room.Replace(Hls, AlternateHls).Replace(Flv, AlternateFlv);
+            return Task.FromResult(PageReply(room));
         }));
         using var local = new HttpClient(new HttpClientHandler { UseProxy = false, UseCookies = false, AllowAutoRedirect = false });
-        int parts = 0;
+        int parts = 0, alternateHls = 0, alternateFlv = 0;
         using var media = new HttpClient(new Handler(async (request, token) =>
         {
             var address = request.RequestUri!;
             Assert.True(DouyinLink.MediaHost(address) && !request.Headers.Contains("Cookie") &&
                 request.Headers.Referrer?.AbsoluteUri == DouyinLink.Origin + "/", "media request is isolated");
-            if (escape) return Redirect("https://external.test/segment");
+            if (escape) return Redirect("https://other.douyinliving.com/segment");
+            if (address.IdnHost == "pull-hls-node1.douyinliving.com") Interlocked.Increment(ref alternateHls);
+            if (address.IdnHost == "pull-flv-node1.douyinliving.com") Interlocked.Increment(ref alternateFlv);
             string path = address.AbsolutePath switch
             {
                 "/live/fixture_hd.m3u8" => "/media.m3u8",
@@ -164,9 +175,10 @@ internal static partial class DouyinChecks
                 $"{variant.Container}: {result.Message}, {result.Duration}");
             await signal.DecodeAsync(result.FilePath!);
         }
+        Assert.True(alternateHls > 1 && alternateFlv > 0, "alternate nodes reached only through the fixture transport");
         Assert.True(pages >= 7 && parts > 5, "preflight, startup and fragments exercised");
         string logs = string.Join('\n', log.Snapshot().Lines.Concat(log.Since(0).Select(x => x.Line)));
-        foreach (string privateText in new[] { Dummy, "LD_Demo", Number, "local-only", ".douyincdn.com", ".douyin.com" })
+        foreach (string privateText in new[] { Dummy, "LD_Demo", Number, "local-only", ".douyincdn.com", ".douyinliving.com", ".douyin.com" })
             Assert.True(!logs.Contains(privateText), "no account, tracking or media data in diagnostics");
         Assert.Passed("Douyin room checks, fresh URLs, denied CDN redirect, isolated real HLS and FLV to timed MKV with full decode");
     }

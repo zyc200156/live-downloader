@@ -93,6 +93,8 @@ internal sealed class DouyinProbe(HttpClient http)
                 if (authorized && input.Account!.Read() == null) return Login(true);
                 var result = DouyinPage.Read(Encoding.UTF8.GetString(bytes), id, authorized, token);
                 token.ThrowIfCancellationRequested();
+                // Only fixed, non-identifying diagnostics from DouyinFormats.
+                if (result.State == ProbeState.NoFormats) log.Write(LogLevel.WARN, result.Message);
                 return result;
             }
             return Short;

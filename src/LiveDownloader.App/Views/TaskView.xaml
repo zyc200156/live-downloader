@@ -206,7 +206,7 @@
                                         <ColumnDefinition Width="*" MaxWidth="265"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                    <ComboBox x:Name="FormatPicker" ItemsSource="{Binding Formats}" SelectedItem="{Binding Selected, Mode=TwoWay}"
                                               ToolTip="{Binding FormatDetail}" AutomationProperties.Name="可用画质" MaxWidth="275">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>

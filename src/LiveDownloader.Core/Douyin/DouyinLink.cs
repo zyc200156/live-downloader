@@ -26,9 +26,27 @@ internal static class DouyinLink
     public static bool Secure(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == "https" &&
         uri.IsDefaultPort && uri.UserInfo.Length == 0;
 
-    public static bool MediaHost(Uri uri) => Secure(uri) && uri.Fragment.Length == 0 &&
-        uri.HostNameType == UriHostNameType.Dns &&
-        uri.IdnHost.EndsWith(".douyincdn.com", StringComparison.OrdinalIgnoreCase);
+    public static bool MediaHost(Uri uri)
+    {
+        if (!Secure(uri) || uri.Fragment.Length != 0 || uri.HostNameType != UriHostNameType.Dns) return false;
+        string host = uri.IdnHost;
+        if (host.EndsWith(".douyincdn.com", StringComparison.OrdinalIgnoreCase)) return true;
+
+        // Some rooms advertise only these playback hosts. Do not allow arbitrary subdomains.
+        const string suffix = ".douyinliving.com";
+        if (!host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return false;
+        string label = host[..^suffix.Length];
+        return PlaybackNode("pull-hls-") || PlaybackNode("pull-flv-");
+
+        bool PlaybackNode(string prefix)
+        {
+            if (label.Length <= prefix.Length || label.Length > 63 ||
+                !label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+            string node = label[prefix.Length..];
+            return char.IsAsciiLetterOrDigit(node[0]) && char.IsAsciiLetterOrDigit(node[^1]) &&
+                node.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+        }
+    }
 
     // A share message can contain prose around one URL. Never choose between two links.
     public static string FromShareText(string value)

@@ -13,8 +13,15 @@ internal static class DouyinFormats
     private sealed record Specs(int? Width, int? Height, double? Fps, string Video, string Audio, double Bitrate);
     private static readonly Specs Unknown = new(null, null, null, "", "", 0);
 
-    internal static IReadOnlyList<StreamFormat> Read(JsonElement streams, string number, string? session)
+    private const string NoSources = "DY-01 · 已开播，网页未列出可用的 HLS 或 FLV，请稍后重试。";
+    private const string Unsupported = "DY-02 · 已开播，播放地址或节点暂不支持。反馈时请只提供编号。";
+    private const string Unavailable = "DY-03 · 当前画质受限或已禁用，暂不能录制。";
+
+    internal static IReadOnlyList<StreamFormat> Read(JsonElement streams, string number, string? session,
+        out string noFormats)
     {
+        noFormats = NoSources;
+        bool unsupported = false;
         var formats = new List<StreamFormat>();
         if (streams.ValueKind != JsonValueKind.Object) return formats;
         var blocked = new HashSet<string>(StringComparer.Ordinal);
@@ -24,8 +31,12 @@ internal static class DouyinFormats
         void Add(string tier, string? raw, bool hls, Specs specs)
         {
             string key = tier.ToLowerInvariant();
-            if (formats.Count >= MaxVariants || blocked.Contains(key) || !ValidKey(key) ||
-                !TrySource(raw, out var url)) return;
+            if (formats.Count >= MaxVariants || blocked.Contains(key) || string.IsNullOrWhiteSpace(raw)) return;
+            if (!ValidKey(key) || !TrySource(raw, out var url))
+            {
+                unsupported = true;
+                return;
+            }
             // An older map can alias multiple labels to the same URL. Use an explicit SDK
             // tier suffix only when it also appears in this room's declared options.
             string namePart = Path.GetFileNameWithoutExtension(url!.AbsolutePath);
@@ -46,7 +57,11 @@ internal static class DouyinFormats
         }
 
         var pull = streams.Child("live_core_sdk_data").Child("pull_data");
-        if (DouyinPage.Protected(pull)) return formats;
+        if (DouyinPage.Protected(pull))
+        {
+            noFormats = Unavailable;
+            return formats;
+        }
         var qualities = pull.Child("options").Child("qualities");
         if (qualities.ValueKind == JsonValueKind.Array)
         {
@@ -86,9 +101,26 @@ internal static class DouyinFormats
         if (blocked.Count == 0 && formats.All(f => f.Container != "HLS"))
             Add("default", streams.Text("hls_pull_url"), true, Unknown);
 
-        return formats.OrderByDescending(f => f.Height ?? 0).ThenByDescending(f => f.Rank)
+        if (formats.Count == 0)
+            noFormats = unsupported ? Unsupported : blocked.Count > 0 ? Unavailable : NoSources;
+        var sorted = formats.OrderByDescending(f => f.Height ?? 0).ThenByDescending(f => f.Rank)
             .ThenByDescending(f => f.Fps ?? 0).ThenByDescending(f => f.Bitrate)
-            .ThenByDescending(f => f.Container == "HLS").DistinctBy(f => f.Label).ToList();
+            .ThenByDescending(f => f.Container == "HLS").ToList();
+        // Add() has already eliminated aliases. Identical display text need not mean
+        // identical renditions, especially with multiple bitrates at the same resolution.
+        static string Rate(StreamFormat format) => format.Bitrate.ToString("0", CultureInfo.InvariantCulture) + " kbps";
+        foreach (var group in sorted.Index().GroupBy(pair => pair.Item.Label).Where(g => g.Count() > 1))
+        {
+            bool rates = group.All(p => p.Item.Bitrate > 0) &&
+                group.Select(p => Rate(p.Item)).Distinct().Count() == group.Count();
+            int ordinal = 0;
+            foreach (var (index, format) in group)
+            {
+                string hint = rates ? Rate(format) : $"档位 {++ordinal}";
+                sorted[index] = format with { VariantHint = hint };
+            }
+        }
+        return sorted;
     }
 
     private static bool ValidKey(string value) => value.Length is > 0 and <= 32 &&

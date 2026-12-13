@@ -193,7 +193,7 @@ internal static class RecordingWindowChecks
             $"{name} missing or overlaps content, gap {gap:F1}, bottom {bottom:F1}");
     }
 
-    private static T CardPart<T>(DependencyObject parent, object card, string name) where T : FrameworkElement
+    internal static T CardPart<T>(DependencyObject parent, object card, string name) where T : FrameworkElement
     {
         static IEnumerable<T> Parts(DependencyObject view)
         {

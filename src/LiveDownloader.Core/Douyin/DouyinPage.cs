@@ -120,7 +120,8 @@ internal static class DouyinPage
         var info = state.Child("roomStore").Child("roomInfo");
         if (info.ValueKind != JsonValueKind.Object) return null;
         var room = info.Child("room");
-        if (info.Scalar("web_rid") is { Length: > 0 } webId && webId != expected) return DouyinProbe.InvalidRoom;
+        string? webId = info.Scalar("web_rid");
+        if (webId is { Length: > 0 } && webId != expected) return DouyinProbe.InvalidRoom;
         if (info.Set("login_required") || room.Set("login_required") || room.Set("need_login"))
             return DouyinProbe.Login(authorized);
         if (Protected(info) || Protected(room)) return DouyinProbe.Restricted;
@@ -134,12 +135,16 @@ internal static class DouyinPage
             default: return null;
         }
         var streams = room.Child("stream_url");
-        if (streams.ValueKind != JsonValueKind.Object) streams = info.Child("web_stream_url");
+        // Use the same room's alternate web field only for missing data. Never replace
+        // a populated map whose addresses or restrictions failed validation.
+        if (streams.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ||
+            streams.ValueKind == JsonValueKind.Object && webId == expected && !streams.EnumerateObject().Any())
+            streams = info.Child("web_stream_url");
+        if (streams.Set("login_required") || streams.Set("need_login")) return DouyinProbe.Login(authorized);
         if (Protected(streams)) return DouyinProbe.Restricted;
         string? session = room.Scalar("id_str") ?? info.Scalar("roomId");
-        var formats = DouyinFormats.Read(streams, expected, session);
-        if (formats.Count == 0)
-            return new(ProbeState.NoFormats, "抖音网页没有提供支持的未加密 HLS 或 FLV 直播源，请确认访问权限。");
+        var formats = DouyinFormats.Read(streams, expected, session, out string noFormats);
+        if (formats.Count == 0) return new(ProbeState.NoFormats, noFormats);
         string? title = authorized ? null : Metadata.Display(room.Text("title"), 160);
         string? name = authorized ? null : Metadata.Display(room.Child("owner").Text("nickname") ??
             info.Child("anchor").Text("nickname"), 60);

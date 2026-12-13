@@ -14,14 +14,18 @@
 - [虚构 TXT](examples/bilibili-demo.txt)供界面和自动测试共用。每条记录先核对站点和结构，再统计过期、重复与不兼容项。[错误编号](authorization.md#检查-txt-导入)只附行号和固定说明。仅经用户确认才保留兼容部分。
 - 网页授权需要应用注册、对应接口权限和安全的回调服务。当前仍使用匿名编号，个人资料与直播权限分别评估。
 
+### 0.8.2 抖音直播修复
+
+[实站反馈](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667614860)确认离线验证通过，实站开播时显示「无可用格式」。本轮支持另一组播放节点，同分辨率的不同档位可分别选择。节点、网页数据和画质限制按 [DY 编号](douyin.md)区分，仍需人工实站复测。
+
 ## 待人工验证
 
-[0.8.0 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.0-preview.1) 包含下列两项，下载一次即可。反馈留在对应 Issue，注明实际版本，未测试的项目请单独标出。
+请使用对应 Issue 最新复测包。反馈注明实际版本，未测试的项目单独标出。
 
 | 验收清单 | 主要检查 | 说明 |
 | --- | --- | --- |
-| [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) | 离线样例、画质、限时和手动停止。真实站点由获准的使用者选测。 | [直播间范围](douyin.md) |
-| [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) | 哔哩哔哩直接授权、切换方式、闲置和手动退出本机。 | [授权与退出](authorization.md) |
+| [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10) | 原问题房间的公开与授权解析、画质、开录复核和短时试录。 | [直播间范围](douyin.md) |
+| [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8) | 首次拖入、文件预览、不兼容提示、取消和单站点 TXT 复测。 | [授权与退出](authorization.md) |
 
 ## 开发阶段
 

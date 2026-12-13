@@ -54,6 +54,7 @@ internal static partial class DouyinChecks
     {
         CheckLinks();
         CheckPages();
+        CheckPlaybackNodes();
         await RequestsAsync(root);
         await WindowAsync(root, snapshots);
         if (tools != null && parser != null)
