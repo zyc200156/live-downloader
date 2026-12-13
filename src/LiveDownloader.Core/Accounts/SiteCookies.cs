@@ -13,8 +13,9 @@ internal sealed partial class SiteCookies
     private const string Header = "# Netscape HTTP Cookie File";
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly List<Row> _rows = [];
-    private sealed class Row(string domain, bool children, string path, long expiry, string key, string value)
+    private sealed class Row(string domain, bool children, string path, long expiry, string key, string value, int line = 0)
     {
+        public int Line { get; } = line;
         public string Domain { get; } = domain;
         public bool Children { get; } = children;
         public string Path { get; } = path;
@@ -92,77 +93,11 @@ internal sealed partial class SiteCookies
     public static SiteCookies Parse(AccountSite site, ReadOnlySpan<byte> data) =>
         ParseRows(NetscapeRows(Decode(data)), site);
 
-    internal static SiteCookies Detect(ReadOnlySpan<byte> data)
-    {
-        string text = Decode(data);
-        var first = text.AsSpan().TrimStart();
-        return ParseRows(first is ['[', ..] or ['{', ..] ? JsonRows(text) : NetscapeRows(text), null);
-    }
-
     private static string Decode(ReadOnlySpan<byte> data)
     {
         if (data.Length is 0 or > MaxBytes) throw Invalid();
         try { return StrictUtf8.GetString(data).TrimStart('\uFEFF'); }
-        catch (DecoderFallbackException) { throw Invalid(); }
-    }
-
-    private static IEnumerable<Row> NetscapeRows(string text)
-    {
-        using var reader = new StringReader(text);
-        if (reader.ReadLine()?.TrimEnd() is not (Header or "# HTTP Cookie File")) throw Invalid();
-        while (reader.ReadLine() is { } line)
-        {
-            if (line.Length > 8192) throw Invalid();
-            if (line.StartsWith("#HttpOnly_", StringComparison.Ordinal)) line = line[10..];
-            else if (line.StartsWith('#') || string.IsNullOrWhiteSpace(line)) continue;
-
-            string[] fields = line.Split('\t');
-            if (fields.Length != 7 || fields[1] is not ("TRUE" or "FALSE") ||
-                fields[3] is not ("TRUE" or "FALSE") ||
-                !long.TryParse(fields[4] == "" ? "0" : fields[4], NumberStyles.None,
-                    CultureInfo.InvariantCulture, out long expiry)) throw Invalid();
-            yield return new(fields[0], fields[1] == "TRUE", fields[2], expiry, fields[5], fields[6]);
-        }
-    }
-
-    private static SiteCookies ParseRows(IEnumerable<Row> rows, AccountSite? site)
-    {
-        SiteCookies? result = null;
-        var seen = new HashSet<(string, string, string)>();
-        foreach (var row in rows)
-        {
-            string domain = row.Domain.ToLowerInvariant();
-            if (domain.StartsWith('.')) domain = domain[1..];
-            if (domain.Length is 0 or > 253 || domain.Split('.').Any(part =>
-                    part.Length is 0 or > 63 || part.StartsWith('-') || part.EndsWith('-') ||
-                    !part.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))) throw Invalid();
-
-            bool Matches(AccountSite candidate) => domain == Domain(candidate) ||
-                domain.EndsWith("." + Domain(candidate), StringComparison.Ordinal);
-            if (site == null)
-            {
-                if (Matches(AccountSite.Bilibili)) site = AccountSite.Bilibili;
-                else if (Matches(AccountSite.YouTube)) site = AccountSite.YouTube;
-                else if (Matches(AccountSite.Douyin)) site = AccountSite.Douyin;
-                else throw new InvalidDataException("仅支持哔哩哔哩、抖音或 YouTube 的单站点授权。");
-            }
-            if (!Matches(site.Value))
-                throw new InvalidDataException("包含其他站点的数据。请只导入同一平台的授权。");
-
-            string path = row.Path, name = row.Key, value = row.Value;
-            if (row.Expires is < 0 or > 253402300799 || seen.Count >= 256 ||
-                !path.StartsWith('/') || path.Length > 1024 || path.Any(c => c is < '!' or > '~' or ';' or '\\' or '?' or '#') ||
-                name.Length is 0 or > 256 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && !"!#$%&'*+-.^_`|~".Contains(c)) ||
-                value.Length > 4096 || value.Any(c => c is < '!' or > '~' or ';' or ',' or '"' or '\\') ||
-                !seen.Add((domain, path, name))) throw Invalid();
-            if (site == AccountSite.Sample && (name != "LD_Test" || path != "/" || row.Children ||
-                domain != Domain(site.Value) || row.Expires == 0 || !Guid.TryParseExact(value, "N", out _))) throw Invalid();
-            if (name.StartsWith("__Host-", StringComparison.Ordinal) && (row.Children || path != "/")) throw Invalid();
-            if (value.Length == 0) continue;
-            result ??= new SiteCookies(site.Value);
-            result._rows.Add(new(domain, row.Children, path, row.Expires, name, value));
-        }
-        return result ?? throw Invalid();
+        catch (DecoderFallbackException) { throw new InvalidDataException("FILE-02 · 文件编码不符合要求，请使用 UTF-8。"); }
     }
 
     private static InvalidDataException Invalid() => new("无法识别授权。请使用单站点的 Netscape TXT 或 Cookie JSON，UTF-8，最多 256 KiB。");

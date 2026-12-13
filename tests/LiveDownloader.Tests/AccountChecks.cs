@@ -17,6 +17,7 @@ internal static class AccountChecks
     {
         Validate();
         CheckImports(root);
+        FileImportChecks.Run(root);
         CheckDirectSessions(root);
         var folder = Path.Combine(root, "账号 测试", "profile");
         var source = Path.Combine(root, "虚构授权.txt");

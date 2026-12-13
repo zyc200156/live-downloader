@@ -59,9 +59,12 @@ public sealed class AccountStore(string directory, IAccountProtection protection
         return Import(import, remember, previous);
     }
 
-    public SiteAccount Import(AccountImport import, bool remember, SiteAccount? previous = null)
+    public SiteAccount Import(AccountImport import, bool remember, SiteAccount? previous = null,
+        bool acceptPartial = false)
     {
         import.CheckExpiry();
+        if (import.Review?.RequiresConfirmation == true && !acceptPartial)
+            throw new InvalidDataException("部分记录不兼容。请先核对预览，确认是否只导入兼容记录。");
         if (remember && import.Data.Direct)
             throw new InvalidOperationException("直接授权仅限本次使用。");
         if (previous != null && import.Site != previous.Site)

@@ -8,6 +8,7 @@ public sealed class AccountImport
 {
     internal SiteCookies Data { get; }
     public AccountSite Site => Data.Site;
+    public AccountFileReview? Review { get; }
     public string Platform => Site switch
     {
         AccountSite.YouTube => "YouTube",
@@ -21,7 +22,11 @@ public sealed class AccountImport
 
     private AccountImport(byte[] bytes)
     {
-        try { Data = SiteCookies.Detect(bytes); }
+        try
+        {
+            Data = SiteCookies.Detect(bytes, out var review);
+            Review = review;
+        }
         finally { CryptographicOperations.ZeroMemory(bytes); }
         CheckExpiry();
     }
@@ -32,14 +37,14 @@ public sealed class AccountImport
             throw new InvalidDataException("请选择一个本机 .txt 或 .json 授权文件。");
         byte[] bytes;
         try { bytes = PrivateFiles.Read(path, SiteCookies.MaxBytes); }
-        catch (InvalidDataException) { throw new InvalidDataException("授权文件为空或超过 256 KiB。"); }
+        catch (InvalidDataException) { throw new InvalidDataException("FILE-01 · 授权文件为空或超过 256 KiB。"); }
         return new(bytes);
     }
 
     public static AccountImport FromText(string text)
     {
         if (text.Length is 0 or > SiteCookies.MaxBytes)
-            throw new InvalidDataException("未找到授权文本，或内容超过 256 KiB。");
+            throw new InvalidDataException("FILE-01 · 未找到授权文本，或内容超过 256 KiB。");
         try { return new(new UTF8Encoding(false, true).GetBytes(text)); }
         catch (EncoderFallbackException) { throw new InvalidDataException("请粘贴有效的 UTF-8 授权文本。"); }
     }

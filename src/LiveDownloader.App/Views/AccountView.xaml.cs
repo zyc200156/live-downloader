@@ -10,6 +10,9 @@ public partial class AccountView : UserControl
     internal event Action<SiteAccount?, bool>? ImportRequested;
     internal event Action<SiteAccount?>? RemoveRequested;
     internal event Action<string[]>? FilesDropped;
+    internal event Action? FileRequested;
+
+    private void ChooseAccountFile(object sender, RoutedEventArgs e) => FileRequested?.Invoke();
 
     public AccountView() => InitializeComponent();
 

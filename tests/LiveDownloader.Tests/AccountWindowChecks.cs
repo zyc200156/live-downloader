@@ -13,6 +13,7 @@ internal static class AccountWindowChecks
 {
     public static async Task RunAsync(string root, string? snapshots)
     {
+        await FileImportChecks.CheckWindowAsync(root, snapshots);
         await DirectSessionAsync(root, snapshots);
         var store = new PreferenceStore(Path.Combine(root, "账号窗口", "prefs.json"));
         var file = Path.Combine(root, "private-source-415.txt");

@@ -11,15 +11,33 @@
 | 只想试录 | 在「账号管理」创建测试账号，按 `Ctrl+N` 选该编号，点「添加测试直播」。无需真实站点信息。 |
 | 哔哩哔哩直播，有本人授权的 SESSDATA | 点「导入账号 → 哔哩哔哩 · SESSDATA」，在遮蔽框输入单个值或带 `SESSDATA=` 前缀的值。保留原编码，不填整段 Cookie。只用于 `live.bilibili.com` 和 `api.live.bilibili.com` 的 HTTPS 请求，不可勾选记住。 |
 | 已有单站点授权文本 | 在「授权文本或文件」点「粘贴授权」，核对自动识别的平台。注意系统剪贴板历史和跨设备同步，程序不会清除系统剪贴板。 |
-| 只有授权文件 | 在账号页拖入单个 TXT 或 JSON，或点「授权文本或文件 → 选择文件」。点击确认后才导入。 |
+| 已有单站点文件 | 点「账号管理 → 选择文件…」，也可拖入单个 TXT 或 JSON。核对平台、格式和条数，点「导入账号」才生效。 |
 
 **直接用于本次任务**　在添加或修改直播时点「导入账号 → 导入并选用」，会保留已填链接。按 Esc 放弃导入，原选择不变。导入只检查本地格式。站点可能要求额外验证、拒绝访问或已使登录失效。请勿反复重试受限内容。
 
-### 文件如何准备
+### 检查 TXT 导入
 
-1. 使用你已信任且获准使用的授权管理工具。仅当工具提供单站点导出时，选择「导出 → 仅当前站点」或等效范围。不要安装来路不明的扩展。若只能导出全部网站，请取消。
-2. 只保留对应平台的必要授权，每次选择 `bilibili.com`、`douyin.com` 或 `youtube.com` 中的一个平台。选择 [Netscape TXT](https://curl.se/docs/http-cookies.html) 或 [Cookie JSON](https://developer.chrome.com/docs/extensions/reference/api/cookies#type-Cookie)。保存到本人可读的本机非同步目录。UTF-8，最多 256 KiB、256 条，不接受分区记录或混合站点。
-3. 拖入并核对平台。导入后妥善处理原文件，本机退出不会删除它。请不要通过聊天、邮件或云盘传递授权。
+用[虚构 TXT 样例](examples/bilibili-demo.txt)即可离线复测。点击文件页右上方的下载按钮保存原文件，保留制表符。样例没有登录能力。
+
+1. 在「账号管理」点「选择文件…」，选择样例。应显示哔哩哔哩、Netscape TXT、可导入 1 条、过期或空值 1 条、重复 1 条。
+2. 第 8 行是一条含引号的虚构偏好。应见 `TXT-12`，直接确认不会新增账号。点「取消」即可结束预览。
+3. 如需试完整流程，再次选择样例，勾选「只导入兼容记录」，不勾选「在本机记住这个账号」，确认后列表标为「待站点验证」。点该行「退出」即可清理。不要用此样例访问真实站点。
+
+[Get cookies.txt LOCALLY 的格式定义](https://github.com/kairi003/Get-cookies.txt-LOCALLY/blob/master/src/modules/cookie_format.mjs)中，Netscape 和 Header 两种格式都可能以 `.txt` 结尾。程序只识别保留了站点和路径的 [Netscape 七列格式](https://everything.curl.dev/http/cookies/fileformat.html)。改扩展名无法补回缺失的范围。已支持 UTF-8 文件头、空行、注释、`#HttpOnly_` 前缀与小数秒。时间已过或内容为空的记录不导入，相同记录只保留一份。
+
+| 提示 | 建议 |
+| --- | --- |
+| `TXT-01`、`TXT-02`、`TXT-03`、`TXT-13` | 核对是否为带文件头的原始 Netscape TXT。Header 文本、空文件、被排版成空格的列无法使用。 |
+| `TXT-04` 至 `TXT-06`、`TXT-09`、`TXT-10` | 格式、有效期、站点或内容不符合要求。不要手工改站点、路径或有效期。 |
+| `TXT-07`、`TXT-08`、`TXT-11` | 仅使用同一平台、同一账号的单份记录。混合站点、超过上限或同名同路径记录冲突时，整份拒绝。 |
+| `TXT-12` | 有记录含不兼容字符。有其他可用记录时，可明确勾选只导入兼容部分，登录可能不生效。无可用记录时请取消。 |
+| `FILE-01` 至 `FILE-04` | 依次检查文件大小、UTF-8 编码、普通本地文件的可读性，以及是否有未过期的非空记录。 |
+
+**反馈时只需给出编号和行号。** 行号从 1 开始，包含注释和空行。无需公开文件名、内容、字段名、截图或登录信息。撤销选择、切换方式或更换文件会清除原预览和勾选。原文件始终由你自行保管。
+
+### 文件要求
+
+仅使用本人有权使用的 `bilibili.com`、`douyin.com` 或 `youtube.com` 单平台记录，最多 256 KiB、256 条。保存在本人可读的本地非同步目录，不要通过聊天、邮件或网盘传递。混合站点文件和带分区标记的 JSON 会被拒绝。JSON 须符合 [Cookie 数据结构](https://developer.chrome.com/docs/extensions/reference/api/cookies#type-Cookie)，不支持跳过不兼容的值。
 
 以下为**虚构格式样例**，可粘贴到「授权文本或文件」检查预览后取消，不提供任何站点访问权。JSON 接受数组或 `cookies` 数组对象，可附 `hostOnly`、`session` 和以秒计的 `expirationDate` 或 `expires`。
 
@@ -30,6 +48,7 @@
 ### 登录范围
 
 - 应用不收集密码，不访问 Firefox、Chrome 或 Edge 已有配置，也不自动把网页登录状态转给录制工具。账号权限必须由本人明确选择。
+- **网页授权与个人信息**　[哔哩哔哩账号授权](https://bilibili.apifox.cn/doc-7492454)要求注册应用并获批对应权限。[网页接入流程](https://bilibili.apifox.cn/doc-885676)由服务端接收回调。本版未接入该服务，保留匿名编号，不读取个人资料。基本资料权限与访问、录制直播的权限需分别确认。后续接入将按 [RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252#section-8.12) 使用系统浏览器，不把应用密钥打入安装包。
 - [哔哩哔哩直播提取器](https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/yt_dlp/extractor/bilibili.py)使用直播相关主机。SESSDATA 是否足够取决于站点实际响应。没有授权值时请使用已获许可的单站点导入或公开模式。
 - [抖音直播](douyin.md)需要完整数字房间链接。只在对应房间读取网页时附带本人明确选用的授权，不向短链或媒体节点提供。网页没有提供可录制媒体时不再继续。
 - [yt-dlp 的 YouTube 登录说明](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#logging-in-with-oauth)指出 OAuth 登录已不可用。[Google 授权政策](https://developers.google.com/identity/protocols/oauth2/policies)也限制内嵌浏览器授权。此版保留 YouTube 单站点文本或文件导入。

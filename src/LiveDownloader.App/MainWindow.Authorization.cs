@@ -18,9 +18,10 @@ public partial class MainWindow
         DirectGroup.Visibility = direct ? Visibility.Visible : Visibility.Collapsed;
         FileGroup.Visibility = direct ? Visibility.Collapsed : Visibility.Visible;
         RememberAccount.Visibility = direct ? Visibility.Collapsed : Visibility.Visible;
-        RememberAccount.IsChecked = false;
         ImportGuide.Visibility = Visibility.Collapsed;
+        GuideButton.Visibility = direct ? Visibility.Visible : Visibility.Collapsed;
         GuideButton.Content = "如何授权和准备文件？";
+        FileGuideButton.Content = "格式说明";
         string replace = _changing?.Remembered == true ? "本次确认后将清除原有加密授权。" : "";
         RememberHint.Text = direct
             ? replace + "闲置 30 分钟或关闭程序后退出本机。解析时创建受限临时副本，结束后清理。不会注销网站。"
@@ -35,6 +36,7 @@ public partial class MainWindow
         bool show = ImportGuide.Visibility != Visibility.Visible;
         ImportGuide.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         GuideButton.Content = show ? "收起说明" : "如何授权和准备文件？";
+        FileGuideButton.Content = show ? "收起说明" : "格式说明";
         if (show)
         {
             ImportGuide.UpdateLayout();

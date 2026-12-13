@@ -33,6 +33,11 @@ public partial class MainWindow
         AccountPage.Refresh(Accounts);
         AccountPage.ImportRequested += ShowImport;
         AccountPage.FilesDropped += DropAuthorization;
+        AccountPage.FileRequested += () =>
+        {
+            if (!_closing && !Overlay.IsVisible && PickAuthorization(this) is { } path)
+                DropAuthorization([path]);
+        };
         AccountPage.RemoveRequested += ShowRemoval;
         int seconds = 0;
         _expiry.Tick += (_, _) =>
@@ -61,7 +66,6 @@ public partial class MainWindow
         if (PendingSince is long start && Environment.TickCount64 - start >= 5 * 60_000L)
         {
             ClearImport();
-            RememberAccount.IsChecked = false;
             ShowError("已清空闲置 5 分钟的待导入授权，请重新输入或选择。");
         }
         if (Accounts.SignOutIdle(AccountBusy) == 0) return;
@@ -134,7 +138,6 @@ public partial class MainWindow
     {
         _importForEditor = forEditor;
         _changing = account;
-        RememberAccount.IsChecked = false;
         SampleTerm.SelectedIndex = 0;
         OpenOverlay(ImportPanel);
         SiteGroup.Visibility = sample ? Visibility.Collapsed : Visibility.Visible;
@@ -157,6 +160,11 @@ public partial class MainWindow
     private void ClearImport()
     {
         _pendingImport = null;
+        RememberAccount.IsChecked = false;
+        AcceptPartial.IsChecked = false;
+        PartialPanel.Visibility = Visibility.Collapsed;
+        PartialReason.Text = "";
+        FileTip.Visibility = Visibility.Visible;
         SessionValue.Clear();
         PendingSince = null;
         AccountFileHint.Text = "将一个授权文件拖到这里";
@@ -170,8 +178,10 @@ public partial class MainWindow
     internal void DropAuthorization(string[] paths)
     {
         if (_closing) return;
-        if (!Overlay.IsVisible) ShowImport(null, false);
-        if (!SiteGroup.IsVisible) return;
+        if (Overlay.Visibility != Visibility.Visible) ShowImport(null, false);
+        // The scroll viewer has no visual children until its first layout pass.
+        if (Overlay.Visibility != Visibility.Visible || ImportPanel.Visibility != Visibility.Visible ||
+            SiteGroup.Visibility != Visibility.Visible) return;
         FileMode.IsChecked = true;
         if (paths.Length != 1)
         {
@@ -186,6 +196,7 @@ public partial class MainWindow
     {
         if (PickAuthorization(this) is { } path)
             PreviewImport(() => AccountImport.FromFile(path));
+        else ClearImport();
     }
 
     private void PasteAccount(object sender, RoutedEventArgs e) =>
@@ -205,7 +216,22 @@ public partial class MainWindow
             _pendingImport = value;
             PendingSince = Environment.TickCount64;
             AccountFileHint.Text = $"已识别  ·  {value.Platform}";
-            PlatformHint.Text = "请确认平台。登录状态以站点响应为准。";
+            if (value.Review is { } review)
+            {
+                var stats = new List<string> { review.Format, $"可导入 {review.Accepted} 条" };
+                if (review.Inactive > 0) stats.Add($"过期或空值 {review.Inactive} 条");
+                if (review.Repeated > 0) stats.Add($"重复 {review.Repeated} 条");
+                PlatformHint.Text = string.Join("  ·  ", stats);
+                if (review.RequiresConfirmation)
+                {
+                    FileTip.Visibility = Visibility.Collapsed;
+                    PartialReason.Text = $"TXT-12 · {review.Incompatible} 条含不兼容字符，首处在第 {review.FirstIncompatibleLine} 行。";
+                    PartialPanel.Visibility = Visibility.Visible;
+                    DialogBody.ScrollToTop();
+                    AcceptPartial.Focus();
+                    return;
+                }
+            }
             ConfirmButton.Focus();
         }
         catch (InvalidDataException ex) { ShowError(ex.Message); }
@@ -213,15 +239,17 @@ public partial class MainWindow
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or
             System.Security.SecurityException or ArgumentException or NotSupportedException)
         {
-            ShowError("无法读取授权。请选择可访问的本机文件。");
+            ShowError("FILE-03 · 无法读取授权。请选择可访问的本机普通文件，勿选链接或云端占位文件。");
         }
     }
+
+    private void AcknowledgePartial(object sender, RoutedEventArgs e) =>
+        Validation.Visibility = Visibility.Collapsed;
 
     private void ReturnToEditor(SiteAccount? imported)
     {
         _importForEditor = false;
         ClearImport();
-        RememberAccount.IsChecked = false;
         ShowLinkPanel();
         if (imported != null)
         {
@@ -270,7 +298,8 @@ public partial class MainWindow
                 finally { SessionValue.Clear(); }
                 imported = Accounts.Import(value, false, _changing);
             }
-            else if (_pendingImport != null) imported = Accounts.Import(_pendingImport, remember, _changing);
+            else if (_pendingImport != null)
+                imported = Accounts.Import(_pendingImport, remember, _changing, acceptPartial: AcceptPartial.IsChecked == true);
             else { ShowError("请先选择文件、拖入文件或粘贴授权文本。"); return; }
             Session.ForTask().AccountChanged(remove);
             AccountPage.Refresh(Accounts);
@@ -301,6 +330,5 @@ public partial class MainWindow
         _importForEditor = false;
         _changing = null;
         AccountBox.ItemsSource = null;
-        RememberAccount.IsChecked = false;
     }
 }

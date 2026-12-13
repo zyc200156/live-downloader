@@ -273,6 +273,28 @@
                         </DockPanel>
                     </StackPanel>
                     <StackPanel x:Name="ImportPanel" Visibility="Collapsed">
+                        <StackPanel.Resources>
+                            <ControlTemplate x:Key="AuthorizationCheck" TargetType="CheckBox">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border x:Name="CheckFrame" Width="19" Height="19" CornerRadius="5" BorderThickness="1"
+                                            Background="{StaticResource Input}" BorderBrush="{StaticResource Muted}" Margin="0,0,9,0">
+                                        <ui:Icon x:Name="CheckMark" Data="{StaticResource icon-check}" Foreground="#0B2922" Visibility="Hidden"/>
+                                    </Border>
+                                    <ContentPresenter VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="CheckFrame" Property="Background" Value="{StaticResource Mint}"/>
+                                        <Setter TargetName="CheckFrame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+                                        <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="CheckFrame" Property="BorderBrush" Value="White"/>
+                                        <Setter TargetName="CheckFrame" Property="BorderThickness" Value="2"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </StackPanel.Resources>
                         <StackPanel x:Name="SiteGroup" AllowDrop="True" DragOver="CheckImportDrop" Drop="ImportDrop">
                             <UniformGrid x:Name="ImportModes" Columns="2" Margin="0,0,0,15">
                                 <RadioButton x:Name="DirectMode" Content="哔哩哔哩 · SESSDATA" Style="{StaticResource ChoiceButton}"
@@ -297,18 +319,26 @@
                                     <StackPanel>
                                         <TextBlock x:Name="AccountFileHint" Text="将一个授权文件拖到这里" HorizontalAlignment="Center"
                                                    FontWeight="SemiBold" FontSize="16" Foreground="{StaticResource Mint}"/>
-                                        <TextBlock x:Name="PlatformHint" HorizontalAlignment="Center" Margin="0,5,0,14"
-                                                   Style="{StaticResource Secondary}"/>
+                                        <TextBlock x:Name="PlatformHint" HorizontalAlignment="Center" Margin="0,5,0,12"
+                                                   TextAlignment="Center" TextWrapping="Wrap" Style="{StaticResource Secondary}"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                             <Button Click="PickAccountFile" x:Name="AccountFileButton" Style="{StaticResource Compact}"
                                                     Content="选择文件…" AutomationProperties.Name="选择授权文件" Margin="0,0,10,0"/>
                                             <Button Click="PasteAccount" x:Name="PasteAccountButton" Style="{StaticResource Compact}"
                                                     Content="粘贴授权" ToolTip="只在点击时读取剪贴板中的授权文本"/>
+                                            <Button x:Name="FileGuideButton" Click="ToggleGuide" Style="{StaticResource Ghost}"
+                                                    Content="格式说明" Height="34" FontSize="13" Margin="6,0,0,0" Foreground="{StaticResource Mint}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Margin="0,10,0,0" Style="{StaticResource Secondary}"
-                                           Text="仅限本人单站点的 Netscape TXT 或 Cookie JSON。注意剪贴板历史和同步。"/>
+                                <TextBlock x:Name="FileTip" Margin="0,9,0,0" Style="{StaticResource Secondary}"
+                                           Text="单站点 Netscape TXT 或 Cookie JSON。注意剪贴板历史和同步。"/>
+                                <StackPanel x:Name="PartialPanel" Visibility="Collapsed" Margin="0,9,0,0">
+                                    <TextBlock x:Name="PartialReason" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="13"/>
+                                    <CheckBox x:Name="AcceptPartial" Margin="0,7,0,0" Cursor="Hand" Foreground="{StaticResource Ink}"
+                                              Template="{StaticResource AuthorizationCheck}" Content="只导入兼容记录，可能无法登录" Checked="AcknowledgePartial"
+                                              AutomationProperties.Name="确认只导入兼容记录"/>
+                                </StackPanel>
                             </StackPanel>
                             <Button x:Name="GuideButton" Content="如何授权和准备文件？" Click="ToggleGuide" HorizontalAlignment="Left"
                                     Style="{StaticResource Ghost}" Foreground="{StaticResource Mint}" FontSize="13" Margin="-7,5,0,0"/>
@@ -318,9 +348,9 @@
                                     <TextBlock Style="{StaticResource Secondary}" LineHeight="20"
                                         Text="哔哩哔哩可使用本人已有的 SESSDATA。抖音和 YouTube 请使用单站点授权文本或文件。网页登录不会自动授权给本程序，程序不读取浏览器。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
-                                        Text="在你信任且有权使用的授权工具中选「导出 → 仅当前站点」，选 Netscape TXT 或 Cookie JSON，保存为 UTF-8，最多 256 KiB。若只能导出全部站点，请取消。"/>
+                                        Text="同为 TXT，只有 Netscape 格式带站点和路径。Header 文本无法判断站点。使用本人单站点的原始文件，UTF-8，最多 256 KiB、256 条。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
-                                        Text="拖入文件，核对平台再确认。授权等同登录凭据，请勿发送给他人或同步到网盘。用完请退出本机并妥善处理原文件。"/>
+                                        Text="先核对平台和条数。如有不兼容记录，确认后只使用兼容部分。反馈时只需提供错误编号与行号，勿发文件或凭据。注意剪贴板历史和同步。"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -336,30 +366,7 @@
                         </StackPanel>
                         <CheckBox x:Name="RememberAccount" Margin="0,12,0,0" Content="在本机记住这个账号"
                                   VerticalContentAlignment="Center" Foreground="{StaticResource Ink}" Cursor="Hand"
-                                  AutomationProperties.Name="在本机记住这个账号">
-                            <CheckBox.Template>
-                                <ControlTemplate TargetType="CheckBox">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Border x:Name="CheckFrame" Width="19" Height="19" CornerRadius="5" BorderThickness="1"
-                                                Background="{StaticResource Input}" BorderBrush="{StaticResource Muted}" Margin="0,0,9,0">
-                                            <ui:Icon x:Name="CheckMark" Data="{StaticResource icon-check}" Foreground="#0B2922" Visibility="Hidden"/>
-                                        </Border>
-                                        <ContentPresenter VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="CheckFrame" Property="Background" Value="{StaticResource Mint}"/>
-                                            <Setter TargetName="CheckFrame" Property="BorderBrush" Value="{StaticResource Mint}"/>
-                                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
-                                        </Trigger>
-                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                            <Setter TargetName="CheckFrame" Property="BorderBrush" Value="White"/>
-                                            <Setter TargetName="CheckFrame" Property="BorderThickness" Value="2"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </CheckBox.Template>
-                        </CheckBox>
+                                  Template="{StaticResource AuthorizationCheck}" AutomationProperties.Name="在本机记住这个账号"/>
                         <TextBlock x:Name="RememberHint" Margin="0,8,0,0" Style="{StaticResource Secondary}"/>
                     </StackPanel>
                     <StackPanel x:Name="RemoveAccountPanel" Visibility="Collapsed">

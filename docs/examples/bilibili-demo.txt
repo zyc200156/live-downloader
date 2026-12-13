@@ -1,0 +1,8 @@
+# Netscape HTTP Cookie File
+# Synthetic data for offline import tests. No account or login is included.
+# The last row intentionally contains an unsupported display preference.
+
+.bilibili.com	TRUE	/	TRUE	0	LD_DEMO	demo-only
+.bilibili.com	TRUE	/	TRUE	0	LD_DEMO	demo-only
+.bilibili.com	TRUE	/	TRUE	1	LD_OLD	expired
+.bilibili.com	TRUE	/	TRUE	0	LD_THEME	{"theme":"dark","width":100}

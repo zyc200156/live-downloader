@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../docs/examples/bilibili-demo.txt" LogicalName="bilibili-demo.txt" />
     <EmbeddedResource Include="Fixtures/yt-dlp-release.json" LogicalName="yt-dlp-release.json" />
     <ProjectReference Include="../../src/LiveDownloader.Core/LiveDownloader.Core.csproj" />
     <ProjectReference Include="../../src/LiveDownloader.App/LiveDownloader.App.csproj" />

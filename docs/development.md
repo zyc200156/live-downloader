@@ -8,6 +8,12 @@
 
 [安装与更新 #9 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)，测试者确认全部项目通过，未另列环境或版本。[账号最新反馈](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认原复测项目通过，单站点 TXT 兼容性和网页登录体验继续在 #8 处理。
 
+### 0.8.1 授权文件修复
+
+- 文件选择和拖入走同一预览流程。首次打开时无需等待可视布局。更换、取消、切换方式或超时后清除预览和勾选。
+- [虚构 TXT](examples/bilibili-demo.txt)供界面和自动测试共用。每条记录先核对站点和结构，再统计过期、重复与不兼容项。[错误编号](authorization.md#检查-txt-导入)只附行号和固定说明。仅经用户确认才保留兼容部分。
+- 网页授权需要应用注册、对应接口权限和安全的回调服务。当前仍使用匿名编号，个人资料与直播权限分别评估。
+
 ## 待人工验证
 
 [0.8.0 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.0-preview.1) 包含下列两项，下载一次即可。反馈留在对应 Issue，注明实际版本，未测试的项目请单独标出。
