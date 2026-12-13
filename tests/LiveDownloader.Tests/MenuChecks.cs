@@ -31,7 +31,24 @@ internal static class MenuChecks
         menu = await OpenAsync(link);
         Assert.True(!Item(menu, 0).IsEnabled && !Item(menu, 1).IsEnabled, "no selection disables cut and copy");
         menu.IsOpen = false;
-        if (testClipboard) await RoundTripAsync(link);
+        if (testClipboard)
+        {
+            await RoundTripAsync(link);
+            string previous = link.Text;
+            Click(Find<Button>(window, "QuickImport"));
+            try
+            {
+                Clipboard.SetText(AccountChecks.JsonFile);
+                Click(Find<Button>(window, "PasteAccountButton"));
+                Assert.True(Find<TextBlock>(window, "AccountFileHint").Text.Contains("哔哩哔哩"),
+                    "structured Windows clipboard import");
+                Click(Find<Button>(window, "CancelButton"));
+                Assert.True(link.IsVisible && link.Text == previous && !window.Accounts.Items.Any(),
+                    "cancel must not paste authorization into the link editor");
+            }
+            finally { Clipboard.Clear(); }
+            Assert.Passed("Windows clipboard authorization preview, cancellation and link isolation");
+        }
         Click(Find<Button>(window, "CancelButton"));
 
         Click(Find<Button>(window, "TemporaryButton"));

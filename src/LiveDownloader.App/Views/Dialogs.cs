@@ -28,7 +28,7 @@ internal static class Dialogs
         var dialog = new OpenFileDialog
         {
             AddToRecent = false, Multiselect = false, DereferenceLinks = false, CheckFileExists = true,
-            Filter = "站点授权文件 (*.txt)|*.txt", Title = "选择仅含当前站点授权的文件"
+            Filter = "站点授权文件 (*.txt, *.json)|*.txt;*.json", Title = "选择一个站点的授权文件"
         };
         try { return dialog.ShowDialog(owner) == true ? dialog.FileName : null; }
         catch (Exception e) when (e is COMException or InvalidOperationException or Win32Exception)

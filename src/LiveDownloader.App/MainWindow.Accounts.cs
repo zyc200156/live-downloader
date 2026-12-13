@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,13 +22,16 @@ public partial class MainWindow
     internal Func<Window, string?> PickAuthorization { get; set; } = Dialogs.ChooseAuthorization;
     private Task _sweep = Task.CompletedTask;
     private SiteAccount? _changing;
-    private string? _chosenFile;
+    private AccountImport? _pendingImport;
+    private bool _importForEditor;
+    internal Func<string> ReadAuthorizationText { get; set; } = () => Clipboard.GetText(TextDataFormat.UnicodeText);
 
     private void InitializeAccounts()
     {
         Accounts.Load();
         AccountPage.Refresh(Accounts);
         AccountPage.ImportRequested += ShowImport;
+        AccountPage.FilesDropped += DropAuthorization;
         AccountPage.RemoveRequested += ShowRemoval;
         int seconds = 0;
         _expiry.Tick += (_, _) =>
@@ -68,7 +72,7 @@ public partial class MainWindow
     {
         AccountHint.Text = AccountBox.SelectedItem switch
         {
-            AccountChoice { Account: null } => "只添加获准录制的直播。需要登录时，请先在「账号管理」导入账号。请勿粘贴密码或 Cookie。",
+            AccountChoice { Account: null } => "仅添加获准录制的直播。需要登录时可直接导入账号。请勿在链接框粘贴密码或 Cookie。",
             AccountChoice { Account.IsSample: true } when _edited != null => "更换测试账号后，需在「添加直播」中创建新的测试直播。",
             AccountChoice { Account.IsSample: true } => "仅用于下方的本机测试直播。重新导入测试账号后，请重新添加测试直播。",
             AccountChoice { Account: { } site } => $"仅用于{site}的 HTTPS 直播间。解析、复核和录制将使用这个账号，请确认有权录制。",
@@ -90,44 +94,106 @@ public partial class MainWindow
     private void ShowImport(SiteAccount? account, bool sample)
     {
         if (Overlay.IsVisible || _closing || !CanChange(account)) return;
+        BeginImport(account, sample, false);
+    }
+
+    private void ImportForEditor(object sender, RoutedEventArgs e)
+    {
+        if (LinkPanel.IsVisible && !_closing) BeginImport(null, false, true);
+    }
+
+    private void BeginImport(SiteAccount? account, bool sample, bool forEditor)
+    {
+        _importForEditor = forEditor;
         _changing = account;
-        AccountSiteBox.IsEnabled = account == null;
-        AccountSiteBox.SelectedIndex = (int)(account?.Site ?? (sample ? AccountSite.Sample : AccountSite.Bilibili));
         RememberAccount.IsChecked = false;
         SampleTerm.SelectedIndex = 0;
         RememberHint.Text = account?.Remembered == true
             ? "不勾选将删除上次保存的授权，仅在本次使用新授权。勾选后由当前 Windows 用户加密保存。"
             : "默认仅本次使用。勾选后由当前 Windows 用户加密保存。解析时会创建临时副本，结束后清理。";
         OpenOverlay(ImportPanel);
-        SetImportSite();
-        if (AccountSiteBox.IsEnabled) AccountSiteBox.Focus();
-        else if (sample) SampleTerm.Focus();
+        ClearImport();
+        FileGroup.Visibility = sample ? Visibility.Collapsed : Visibility.Visible;
+        SampleGroup.Visibility = sample ? Visibility.Visible : Visibility.Collapsed;
+        DialogTitle.Text = account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";
+        ConfirmButton.Content = account != null ? "重新导入" : sample ? "创建账号" : forEditor ? "导入并选用" : "导入账号";
+        if (forEditor) CancelButton.Content = "返回";
+        if (sample) SampleTerm.Focus();
         else AccountFileButton.Focus();
     }
 
-    private void SiteChanged(object sender, SelectionChangedEventArgs e)
+    private void ClearImport()
     {
-        if (FileGroup != null) SetImportSite();
+        _pendingImport = null;
+        AccountFileHint.Text = "将一个授权文件拖到这里";
+        PlatformHint.Text = _changing == null ? "自动识别哔哩哔哩或 YouTube" : $"本次只替换 {_changing} 授权";
+        Validation.Visibility = Visibility.Collapsed;
     }
 
-    private void SetImportSite()
+    private void CheckImportDrop(object sender, DragEventArgs e) => AccountView.CheckFiles(e);
+    private void ImportDrop(object sender, DragEventArgs e) => DropAuthorization(AccountView.ReadDrop(e));
+
+    internal void DropAuthorization(string[] paths)
     {
-        _chosenFile = null;
-        bool sample = AccountSiteBox.SelectedIndex == (int)AccountSite.Sample;
-        AccountFileHint.Text = "尚未选择文件";
-        FileGroup.Visibility = sample ? Visibility.Collapsed : Visibility.Visible;
-        SampleGroup.Visibility = sample ? Visibility.Visible : Visibility.Collapsed;
-        Validation.Visibility = Visibility.Collapsed;
-        DialogTitle.Text = _changing != null ? $"重新导入账号  ·  {_changing.Number}" : sample ? "创建测试账号" : "导入账号";
-        ConfirmButton.Content = _changing != null ? "重新导入" : sample ? "创建账号" : "导入账号";
+        if (_closing) return;
+        if (!Overlay.IsVisible) ShowImport(null, false);
+        if (!FileGroup.IsVisible) return;
+        if (paths.Length != 1)
+        {
+            ClearImport();
+            ShowError("一次请只拖入一个授权文件。");
+            return;
+        }
+        PreviewImport(() => AccountImport.FromFile(paths[0]));
     }
 
     private void PickAccountFile(object sender, RoutedEventArgs e)
     {
-        if (PickAuthorization(this) is not { } path) return;
-        _chosenFile = path;
-        AccountFileHint.Text = "已选择授权文件";
-        Validation.Visibility = Visibility.Collapsed;
+        if (PickAuthorization(this) is { } path)
+            PreviewImport(() => AccountImport.FromFile(path));
+    }
+
+    private void PasteAccount(object sender, RoutedEventArgs e) =>
+        PreviewImport(() => AccountImport.FromText(ReadAuthorizationText()));
+
+    private void PreviewImport(Func<AccountImport> read)
+    {
+        ClearImport();
+        try
+        {
+            var value = read();
+            if (_changing != null && value.Site != _changing.Site)
+            {
+                ShowError("授权与原账号的平台不匹配。");
+                return;
+            }
+            _pendingImport = value;
+            AccountFileHint.Text = $"已识别  ·  {value.Platform}";
+            PlatformHint.Text = "请确认平台。登录状态以站点响应为准。";
+            ConfirmButton.Focus();
+        }
+        catch (InvalidDataException ex) { ShowError(ex.Message); }
+        catch (ExternalException) { ShowError("剪贴板暂不可用，请稍后再试或选择文件。"); }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or
+            System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            ShowError("无法读取授权。请选择可访问的本机文件。");
+        }
+    }
+
+    private void ReturnToEditor(SiteAccount? imported)
+    {
+        _importForEditor = false;
+        _pendingImport = null;
+        RememberAccount.IsChecked = false;
+        ShowLinkPanel();
+        if (imported != null)
+        {
+            FillChoices(_edited);
+            AccountBox.SelectedItem = AccountBox.Items.OfType<AccountChoice>().FirstOrDefault(c => c.Account == imported);
+        }
+        CountLines();
+        LinkBox.Focus();
     }
 
     private void ShowRemoval(SiteAccount account)
@@ -146,22 +212,28 @@ public partial class MainWindow
     {
         try
         {
-            var site = (AccountSite)AccountSiteBox.SelectedIndex;
+            bool sample = SampleGroup.Visibility == Visibility.Visible;
+            SiteAccount? imported = null;
             bool remember = RememberAccount.IsChecked == true;
             if (remove) Accounts.Remove(_changing!);
-            else if (site == AccountSite.Sample)
+            else if (sample)
             {
                 int minutes = SampleTerm.SelectedIndex switch { 1 => 1, 2 => -1, _ => 30 };
                 Accounts.CreateSample(DateTimeOffset.UtcNow.AddMinutes(minutes), remember, _changing);
             }
-            else if (_chosenFile != null) Accounts.Import(site, _chosenFile, remember, _changing);
-            else { ShowError("请先选择当前站点的授权文件。"); return; }
+            else if (_pendingImport != null) imported = Accounts.Import(_pendingImport, remember, _changing);
+            else { ShowError("请先选择文件、拖入文件或粘贴授权文本。"); return; }
             Session.ForTask().AccountChanged(remove);
             AccountPage.Refresh(Accounts);
             Board.InvalidateAccounts();
+            if (_importForEditor)
+            {
+                ReturnToEditor(imported);
+                return;
+            }
             string message = remove ? "已移除本机授权，原文件未改动" :
                 _changing != null ? "已替换授权，请为原任务重新选择账号" :
-                site == AccountSite.Sample ? "已创建测试账号" : "已导入，登录有效性以站点响应为准";
+                sample ? "已创建测试账号" : "已导入，登录有效性以站点响应为准";
             CloseOverlay();
             NotifyUser(message);
         }
@@ -176,7 +248,8 @@ public partial class MainWindow
 
     private void ResetAccountDialog()
     {
-        _chosenFile = null;
+        _pendingImport = null;
+        _importForEditor = false;
         _changing = null;
         AccountBox.ItemsSource = null;
         RememberAccount.IsChecked = false;

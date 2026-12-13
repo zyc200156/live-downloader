@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using LiveDownloader.Core.Accounts;
@@ -8,6 +9,7 @@ public partial class AccountView : UserControl
 {
     internal event Action<SiteAccount?, bool>? ImportRequested;
     internal event Action<SiteAccount>? RemoveRequested;
+    internal event Action<string[]>? FilesDropped;
 
     public AccountView() => InitializeComponent();
 
@@ -36,6 +38,45 @@ public partial class AccountView : UserControl
     internal bool StatusChanged(AccountStore store) =>
         (store.HasWarning || store.Items.Any(a => a.Revoked)) != (AccountWarning.Visibility == Visibility.Visible) ||
         AccountList.Items.OfType<Row>().Any(r => r.Usable != r.Account.Available);
+
+    private void CheckDrop(object sender, DragEventArgs e)
+    {
+        CheckFiles(e);
+        DropHint.Visibility = e.Effects == DragDropEffects.Copy ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void LeaveDrop(object sender, DragEventArgs e) => DropHint.Visibility = Visibility.Collapsed;
+
+    internal static void CheckFiles(DragEventArgs e)
+    {
+        e.Handled = true;
+        e.Effects = DragDropEffects.None;
+        try
+        {
+            if (e.AllowedEffects.HasFlag(DragDropEffects.Copy) && e.Data.GetDataPresent(DataFormats.FileDrop, false))
+                e.Effects = DragDropEffects.Copy;
+        }
+        catch (ExternalException) { /* Drag source is no longer available. */ }
+    }
+
+    internal static string[] ReadDrop(DragEventArgs e)
+    {
+        CheckFiles(e);
+        try
+        {
+            if (e.Effects == DragDropEffects.Copy && e.Data.GetData(DataFormats.FileDrop, false) is string[] paths)
+                return paths;
+        }
+        catch (ExternalException) { /* Report the missing file in the import dialog. */ }
+        e.Effects = DragDropEffects.None;
+        return [];
+    }
+
+    private void ImportDrop(object sender, DragEventArgs e)
+    {
+        DropHint.Visibility = Visibility.Collapsed;
+        FilesDropped?.Invoke(ReadDrop(e));
+    }
 
     private void Import(object sender, RoutedEventArgs e) => ImportRequested?.Invoke(null, false);
     private void CreateSample(object sender, RoutedEventArgs e) => ImportRequested?.Invoke(null, true);

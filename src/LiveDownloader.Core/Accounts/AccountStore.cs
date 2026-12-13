@@ -53,18 +53,17 @@ public sealed class AccountStore(string directory, IAccountProtection protection
 
     public SiteAccount Import(AccountSite site, string file, bool remember, SiteAccount? previous = null)
     {
-        if (site is not (AccountSite.Bilibili or AccountSite.YouTube) ||
-            !string.Equals(Path.GetExtension(file), ".txt", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("请为当前平台选择本地 .txt 授权文件。");
-        byte[] bytes;
-        try { bytes = PrivateFiles.Read(file, SiteCookies.MaxBytes); }
-        catch (InvalidDataException) { throw new InvalidDataException("授权文件为空或超过 256 KiB。"); }
-        SiteCookies jar;
-        try { jar = SiteCookies.Parse(site, bytes); }
-        finally { CryptographicOperations.ZeroMemory(bytes); }
-        if (jar.LastExpiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
-            throw new InvalidDataException("文件中的授权已过期，请选择新的文件。");
-        return Add(jar, remember, previous);
+        var import = AccountImport.FromFile(file);
+        if (import.Site != site) throw new InvalidDataException("授权与所选平台不匹配。");
+        return Import(import, remember, previous);
+    }
+
+    public SiteAccount Import(AccountImport import, bool remember, SiteAccount? previous = null)
+    {
+        import.CheckExpiry();
+        if (previous != null && import.Site != previous.Site)
+            throw new InvalidDataException("授权与原账号的平台不匹配。");
+        return Add(import.Data, remember, previous);
     }
 
     public SiteAccount CreateSample(DateTimeOffset end, bool remember, SiteAccount? previous = null) =>

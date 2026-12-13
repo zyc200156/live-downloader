@@ -5,8 +5,8 @@ namespace LiveDownloader.Core.Accounts;
 
 public enum AccountSite { Bilibili, YouTube, Sample }
 
-/// <summary>Strict single-site Netscape files. Rebuild each row, never forward the source file.</summary>
-internal sealed class SiteCookies
+/// <summary>Rebuild every row and apply the same site, scope and lifetime checks to all formats.</summary>
+internal sealed partial class SiteCookies
 {
     internal const int MaxBytes = 256 * 1024;
     private const string Header = "# Netscape HTTP Cookie File";
@@ -66,55 +66,83 @@ internal sealed class SiteCookies
         };
     }
 
-    public static SiteCookies Parse(AccountSite site, ReadOnlySpan<byte> data)
+    // Saved accounts always use our canonical Netscape format. Only imports may infer a real site.
+    public static SiteCookies Parse(AccountSite site, ReadOnlySpan<byte> data) =>
+        ParseRows(NetscapeRows(Decode(data)), site);
+
+    internal static SiteCookies Detect(ReadOnlySpan<byte> data)
+    {
+        string text = Decode(data);
+        var first = text.AsSpan().TrimStart();
+        return ParseRows(first is ['[', ..] or ['{', ..] ? JsonRows(text) : NetscapeRows(text), null);
+    }
+
+    private static string Decode(ReadOnlySpan<byte> data)
     {
         if (data.Length is 0 or > MaxBytes) throw Invalid();
-        var result = new SiteCookies(site);
-        var root = Domain(site);
-        var seen = new HashSet<(string, string, string)>();
-        string text;
-        try { text = StrictUtf8.GetString(data); }
+        try { return StrictUtf8.GetString(data).TrimStart('\uFEFF'); }
         catch (DecoderFallbackException) { throw Invalid(); }
-        using var reader = new StringReader(text.TrimStart('\uFEFF'));
-        if (reader.ReadLine()?.TrimEnd() is not (Header or "# HTTP Cookie File")) throw Invalid();
+    }
 
-        while (reader.ReadLine() is { } raw)
+    private static IEnumerable<Row> NetscapeRows(string text)
+    {
+        using var reader = new StringReader(text);
+        if (reader.ReadLine()?.TrimEnd() is not (Header or "# HTTP Cookie File")) throw Invalid();
+        while (reader.ReadLine() is { } line)
         {
-            if (raw.Length > 8192) throw Invalid();
-            string line = raw;
+            if (line.Length > 8192) throw Invalid();
             if (line.StartsWith("#HttpOnly_", StringComparison.Ordinal)) line = line[10..];
             else if (line.StartsWith('#') || string.IsNullOrWhiteSpace(line)) continue;
 
             string[] fields = line.Split('\t');
             if (fields.Length != 7 || fields[1] is not ("TRUE" or "FALSE") ||
-                fields[3] is not ("TRUE" or "FALSE") || result._rows.Count >= 256) throw Invalid();
-            bool children = fields[1] == "TRUE";
-            string domain = fields[0].ToLowerInvariant();
+                fields[3] is not ("TRUE" or "FALSE") ||
+                !long.TryParse(fields[4] == "" ? "0" : fields[4], NumberStyles.None,
+                    CultureInfo.InvariantCulture, out long expiry)) throw Invalid();
+            yield return new(fields[0], fields[1] == "TRUE", fields[2], expiry, fields[5], fields[6]);
+        }
+    }
+
+    private static SiteCookies ParseRows(IEnumerable<Row> rows, AccountSite? site)
+    {
+        SiteCookies? result = null;
+        var seen = new HashSet<(string, string, string)>();
+        foreach (var row in rows)
+        {
+            string domain = row.Domain.ToLowerInvariant();
             if (domain.StartsWith('.')) domain = domain[1..];
             if (domain.Length is 0 or > 253 || domain.Split('.').Any(part =>
                     part.Length is 0 or > 63 || part.StartsWith('-') || part.EndsWith('-') ||
                     !part.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))) throw Invalid();
-            if (domain != root && !domain.EndsWith("." + root, StringComparison.Ordinal))
-                throw new InvalidDataException("文件含其他站点的数据。请选择仅包含当前平台的授权文件。");
 
-            string path = fields[2], name = fields[5], value = fields[6];
-            if (!long.TryParse(fields[4] == "" ? "0" : fields[4], NumberStyles.None,
-                    CultureInfo.InvariantCulture, out long expiry) || expiry > 253402300799 ||
+            bool Matches(AccountSite candidate) => domain == Domain(candidate) ||
+                domain.EndsWith("." + Domain(candidate), StringComparison.Ordinal);
+            if (site == null)
+            {
+                if (Matches(AccountSite.Bilibili)) site = AccountSite.Bilibili;
+                else if (Matches(AccountSite.YouTube)) site = AccountSite.YouTube;
+                else throw new InvalidDataException("仅支持哔哩哔哩或 YouTube 的单站点授权。");
+            }
+            if (!Matches(site.Value))
+                throw new InvalidDataException("包含其他站点的数据。请只导入同一平台的授权。");
+
+            string path = row.Path, name = row.Key, value = row.Value;
+            if (row.Expires is < 0 or > 253402300799 || seen.Count >= 256 ||
                 !path.StartsWith('/') || path.Length > 1024 || path.Any(c => c is < '!' or > '~' or ';' or '\\' or '?' or '#') ||
                 name.Length is 0 or > 256 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && !"!#$%&'*+-.^_`|~".Contains(c)) ||
                 value.Length > 4096 || value.Any(c => c is < '!' or > '~' or ';' or ',' or '"' or '\\') ||
                 !seen.Add((domain, path, name))) throw Invalid();
-            if (site == AccountSite.Sample && (name != "LD_Test" || path != "/" || children ||
-                domain != root || expiry == 0 || !Guid.TryParseExact(value, "N", out _))) throw Invalid();
-            if (name.StartsWith("__Host-", StringComparison.Ordinal) && (children || path != "/")) throw Invalid();
-            if (value.Length != 0) result._rows.Add(new(domain, children, path, expiry, name, value));
+            if (site == AccountSite.Sample && (name != "LD_Test" || path != "/" || row.Children ||
+                domain != Domain(site.Value) || row.Expires == 0 || !Guid.TryParseExact(value, "N", out _))) throw Invalid();
+            if (name.StartsWith("__Host-", StringComparison.Ordinal) && (row.Children || path != "/")) throw Invalid();
+            if (value.Length == 0) continue;
+            result ??= new SiteCookies(site.Value);
+            result._rows.Add(new(domain, row.Children, path, row.Expires, name, value));
         }
-
-        if (result._rows.Count == 0) throw Invalid();
-        return result;
-
-        static InvalidDataException Invalid() => new("请使用有效的 UTF-8 Netscape 格式站点授权文件（最多 256 KiB）。");
+        return result ?? throw Invalid();
     }
+
+    private static InvalidDataException Invalid() => new("无法识别授权。请使用单站点的 Netscape TXT 或 Cookie JSON，UTF-8，最多 256 KiB。");
 
     // Always narrow real credentials to HTTPS, even when the imported record was not marked Secure.
     public byte[] Export(bool includeExpired)

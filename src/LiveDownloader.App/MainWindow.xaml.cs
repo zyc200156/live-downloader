@@ -107,7 +107,7 @@ public partial class MainWindow : Window
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         if (Overlay.IsVisible)
         {
-            if (e.Key == Key.Escape) CloseOverlay();
+            if (e.Key == Key.Escape) CancelDialog();
             else if (ctrl && e.Key == Key.Enter && RemoveAccountPanel.Visibility != Visibility.Visible) Submit();
             else return;
         }
@@ -121,10 +121,7 @@ public partial class MainWindow : Window
     {
         ShowTasks.IsChecked = true;
         _edited = card;
-        DialogTitle.Text = card == null ? "添加直播" : $"修改链接  {card.NumberText}";
-        LineHint.Text = card == null ? "每行一条，最多 20 条" : "请填写一条链接";
-        ConfirmButton.Content = card == null ? "解析并添加" : "重新解析";
-        OpenOverlay(LinkPanel);
+        ShowLinkPanel();
         FillChoices(card);
         LinkBox.Text = card?.EditValue ?? "";
         if (paste)
@@ -135,6 +132,14 @@ public partial class MainWindow : Window
         CountLines();
         LinkBox.Focus();
         LinkBox.SelectAll();
+    }
+
+    private void ShowLinkPanel()
+    {
+        DialogTitle.Text = _edited == null ? "添加直播" : $"修改链接  {_edited.NumberText}";
+        LineHint.Text = _edited == null ? "每行一条，最多 20 条" : "请填写一条链接";
+        ConfirmButton.Content = _edited == null ? "解析并添加" : "重新解析";
+        OpenOverlay(LinkPanel);
     }
 
     private void ShowTemporary()
@@ -150,7 +155,7 @@ public partial class MainWindow : Window
     private void OpenOverlay(FrameworkElement panel)
     {
         HideToast();
-        _previousFocus = Keyboard.FocusedElement;
+        if (!Overlay.IsVisible) _previousFocus = Keyboard.FocusedElement;
         Validation.Visibility = Visibility.Collapsed;
         DialogFrame.Width = 512;
         if (panel == RawPanel) FitLogPreview();
@@ -180,7 +185,13 @@ public partial class MainWindow : Window
             { Account: null or { IsSample: true } } ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void Dismiss(object sender, RoutedEventArgs e) => CloseOverlay();
+    private void Dismiss(object sender, RoutedEventArgs e) => CancelDialog();
+
+    private void CancelDialog()
+    {
+        if (_importForEditor) ReturnToEditor(null);
+        else CloseOverlay();
+    }
     private void Confirm(object sender, RoutedEventArgs e) => Submit();
 
     private void Submit()

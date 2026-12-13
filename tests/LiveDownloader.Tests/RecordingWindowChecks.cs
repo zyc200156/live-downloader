@@ -178,15 +178,30 @@ internal static class RecordingWindowChecks
         Assert.Passed("WPF recording, timing, stop/exit confirmation, locked paths, single slot and history after restart");
     }
 
-    internal static Button ActionButton(DependencyObject parent, object card, string name)
+    internal static Button ActionButton(DependencyObject parent, object card, string name) =>
+        CardPart<Button>(parent, card, name);
+
+    internal static void CheckSpacing(DependencyObject tasks, object card, string name)
     {
-        static IEnumerable<Button> Buttons(DependencyObject view)
+        var frame = CardPart<Border>(tasks, card, "CardFrame");
+        var bar = CardPart<ProgressBar>(frame, card, name);
+        var grid = (Grid)frame.Child;
+        double top = bar.TransformToAncestor(frame).Transform(new Point()).Y;
+        double bottom = frame.ActualHeight - top - bar.ActualHeight;
+        double gap = bar.TransformToAncestor(grid).Transform(new Point()).Y - grid.RowDefinitions[0].ActualHeight;
+        Assert.True(bar.IsVisible && bar.ActualWidth > 100 && bottom is >= 15 and <= 19 && gap is >= 10 and <= 14,
+            $"{name} missing or overlaps content, gap {gap:F1}, bottom {bottom:F1}");
+    }
+
+    private static T CardPart<T>(DependencyObject parent, object card, string name) where T : FrameworkElement
+    {
+        static IEnumerable<T> Parts(DependencyObject view)
         {
-            if (view is Button button) yield return button;
+            if (view is T part) yield return part;
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(view); i++)
-                foreach (var child in Buttons(VisualTreeHelper.GetChild(view, i))) yield return child;
+                foreach (var child in Parts(VisualTreeHelper.GetChild(view, i))) yield return child;
         }
-        return Buttons(parent).Single(b => b.DataContext == card && b.Name == name);
+        return Parts(parent).Single(b => b.DataContext == card && b.Name == name);
     }
 
     internal static async Task Until(Func<bool> predicate, string operation)

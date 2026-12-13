@@ -16,6 +16,7 @@ internal static class AccountChecks
     public static async Task RunAsync(string root, string? tools, string? parser)
     {
         Validate();
+        CheckImports(root);
         var folder = Path.Combine(root, "账号 测试", "profile");
         var source = Path.Combine(root, "虚构授权.txt");
         string content = FileHeader + SiteRow;
@@ -90,6 +91,67 @@ internal static class AccountChecks
         Assert.True(!store.HasWarning && File.ReadAllText(source) == content, "original file remains intact");
         Assert.Passed("session, Windows protection, reload, rotation, stale windows, expiry, orphan cleanup, original retained");
         if (tools != null && parser != null) await LiveAsync(root, tools, parser, store);
+    }
+
+    internal const string JsonFile = """
+        [{"domain":".bilibili.com","path":"/","name":"Demo","value":"sample-only","hostOnly":false,
+          "secure":true,"expirationDate":4102444800.99,"session":false},
+         {"domain":"live.bilibili.com","path":"/room","name":"Local","value":"only-here","hostOnly":true,"session":true}]
+        """;
+
+    private static void CheckImports(string root)
+    {
+        var path = Path.Combine(root, "虚构授权.JSON");
+        File.WriteAllText(path, JsonFile, Encoding.UTF8);
+        var preview = AccountImport.FromFile(path);
+        Assert.True(preview.Site == AccountSite.Bilibili && preview.Platform == "哔哩哔哩", "JSON detection");
+        var folder = Path.Combine(root, "授权预览", "profile");
+        using var store = new AccountStore(folder, new WindowsAccountProtection());
+        Assert.True(!Directory.Exists(folder), "preview cannot persist data");
+        File.WriteAllText(path, "replaced before confirmation");
+        var account = store.Import(preview, true);
+        store.Load();
+        var saved = store.Items.Single();
+        var link = new Uri("https://live.bilibili.com/room/1");
+        var jar = saved.Read()!;
+        Assert.True(saved.Site == AccountSite.Bilibili && saved.Number == account.Number &&
+            jar.ForRequest(link, link) == "Local=only-here; Demo=sample-only" &&
+            jar.ForRequest(link, new Uri("https://x.live.bilibili.com/room")) == "Demo=sample-only" &&
+            jar.ForRequest(link, new Uri("https://live.bilibili.com/room2")) == "Demo=sample-only" &&
+            jar.ForRequest(link, new Uri("http://live.bilibili.com/room")) == null &&
+            jar.ForRequest(link, new Uri("https://www.youtube.com/")) == null, "snapshot and exact scope after restart");
+        Assert.True(Encoding.UTF8.GetString(jar.Export(true)).Contains("\tTRUE\t4102444800\t"), "fractional Unix expiry");
+        var other = AccountImport.FromText(FileHeader + SiteRow);
+        Assert.True(other.Site == AccountSite.YouTube, "Netscape detection");
+        Reject(() => store.Import(other, true, saved));
+        Assert.True(saved.Available && saved.Read() != null, "cannot replace across platforms");
+        Assert.True(AccountImport.FromText("{\"cookies\":" + JsonFile + "}").Site == AccountSite.Bilibili, "wrapped JSON");
+        foreach (string invalid in new[]
+        {
+            "", "  ", "[]", "{}", "Cookie: a=b", "[] trailing", "[null]", "[{}]", "sample-only", new string('a', 262145),
+            JsonFile.Replace("live.bilibili.com", "youtube.com"), JsonFile.Replace(".bilibili.com", ".bilibili.com.invalid"),
+            JsonFile.Replace("\"Demo\"", "\"Demo\\tname\""), JsonFile.Replace("\"Demo\"", "\"__Host-Demo\""),
+            JsonFile.Replace("only-here", "x\\nbad"), JsonFile.Replace("\"path\"", "\"missing\""),
+            JsonFile.Replace("4102444800.99", "1e999"), JsonFile.Replace("4102444800.99", "-2"),
+            JsonFile.Replace("\"session\":false", "\"session\":true"), JsonFile.Replace("\"session\":true", "\"session\":false"),
+            JsonFile.Replace("\"secure\":true", "\"partitionKey\":{}"),
+            JsonFile.Replace("\"secure\":true", "\"hostOnly\":true"),
+            JsonFile.Replace("\"secure\":true", "\"partitioned\":true"),
+            JsonFile.Replace("only-here", "\\uD800"), FileHeader + SiteRow + SiteRow.Replace("youtube.com", "bilibili.com"),
+            FileHeader + SiteRow.Replace("youtube.com", "127.0.0.1"),
+            """[{"domain":".youtube.com","name":"Expired","path":"/","value":"abc","expirationDate":0}]"""
+        })
+        {
+            try { _ = AccountImport.FromText(invalid); }
+            catch (InvalidDataException ex)
+            {
+                Assert.True(!ex.Message.Contains("sample-only") && !ex.Message.Contains(Dummy), "sanitized import errors");
+                continue;
+            }
+            throw new InvalidOperationException("accepted invalid authorization structure");
+        }
+        store.Remove(saved);
+        Assert.Passed("TXT and JSON detection, snapshot confirmation, field checks, encrypted reload and site isolation");
     }
 
     private static void Validate()

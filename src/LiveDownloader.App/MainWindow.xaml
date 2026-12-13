@@ -72,7 +72,7 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.6.0" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="v0.6.1" FontSize="12" Foreground="{StaticResource Dim}"/>
                             <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
@@ -181,6 +181,8 @@
                         </Grid>
                         <DockPanel Margin="0,14,0,0">
                             <TextBlock Text="解析账号" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <Button x:Name="QuickImport" DockPanel.Dock="Right" Margin="8,0,0,0" Content="导入账号"
+                                    Style="{StaticResource Compact}" Click="ImportForEditor" AutomationProperties.Name="导入并选用账号"/>
                             <ComboBox x:Name="AccountBox" SelectionChanged="AccountChanged" AutomationProperties.Name="解析账号"/>
                         </DockPanel>
                         <DockPanel Margin="0,11,0,0">
@@ -199,26 +201,26 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="ImportPanel" Visibility="Collapsed">
-                        <TextBlock Text="直播平台" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="AccountSiteBox" SelectionChanged="SiteChanged" AutomationProperties.Name="直播平台">
-                            <ComboBoxItem Content="哔哩哔哩"/>
-                            <ComboBoxItem Content="YouTube"/>
-                            <ComboBoxItem Content="本机测试直播"/>
-                        </ComboBox>
-                        <StackPanel x:Name="FileGroup" Margin="0,17,0,0">
-                            <TextBlock Text="站点授权文件" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                                    Padding="12,9" CornerRadius="8">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Click="PickAccountFile" x:Name="AccountFileButton"
-                                            Style="{StaticResource Compact}" Content="选择文件…" AutomationProperties.Name="选择授权文件"/>
-                                    <TextBlock x:Name="AccountFileHint" Text="尚未选择文件" VerticalAlignment="Center" FontSize="13"/>
-                                </DockPanel>
+                        <StackPanel x:Name="FileGroup" AllowDrop="True" DragOver="CheckImportDrop" Drop="ImportDrop">
+                            <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Stroke}"
+                                    BorderThickness="1" Padding="12,16" CornerRadius="10">
+                                <StackPanel>
+                                    <TextBlock x:Name="AccountFileHint" Text="将一个授权文件拖到这里" HorizontalAlignment="Center"
+                                               FontWeight="SemiBold" FontSize="16" Foreground="{StaticResource Mint}"/>
+                                    <TextBlock x:Name="PlatformHint" HorizontalAlignment="Center" Margin="0,5,0,14"
+                                               Style="{StaticResource Secondary}"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button Click="PickAccountFile" x:Name="AccountFileButton" Style="{StaticResource Compact}"
+                                                Content="选择文件…" AutomationProperties.Name="选择授权文件" Margin="0,0,10,0"/>
+                                        <Button Click="PasteAccount" x:Name="PasteAccountButton" Style="{StaticResource Compact}"
+                                                Content="粘贴授权" ToolTip="只在点击时读取剪贴板中的授权文本"/>
+                                    </StackPanel>
+                                </StackPanel>
                             </Border>
-                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Secondary}"
-                                       Text="请选择有权使用的单站点 Netscape 格式 .txt 文件。仅支持 UTF-8，最大 256 KiB。请勿上传或分享授权文件。"/>
+                            <TextBlock Margin="0,10,0,0" Style="{StaticResource Secondary}"
+                                       Text="仅使用本人的单站点授权。支持 Netscape TXT 或 Cookie JSON 文件及同格式文本（UTF-8，最多 256 KiB）。请勿粘贴密码，注意剪贴板历史与同步。"/>
                         </StackPanel>
-                        <StackPanel x:Name="SampleGroup" Margin="0,17,0,0" Visibility="Collapsed">
+                        <StackPanel x:Name="SampleGroup" Visibility="Collapsed">
                             <TextBlock Text="测试有效期" FontWeight="SemiBold" Margin="0,0,0,8"/>
                             <ComboBox x:Name="SampleTerm" AutomationProperties.Name="测试有效期">
                                 <ComboBoxItem Content="30 分钟"/>
