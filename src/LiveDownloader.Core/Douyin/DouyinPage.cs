@@ -62,7 +62,8 @@ internal static class DouyinPage
             {
                 var args = body[(at + marker.Length)..].TrimEnd(';').Trim();
                 if (args.EndsWith(")", StringComparison.Ordinal))
-                    result = TryRead(args[..^1].ToString(), expected, authorized, true);
+                    result = TryRead(args[..^1].ToString(), expected, authorized, true,
+                        reference => DouyinTextRecord.Find(html, reference, token));
             }
             else if (attrs.Contains("RENDER_DATA", StringComparison.Ordinal))
             {
@@ -83,7 +84,8 @@ internal static class DouyinPage
         return Unknown;
     }
 
-    private static StreamInfo? TryRead(string json, string expected, bool authorized, bool wrapped)
+    private static StreamInfo? TryRead(string json, string expected, bool authorized, bool wrapped,
+        Func<string, JsonElement>? resolve = null)
     {
         try
         {
@@ -96,16 +98,16 @@ internal static class DouyinPage
                 string inner = root[1].GetString()!;
                 int colon = inner.IndexOf(':');
                 if (colon is < 1 or > 24 || inner[..colon].Any(c => !char.IsAsciiLetterOrDigit(c))) return null;
-                return TryRead(inner[(colon + 1)..], expected, authorized, false);
+                return TryRead(inner[(colon + 1)..], expected, authorized, false, resolve);
             }
             if (root.ValueKind == JsonValueKind.Array)
             {
                 if (root.GetArrayLength() > 256) return null;
                 foreach (var part in root.EnumerateArray())
-                    if (Room(part, expected, authorized) is { } found) return found;
+                    if (Room(part, expected, authorized, resolve) is { } found) return found;
                 return null;
             }
-            return Room(root, expected, authorized);
+            return Room(root, expected, authorized, resolve);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
         {
@@ -113,7 +115,7 @@ internal static class DouyinPage
         }
     }
 
-    private static StreamInfo? Room(JsonElement root, string expected, bool authorized)
+    private static StreamInfo? Room(JsonElement root, string expected, bool authorized, Func<string, JsonElement>? resolve)
     {
         var state = root.Child("state");
         if (state.ValueKind == JsonValueKind.Undefined) state = root;
@@ -122,7 +124,7 @@ internal static class DouyinPage
         var room = info.Child("room");
         string? webId = info.Scalar("web_rid");
         if (webId is { Length: > 0 } && webId != expected) return DouyinProbe.InvalidRoom;
-        if (info.Set("login_required") || room.Set("login_required") || room.Set("need_login"))
+        if (info.Set("login_required") || info.Set("need_login") || room.Set("login_required") || room.Set("need_login"))
             return DouyinProbe.Login(authorized);
         if (Protected(info) || Protected(room)) return DouyinProbe.Restricted;
         if (room.ValueKind == JsonValueKind.Null && info.Child("anchor").ValueKind == JsonValueKind.Object)
@@ -135,21 +137,34 @@ internal static class DouyinPage
             default: return null;
         }
         var streams = room.Child("stream_url");
-        // Use the same room's alternate web field only for missing data. Never replace
-        // a populated map whose addresses or restrictions failed validation.
-        if (streams.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ||
-            streams.ValueKind == JsonValueKind.Object && webId == expected && !streams.EnumerateObject().Any())
-            streams = info.Child("web_stream_url");
-        if (streams.Set("login_required") || streams.Set("need_login")) return DouyinProbe.Login(authorized);
-        if (Protected(streams)) return DouyinProbe.Restricted;
-        string? session = room.Scalar("id_str") ?? info.Scalar("roomId");
-        var formats = DouyinFormats.Read(streams, expected, session, out string noFormats);
-        if (formats.Count == 0) return new(ProbeState.NoFormats, noFormats);
+        var alternate = info.Child("web_stream_url");
+        string? session = room.Scalar("id_str") ?? info.Scalar("roomId") ?? room.Scalar("id");
+        StreamInfo ReadStreams(JsonElement value)
+        {
+            var pull = value.Child("live_core_sdk_data").Child("pull_data");
+            if (value.Set("login_required") || value.Set("need_login") ||
+                pull.Set("login_required") || pull.Set("need_login")) return DouyinProbe.Login(authorized);
+            if (Protected(value)) return DouyinProbe.Restricted;
+            var formats = DouyinFormats.Read(value, expected, session, out string reason);
+            if (formats.Count == 0 && webId == expected && session is { Length: > 0 } &&
+                reason == DouyinFormats.NoSources &&
+                pull.Text("stream_data") is { } key && resolve?.Invoke(key) is { ValueKind: JsonValueKind.Object } data)
+                formats = DouyinFormats.Read(value, expected, session, out reason, data);
+            return formats.Count == 0 ? new(ProbeState.NoFormats, reason) : new(ProbeState.Live, "", Formats: formats);
+        }
+
+        var result = ReadStreams(streams);
+        // Metadata without URLs can precede a complete web map for this exact room.
+        // Do not replace unsupported, disabled, protected or denied primary data.
+        if (DouyinFormats.Missing(result) && alternate.ValueKind == JsonValueKind.Object &&
+            webId == expected && streams.ValueKind is JsonValueKind.Object or JsonValueKind.Null or JsonValueKind.Undefined)
+            result = ReadStreams(alternate);
+        if (result.State != ProbeState.Live) return result;
         string? title = Metadata.Display(room.Text("title"), 160);
         string? name = Metadata.Display(room.Child("owner").Text("nickname"), 60) ??
             Metadata.Display(info.Child("anchor").Text("nickname"), 60);
         return new(ProbeState.Live, "", authorized ? null : title ?? "抖音直播", authorized ? null : name,
-            Formats: formats) { Preview = new(title, name, CoverAddresses(room)) };
+            Formats: result.Formats) { Preview = new(title, name, CoverAddresses(room)) };
     }
 
     private static IReadOnlyList<Uri> CoverAddresses(JsonElement room)

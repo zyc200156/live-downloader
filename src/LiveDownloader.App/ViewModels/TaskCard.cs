@@ -10,6 +10,9 @@ public sealed class TaskCard(int number) : NotifyBase
 {
     private StreamInfo _info = new(ProbeState.Queued, "等待解析…");
     private StreamFormat? _selected;
+    private StreamFormat? _previousChoice;
+    internal Action? ChoiceConfirmed { get; set; }
+    private bool NeedsChoice => State == ProbeState.Live && _previousChoice != null && _selected == null;
     private int _preferredHeight;
     private RecordingProgress? _progress;
     private RecordingRequest? _recording;
@@ -60,7 +63,7 @@ public sealed class TaskCard(int number) : NotifyBase
     internal string? RoomTitle => IsAuthorizedRecording ? RecordingName.RoomTitle(_info.Preview?.Title) : null;
     public IReadOnlyList<Uri> Covers { get; private set; } = [];
     public Uri? Thumbnail => Covers.FirstOrDefault();
-    public string Message => _info.Message;
+    public string Message => NeedsChoice ? "原直播场次或画质已变化，请重新选择画质。" : _info.Message;
     public string BatchNote
     {
         get => _batchNote;
@@ -93,7 +96,7 @@ public sealed class TaskCard(int number) : NotifyBase
     public bool HasFormats => _info.Formats is { Count: > 0 };
     public IReadOnlyList<StreamFormat> Formats => _info.Formats ?? [];
     public TaskGroup Group => IsBusy ? TaskGroup.Busy : IsRecording ? TaskGroup.Recording :
-        State == ProbeState.Live ? TaskGroup.Ready : TaskGroup.Attention;
+        State == ProbeState.Live && !NeedsChoice ? TaskGroup.Ready : TaskGroup.Attention;
 
     public StreamFormat? Selected
     {
@@ -102,6 +105,14 @@ public sealed class TaskCard(int number) : NotifyBase
         {
             if (!IsRecording && value is not null && Set(ref _selected, value))
             {
+                if (_previousChoice != null)
+                {
+                    _previousChoice = null;
+                    _batchNote = "";
+                    Notify(string.Empty);
+                    ChoiceConfirmed?.Invoke();
+                    return;
+                }
                 Notify(nameof(FormatHint));
                 Notify(nameof(FormatDetail));
                 BatchNote = "";
@@ -109,11 +120,11 @@ public sealed class TaskCard(int number) : NotifyBase
         }
     }
 
-    public string FormatHint => _preferredHeight > 0 && HasFormats && Formats.All(f => f.Height != _preferredHeight)
+    public string FormatHint => NeedsChoice ? "请选择画质" : _preferredHeight > 0 && HasFormats && Formats.All(f => f.Height != _preferredHeight)
         ? $"无 {_preferredHeight}p，已回退" : $"{Formats.Count} 种格式";
     public string FormatDetail => _selected?.Detail ?? "";
     public string RetryText => HasFormats ? "重新解析" : "重试";
-    public string Status => IsRecording ? RecordingStatus : State switch
+    public string Status => IsRecording ? RecordingStatus : NeedsChoice ? "待选择" : State switch
     {
         ProbeState.Queued => "等待中", ProbeState.Running => "解析中", ProbeState.Live => "待录制",
         ProbeState.Upcoming => "未开播", ProbeState.Ended => "已下播", ProbeState.NotLive => "非直播",
@@ -180,8 +191,10 @@ public sealed class TaskCard(int number) : NotifyBase
         State = ProbeState.Ended, Message = "直播流已结束，录制结果可在历史中查看。", Formats = null
     });
 
-    internal void Reset(LinkInput? input, string original, int preferredHeight)
+    internal void Reset(LinkInput? input, string original, int preferredHeight, bool keepChoice = false)
     {
+        _previousChoice = keepChoice && input?.IsDouyinRoom == true && input.Key == Input?.Key &&
+            input.Account == Input.Account ? _selected?.WithoutSources() ?? _previousChoice : null;
         Input = input;
         // Preserve simple typos for editing. Do not keep invalid credentials or query strings.
         _correction = input is null && original.Length <= 512 &&
@@ -196,7 +209,15 @@ public sealed class TaskCard(int number) : NotifyBase
         _info = info;
         Covers = info.Preview?.Covers ?? (info.Thumbnail is { } address ? [address] : []);
         _batchNote = "";
-        _selected = StreamFormat.Preferred(Formats, _preferredHeight);
+        if (_previousChoice != null && info.State == ProbeState.Live)
+        {
+            _selected = Formats.FirstOrDefault(_previousChoice.Matches);
+            if (_selected != null) _previousChoice = null;
+        }
+        else
+        {
+            _selected = StreamFormat.Preferred(Formats, _preferredHeight);
+        }
         Notify(string.Empty);
     }
 }

@@ -2,7 +2,7 @@ namespace LiveDownloader.Core.Recording;
 
 internal sealed class RecordingResolver(IStreamProbe probe)
 {
-    public async Task<ResolvedStream> ResolveAsync(LinkInput link, StreamFormat selected, MediaSource source,
+    private async Task<StreamFormat> CurrentAsync(LinkInput link, StreamFormat selected, MediaSource source,
         CancellationToken token)
     {
         var info = await probe.InspectAsync(link, token, source.Log).ConfigureAwait(false);
@@ -12,9 +12,19 @@ internal sealed class RecordingResolver(IStreamProbe probe)
                 info.Message.Length == 0 ? "该直播已不可用。" : info.Message);
 
         var current = info.Formats?.FirstOrDefault(selected.Matches);
-        if (current?.Sources is not { } pair)
+        if (current == null && link.IsDouyinRoom)
+            throw new RecordingException("抖音直播场次或画质已变化。请返回任务卡点「重新解析」，再确认画质。");
+        if (current?.Sources == null)
             throw new RecordingException("所选画质或音轨已变化，请重新解析后选择。");
 
+        return current;
+    }
+
+    public async Task<ResolvedStream> ResolveAsync(LinkInput link, StreamFormat selected, MediaSource source,
+        CancellationToken token)
+    {
+        var current = await CurrentAsync(link, selected, source, token).ConfigureAwait(false);
+        var pair = current.Sources!;
         if (!pair.Video.IsHls)
         {
             if (current.Container != "FLV" || pair.Audio != null)
@@ -25,11 +35,29 @@ internal sealed class RecordingResolver(IStreamProbe probe)
         if (pair.Audio is { IsHls: false })
             throw new RecordingException("该格式的独立音轨暂不支持，请尝试其他画质。");
 
-        var videoTask = source.PlaylistAsync(pair.Video, token);
-        var audioTask = pair.Audio == null ? null : source.PlaylistAsync(pair.Audio, token);
-        if (audioTask != null) await Task.WhenAll(videoTask, audioTask).ConfigureAwait(false);
-        var video = await videoTask.ConfigureAwait(false);
-        var audio = audioTask == null ? null : await audioTask.ConfigureAwait(false);
+        HlsPlaylist video;
+        HlsPlaylist? audio = null;
+        if (pair.Audio != null)
+        {
+            var tracks = await Task.WhenAll(source.PlaylistAsync(pair.Video, token),
+                source.PlaylistAsync(pair.Audio, token)).ConfigureAwait(false);
+            (video, audio) = (tracks[0], tracks[1]);
+        }
+        else
+        {
+            try { video = await source.PlaylistAsync(pair.Video, token).ConfigureAwait(false); }
+            catch (RecordingException e) when (e.ExpiredPlaylist && current.HasBroadcastId &&
+                Douyin.DouyinLink.Number(link.Address) != null)
+            {
+                // Before the first byte only. Never splice a fresh playlist into a recording in progress.
+                source.Log.Write(Logging.LogLevel.WARN, "抖音  ·  清单已失效，正在核对原场次和画质（1/1）");
+                current = await CurrentAsync(link, selected, source, token).ConfigureAwait(false);
+                var fresh = current.Sources!;
+                if (!fresh.Video.IsHls || fresh.Audio != null || fresh.Video.Address == pair.Video.Address) throw;
+                pair = fresh;
+                video = await source.PlaylistAsync(pair.Video, token).ConfigureAwait(false);
+            }
+        }
         if (video.Ended || audio?.Ended == true)
             throw new RecordingException("直播已经结束，请重新解析。");
         return new(current, pair, video, audio);

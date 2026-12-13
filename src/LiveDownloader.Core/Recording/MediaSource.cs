@@ -100,6 +100,14 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             {
                 var status = response.StatusCode;
                 response.Dispose();
+                if (Douyin.DouyinLink.IsPlatform(input.Address))
+                {
+                    if (status == HttpStatusCode.TooManyRequests)
+                        throw new RecordingException("抖音暂时限制了媒体访问频率，请稍后重试。");
+                    if (playlist && status is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+                        throw new RecordingException("抖音播放清单已失效，请返回任务卡重新解析。")
+                            { ExpiredPlaylist = true };
+                }
                 if ((int)status is 408 or 429 or 500 or 502 or 503 or 504)
                     throw new HttpRequestException("暂时无法读取直播。", null, status);
                 Log.Write(LogLevel.ERROR, $"媒体请求失败  ·  HTTP {(int)status}");

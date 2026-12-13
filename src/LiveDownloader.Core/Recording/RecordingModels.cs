@@ -63,7 +63,10 @@ public interface IRecorder
 }
 
 // Exceptions crossing into the UI are created only with fixed, sanitized messages.
-internal sealed class RecordingException(string message) : Exception(message);
+internal sealed class RecordingException(string message) : Exception(message)
+{
+    internal bool ExpiredPlaylist { get; init; }
+}
 
 internal sealed class MediaTrack(Uri address, bool hls, string? userAgent, string? referrer, string? origin)
 {

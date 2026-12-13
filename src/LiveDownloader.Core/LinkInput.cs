@@ -24,6 +24,7 @@ public sealed class LinkInput
         _ => null
     };
     public string Host => Address.IdnHost;
+    public bool IsDouyinRoom => DouyinLink.Number(Address) != null || DouyinLink.ShortLink(Address);
     public string Key { get; }
 
     private LinkInput(Uri address)

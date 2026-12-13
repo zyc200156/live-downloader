@@ -62,7 +62,7 @@ public sealed class TaskBoard : NotifyBase
         Filter = TaskGroup.All;
         foreach (string line in lines)
         {
-            var card = new TaskCard(++_next);
+            var card = new TaskCard(++_next) { ChoiceConfirmed = RecordingsChanged };
             _cards.Add(card);
             Start(card, line, account);
         }
@@ -72,7 +72,7 @@ public sealed class TaskBoard : NotifyBase
 
     public void Retry(TaskCard card)
     {
-        if (card.CanRetry && card.EditValue is { } url) Start(card, url, card.Input?.Account);
+        if (card.CanRetry && card.EditValue is { } url) Start(card, url, card.Input?.Account, keepChoice: true);
     }
 
     public void Edit(TaskCard card, string value, SiteAccount? account = null)
@@ -108,12 +108,12 @@ public sealed class TaskBoard : NotifyBase
         if (changed) Refresh();
     }
 
-    private void Start(TaskCard card, string line, SiteAccount? account)
+    private void Start(TaskCard card, string line, SiteAccount? account, bool keepChoice = false)
     {
         if (!_cards.Contains(card) || card.Operation != null || card.IsRecording) return;
         LinkInput.TryCreate(line, out var input);
         if (input != null && account != null) input = input.WithAccount(account);
-        card.Reset(input, line, _defaultHeight());
+        card.Reset(input, line, _defaultHeight(), keepChoice);
         if (input == null)
             card.Apply(StreamInfo.Invalid);
         else if (input.AuthorizationError is { } problem)
@@ -191,6 +191,7 @@ public sealed class TaskBoard : NotifyBase
     {
         if (card.IsRecording) return;
         Cancel(card);
+        card.ChoiceConfirmed = null;
         _cards.Remove(card);
         if (card.TestKey != null) TestRemoved?.Invoke(card.TestKey);
         Refresh();

@@ -15,10 +15,13 @@ internal static partial class DouyinChecks
     {
         int requests = 0;
         object reply = Maps("720x1280");
+        string session = "456";
+        bool fresh = false;
         using var http = new HttpClient(new Handler((message, _) =>
         {
             requests++;
-            return Task.FromResult(PageReply(Page(streams: reply)));
+            string html = Page(session: session, streams: reply);
+            return Task.FromResult(PageReply(fresh ? html.Replace("local-only", "renewed") : html));
         }));
         var probe = new YtDlpProbe("unused.exe") { Rooms = new DouyinProbe(http) };
         var window = CreateWindow(new PreferenceStore(Path.Combine(root, "抖音窗口", "prefs.json")), probe);
@@ -74,6 +77,36 @@ internal static partial class DouyinChecks
         await Settle();
         Capture(window, snapshots, "douyin-bitrates-small");
         Assert.Passed("WPF Douyin private diagnosis, retry with eight choices, selected bitrate and protocol binding");
+
+        var chosen = card.Selected!;
+        fresh = true;
+        window.Board.Retry(card);
+        await window.Board.WaitForIdleAsync();
+        await Settle();
+        Assert.True(card.CanRecord && card.Selected is { Container: "FLV", Bitrate: 3000 } current &&
+            current.Sources!.Video.Address.Query.Contains("renewed") && chosen.Matches(current) &&
+            !ReferenceEquals(chosen, current) && chosen.WithoutSources().Sources == null, "fresh transport, same selection");
+        reply = new { hls_pull_url = "https://unsupported.example.test/fixture" };
+        window.Board.Retry(card);
+        await window.Board.WaitForIdleAsync();
+        Assert.True(!card.CanRecord && card.Selected == null && !card.HasFormats, "no stale address after failed refresh");
+        reply = BitrateMap();
+        window.Board.Retry(card);
+        await window.Board.WaitForIdleAsync();
+        Assert.True(card.Selected != null && chosen.Matches(card.Selected), "recovery retains the selected format");
+        session = "777";
+        window.Board.Retry(card);
+        await window.Board.WaitForIdleAsync();
+        await Settle();
+        Assert.True(card.Selected == null && !card.CanRecord && window.Board.Pending.Count == 0 &&
+            !window.Board.HasReady && card.Message.Contains("重新选择") && picker.SelectedItem == null,
+            "changed session does not silently join a batch");
+        CaptureElement(CardPart<Border>(page, card, "CardFrame"), snapshots, "douyin-reselect", 1.5);
+        picker.SelectedIndex = 1;
+        await Settle();
+        Assert.True(card.CanRecord && window.Board.ReadyCount == 1 && window.Board.Pending.Contains(card) &&
+            !card.Message.Contains("重新选择"), "explicit choice admits the new broadcast");
+        Assert.Passed("WPF Douyin original variant across fresh URL and temporary failure, reselect on new broadcast");
         window.Close();
         await Until(() => !window.IsVisible, "close Douyin cards window");
         Assert.Passed("WPF Douyin link editor, direct authorization route, deduplication, portrait variants and video feedback");
