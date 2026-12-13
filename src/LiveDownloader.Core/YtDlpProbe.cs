@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using LiveDownloader.Core.Accounts;
 using LiveDownloader.Core.Logging;
+using LiveDownloader.Core.Douyin;
 using LiveDownloader.Core.Updates;
 
 namespace LiveDownloader.Core;
@@ -16,6 +17,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
     internal static string BundledHash => Identity.Hash;
     public ParserInstallation Installation { get; } = new(executable);
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(45);
+    internal DouyinProbe Rooms { get; init; } = DouyinProbe.Default;
     // Parsing, preflight and launch-time refreshes share the same process budget.
     private readonly SemaphoreSlim _slots = new(2, 2);
 
@@ -46,6 +48,9 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         try
         {
             token.ThrowIfCancellationRequested();
+            if (DouyinDemo.Inspect(input) is { } sample) return sample;
+            if (DouyinLink.IsPlatform(input.Address))
+                return await Rooms.InspectAsync(input, token, log).ConfigureAwait(false);
             using var lease = Installation.EnterUse();
             using var selected = await Installation.SelectAsync(lease, token).ConfigureAwait(false);
             return await RunAsync((selected ?? lease).Name, input, token, log).ConfigureAwait(false);

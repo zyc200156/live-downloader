@@ -31,7 +31,8 @@ public sealed class TaskCard(int number) : NotifyBase
     public string Source => Input?.Account is { } account ? $"{(IsTest ? "本机测试流" : Host)}   ·   账号 {account.Number}" :
         IsTest ? "本机测试流   ·   共 90 秒" :
         string.IsNullOrEmpty(_info.Channel) ? Host : $"{Host}   ·   {_info.Channel}";
-    public string Title => IsTest ? $"测试直播 {Number:00} · 时间码与提示音" : _info.Title ?? State switch
+    public string Title => IsTest && _info.Title == "抖音离线样例" ? $"抖音离线样例 {Number:00} · 本机音画" :
+        IsTest ? $"测试直播 {Number:00} · 时间码与提示音" : _info.Title ?? State switch
     {
         ProbeState.Queued => "等待解析",
         ProbeState.Running => "正在读取直播间",

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using LiveDownloader.Core.Accounts;
+using LiveDownloader.Core.Douyin;
 
 namespace LiveDownloader.Core;
 
@@ -17,6 +18,8 @@ public sealed class LinkInput
         null => null,
         { Revoked: true } => "账号已移除或已更换，请修改链接并重新选择账号。",
         { Expired: true } => "授权已过期，请在账号管理中重新导入。",
+        { Site: AccountSite.Douyin } when DouyinLink.IsPlatform(Address) && !Account.Accepts(Address) =>
+            "使用抖音账号时，请从电脑浏览器复制完整的 HTTPS 数字直播间链接。分享短链不能携带授权。",
         _ when !Account.Accepts(Address) => "链接与账号平台不匹配，请使用对应平台的 HTTPS 直播间链接。",
         _ => null
     };
@@ -39,8 +42,13 @@ public sealed class LinkInput
     {
         result = null;
         var value = line.Trim();
-        if (value.Length is 0 or > MaxLength ||
-            value.Any(ch => char.IsControl(ch) || char.IsWhiteSpace(ch) || ch == '\\') ||
+        if (value.Length is 0 or > MaxLength) return false;
+        if (value.Contains("douyin.com/", StringComparison.OrdinalIgnoreCase))
+        {
+            try { value = DouyinLink.FromShareText(value); }
+            catch (UriFormatException) { return false; }
+        }
+        if (value.Any(ch => char.IsControl(ch) || char.IsWhiteSpace(ch) || ch == '\\') ||
             !Uri.TryCreate(value, UriKind.Absolute, out var address) ||
             address.Scheme is not ("http" or "https") || address.Host.Length == 0 ||
             address.UserInfo.Length != 0 || address.Port is <= 0 or > 65535)
@@ -48,7 +56,8 @@ public sealed class LinkInput
         try
         {
             _ = address.IdnHost;
-            result = new LinkInput(address);
+            // Identify duplicate rooms without storing share tracking parameters.
+            result = new LinkInput(DouyinLink.Canonical(address));
             return true;
         }
         catch (UriFormatException)

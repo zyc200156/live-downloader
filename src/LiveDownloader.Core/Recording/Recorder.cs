@@ -5,6 +5,7 @@ namespace LiveDownloader.Core.Recording;
 public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecorder
 {
     private readonly RecordingResolver _resolver = new(probe);
+    internal HttpClient? MediaClient { get; init; }
     private readonly YtDlpProbe? _parser = probe as YtDlpProbe;
     public FragmentRecovery Recovery { get; } = new(toolsDirectory);
     // Job state lives inside RunAsync. Only admission and removal share a lock.
@@ -20,7 +21,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
         {
             using var activity = _parser?.Installation.EnterUse();
             using var tools = await MediaTools.OpenAsync(toolsDirectory, cancellation).ConfigureAwait(false);
-            var data = await _resolver.ResolveAsync(input, format, new(input, log), cancellation).ConfigureAwait(false);
+            var data = await _resolver.ResolveAsync(input, format, new(input, log, client: MediaClient), cancellation).ConfigureAwait(false);
             return RecordingResolver.Options(data);
         }
         catch (Exception ex) { return RecordingOptions.Unavailable(RecordingErrors.Describe(ex)); }
@@ -74,7 +75,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
 
             using var activity = _parser?.Installation.EnterUse();
             using var tools = await MediaTools.OpenAsync(toolsDirectory, stop).ConfigureAwait(false);
-            var source = new MediaSource(request.Input, request.Log, request.RetryOnDisconnect);
+            var source = new MediaSource(request.Input, request.Log, request.RetryOnDisconnect, MediaClient);
             source.Retry.Changed = attempt => progress.Report(new(attempt > 0 ? RecordingPhase.Reconnecting :
                 RecordingPhase.Checking, TimeSpan.Zero, 0, attempt));
             var stream = await _resolver.ResolveAsync(request.Input, request.Format, source, stop).ConfigureAwait(false);

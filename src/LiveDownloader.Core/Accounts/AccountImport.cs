@@ -8,7 +8,12 @@ public sealed class AccountImport
 {
     internal SiteCookies Data { get; }
     public AccountSite Site => Data.Site;
-    public string Platform => Site == AccountSite.YouTube ? "YouTube" : "哔哩哔哩";
+    public string Platform => Site switch
+    {
+        AccountSite.YouTube => "YouTube",
+        AccountSite.Douyin => "抖音",
+        _ => "哔哩哔哩"
+    };
 
     private AccountImport(SiteCookies data) => Data = data;
 

@@ -18,7 +18,7 @@
 ### 文件如何准备
 
 1. 使用你已信任且获准使用的授权管理工具。仅当工具提供单站点导出时，选择「导出 → 仅当前站点」或等效范围。不要安装来路不明的扩展。若只能导出全部网站，请取消。
-2. 只保留对应平台的必要授权，每次选择 `bilibili.com` 或 `youtube.com` 中的一个平台。选择 [Netscape TXT](https://curl.se/docs/http-cookies.html) 或 [Cookie JSON](https://developer.chrome.com/docs/extensions/reference/api/cookies#type-Cookie)。保存到本人可读的本机非同步目录。UTF-8，最多 256 KiB、256 条，不接受分区记录或混合站点。
+2. 只保留对应平台的必要授权，每次选择 `bilibili.com`、`douyin.com` 或 `youtube.com` 中的一个平台。选择 [Netscape TXT](https://curl.se/docs/http-cookies.html) 或 [Cookie JSON](https://developer.chrome.com/docs/extensions/reference/api/cookies#type-Cookie)。保存到本人可读的本机非同步目录。UTF-8，最多 256 KiB、256 条，不接受分区记录或混合站点。
 3. 拖入并核对平台。导入后妥善处理原文件，本机退出不会删除它。请不要通过聊天、邮件或云盘传递授权。
 
 以下为**虚构格式样例**，可粘贴到「授权文本或文件」检查预览后取消，不提供任何站点访问权。JSON 接受数组或 `cookies` 数组对象，可附 `hostOnly`、`session` 和以秒计的 `expirationDate` 或 `expires`。
@@ -31,6 +31,7 @@
 
 - 应用不收集密码，不访问 Firefox、Chrome 或 Edge 已有配置，也不自动把网页登录状态转给录制工具。账号权限必须由本人明确选择。
 - [哔哩哔哩直播提取器](https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/yt_dlp/extractor/bilibili.py)使用直播相关主机。SESSDATA 是否足够取决于站点实际响应。没有授权值时请使用已获许可的单站点导入或公开模式。
+- [抖音直播](douyin.md)需要完整数字房间链接。只在对应房间读取网页时附带本人明确选用的授权，不向短链或媒体节点提供。网页没有提供可录制媒体时不再继续。
 - [yt-dlp 的 YouTube 登录说明](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#logging-in-with-oauth)指出 OAuth 登录已不可用。[Google 授权政策](https://developers.google.com/identity/protocols/oauth2/policies)也限制内嵌浏览器授权。此版保留 YouTube 单站点文本或文件导入。
 
 ## 自动与手动退出

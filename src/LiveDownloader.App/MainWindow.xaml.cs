@@ -190,6 +190,8 @@ public partial class MainWindow : Window
         int count = LinkInput.Lines(LinkBox.Text).Length;
         LineCount.Text = $"{count} 条";
         Placeholder.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DouyinDemoButton.Visibility = AccountBox.SelectedItem is AccountChoice { Account: null }
+            ? Visibility.Visible : Visibility.Collapsed;
         SignalPanel.Visibility = count == 0 && _edited == null && AccountBox.SelectedItem is AccountChoice
             { Account: null or { IsSample: true } } ? Visibility.Visible : Visibility.Collapsed;
     }

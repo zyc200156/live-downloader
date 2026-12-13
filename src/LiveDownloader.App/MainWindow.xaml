@@ -204,12 +204,15 @@
                         </DockPanel>
                         <StackPanel Margin="0,17,0,0" x:Name="SignalPanel">
                             <TextBlock Text="本机测试直播" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <TextBlock x:Name="SignalDescription" Text="带时间码与提示音，每路 90 秒。添加 3 路可体验不同画质的批量筛选。" Style="{StaticResource Secondary}" Margin="0,0,0,10"/>
-                            <UniformGrid Columns="2">
+                            <TextBlock x:Name="SignalDescription" Text="每路 90 秒，含时间码和提示音。抖音样例使用模拟页面和本机信号。" Style="{StaticResource Secondary}" Margin="0,0,0,10"/>
+                            <UniformGrid Rows="1">
                                 <Button x:Name="SignalButton" Click="AddSignal" Content="添加测试直播" Margin="0,0,5,0"
                                         AutomationProperties.Name="添加测试直播" Style="{StaticResource Compact}"/>
-                                <Button x:Name="GroupSignalButton" Click="AddSignal" Content="添加 3 路测试直播" Margin="5,0,0,0"
+                                <Button x:Name="GroupSignalButton" Click="AddSignal" Content="添加 3 路测试直播" Margin="5,0,5,0"
                                         AutomationProperties.Name="添加 3 路测试直播" Style="{StaticResource Compact}"/>
+                                <Button x:Name="DouyinDemoButton" Click="AddSignal" Content="抖音离线样例" Margin="5,0,0,0"
+                                        ToolTip="用模拟直播间和本机音画测试抖音画质识别与录制，不访问网站"
+                                        AutomationProperties.Name="抖音离线样例" Style="{StaticResource Compact}"/>
                             </UniformGrid>
                         </StackPanel>
                     </StackPanel>
@@ -313,7 +316,7 @@
                                 <StackPanel>
                                     <TextBlock Text="选择授权方式" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                     <TextBlock Style="{StaticResource Secondary}" LineHeight="20"
-                                        Text="哔哩哔哩可使用本人已有的 SESSDATA。YouTube 请使用单站点授权文本或文件。网页登录不会自动授权给本程序，程序不读取浏览器。"/>
+                                        Text="哔哩哔哩可使用本人已有的 SESSDATA。抖音和 YouTube 请使用单站点授权文本或文件。网页登录不会自动授权给本程序，程序不读取浏览器。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
                                         Text="在你信任且有权使用的授权工具中选「导出 → 仅当前站点」，选 Netscape TXT 或 Cookie JSON，保存为 UTF-8，最多 256 KiB。若只能导出全部站点，请取消。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"

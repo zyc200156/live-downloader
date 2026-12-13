@@ -67,8 +67,11 @@ public sealed class TestSignal : IAsyncDisposable
 
     public TestSignal(string sample) : this(new TestSignalLibrary(sample), false) { }
 
-    public TestSignal(TestSignalLibrary library, bool dual, SiteAccount? account = null)
+    internal bool Ended => _elapsed.Elapsed.TotalSeconds + HeadStart >= Length;
+
+    public TestSignal(TestSignalLibrary library, bool dual, SiteAccount? account = null, bool douyinDemo = false)
     {
+        if (douyinDemo && (!dual || account != null)) throw new InvalidOperationException();
         if (account != null)
         {
             if (!account.IsSample || account.Read() is not { } sample) throw new InvalidOperationException();
@@ -82,6 +85,7 @@ public sealed class TestSignal : IAsyncDisposable
         _listener.Start();
         Link = $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}{_prefix}sample.m3u8";
         _worker = ServeAsync(_stop.Token);
+        if (douyinDemo) Douyin.DouyinDemo.Register(this);
     }
 
     private byte[] Playlist()
@@ -161,6 +165,7 @@ public sealed class TestSignal : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Douyin.DouyinDemo.Remove(this);
         await _stop.CancelAsync().ConfigureAwait(false);
         _listener.Stop();
         await _worker.ConfigureAwait(false);

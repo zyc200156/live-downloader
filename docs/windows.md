@@ -2,6 +2,10 @@
 
 [首页](../README.md) · [安装与组件更新 #9](installation.md) · [账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8) · [开发阶段](development.md)
 
+## 0.8.0 抖音直播间
+
+按 `Ctrl+N` 可添加「抖音离线样例」。实站请优先使用 `https://live.douyin.com/数字房间号`。详见[链接范围、画质、权限和本机验证](douyin.md)。
+
 ## 0.7.0 安装与组件更新
 
 运行离线安装 EXE 或完整解压 ZIP。手动检查 yt-dlp 稳定版请打开「偏好设置」。有解析或录制时可以安排空闲更新或取消等待。详见[安装、升级、回退和卸载](installation.md)。
@@ -23,7 +27,7 @@
 | 操作 | 行为 |
 | --- | --- |
 | 哔哩哔哩 | 在专用遮蔽框输入已有的 SESSDATA，只允许本次会话使用。不会读取浏览器或代为注销站点。 |
-| 授权文本或文件 | 把一个本人的授权文件拖入「账号管理」，或点「导入账号 → 授权文本或文件」主动粘贴或选择文件。自动识别哔哩哔哩或 YouTube，核对平台后再确认。 |
+| 授权文本或文件 | 把一个本人的授权文件拖入「账号管理」，或点「导入账号 → 授权文本或文件」主动粘贴或选择文件。自动识别哔哩哔哩、抖音或 YouTube，核对平台后再确认。 |
 | 添加时导入 | 点「解析账号」旁的「导入账号」，确认「导入并选用」后保留已填链接，当前任务选中新账号。点「返回」或按 Esc 放弃导入，保留原选择。 |
 | 选择 | 新任务默认「仅公开内容」。需登录时选择账号，使用 `live.bilibili.com` 或 `www.youtube.com` 等本平台 HTTPS 完整链接。短链请先在浏览器确认最终直播间地址。混合提交时，平台不符的任务单独提示，不发起解析。 |
 | 访问 | 解析和开录前复核使用同一个选择。录制时按请求重新检查授权，[域名和路径](https://www.rfc-editor.org/rfc/rfc6265#section-5.4)不匹配的媒体请求不附加登录信息。授权任务只显示通用标题和匿名编号，不显示站点封面，后者可能携带身份信息。 |
@@ -77,7 +81,7 @@
 
 ## 直播源与录制行为
 
-- [0.2.0 已验收的解析与偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)继续可用。每批最多 20 条，最多 200 张卡片，解析与复核共用 2 个 yt-dlp 名额，每次执行最多等待 45 秒。可单独取消、编辑、重试或移除。
+- [0.2.0 已验收的解析与偏好设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)继续可用。每批最多 20 条，最多 200 张卡片，解析与复核共用 2 个解析名额，每次执行最多等待 45 秒。可单独取消、编辑、重试或移除。
 - [yt-dlp 2026.12.06](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06) 默认仅解析公开链接。选择站点账号后，仍可能因平台权限、地区、JS 运行时或直播状态不明而无法录制。缺少目标分辨率时先选最高可用档，确认录制后不自动换档。
 - 支持未加密的 HLS 和 HTTP-FLV。打开录制选项和确认启动时都会重新检查直播与所选格式。录制期间可以解析其他链接。更换默认或临时目录不影响正在写入的文件。
 - [FFmpeg 9.1](https://ffmpeg.org/download.html) 复制所选音视频流。默认 MKV，识别为 H.264、H.265、AV1 或 MPEG-4 视频搭配 AAC、MP3 或 AC3 时可选分片 MP4。实际播放仍需本机播放器支持相应编码。
@@ -183,6 +187,7 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | 检查 | 覆盖范围 |
 | --- | --- |
 | [安装验证](../build/Test-Installer.ps1) | 发布脚本追加 `-TestInstaller`，只在一次性 GitHub 托管 Windows 运行器执行。检查自选路径、升级、快捷方式、正在运行的进程、卸载和录像。 |
+| [抖音](../tests/LiveDownloader.Tests/DouyinChecks.cs) | 网页状态、分享链接、档位、[本机录制与权限隔离](../tests/LiveDownloader.Tests/DouyinChecks.Network.cs)、[窗口和离线样例](../tests/LiveDownloader.Tests/DouyinChecks.Window.cs)。追加 `--douyin-only` 可单独运行。 |
 | [组件更新](../tests/LiveDownloader.Tests/UpdateChecks.cs) | 签名、文件哈希、真实程序自检、双窗口互斥、取消、回退和重启。[窗口测试](../tests/LiveDownloader.Tests/UpdateWindowChecks.cs)覆盖检查、空闲等待和进度。追加 `--updates-only` 可单独运行。 |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
 | [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |

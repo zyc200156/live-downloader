@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [产品需求](requirements.md) · [评审方案](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7651595205) · [评审结论](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652586258)
 
-[界面原型](../design/README.md)、[0.2.0 解析与设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)、[0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)、[0.4.0 多路与筛选](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903)和 [0.5.0 日志与恢复](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)已通过人工验证。[中文右键菜单 #5](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)也已通过单独复测。[0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)，[账号授权与退出 #8](authorization.md) 和[安装与更新 #9](installation.md) 分开复测，详见[使用与测试](windows.md)。[抖音直播间 #10](https://github.com/zyc200156/live-downloader/issues/10) 独立开发。
+[界面原型](../design/README.md)、[0.2.0 解析与设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)、[0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)、[0.4.0 多路与筛选](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903)和 [0.5.0 日志与恢复](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)已通过人工验证。[中文右键菜单 #5](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)也已通过单独复测。[0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)，[账号授权与退出 #8](authorization.md) 和[安装与更新 #9](installation.md) 分开复测，详见[使用与测试](windows.md)。[抖音直播间 #10](https://github.com/zyc200156/live-downloader/issues/10) 独立验证，见[适配与测试范围](douyin.md)。
 
 | 阶段 | 交付内容 | 验收重点 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 ## 实现方式
 
 - **桌面端**　C#、[.NET 10 LTS](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)、WPF 和 MVVM。界面只呈现任务状态。后台限并发执行解析和录制，异步读取进程输出，合并频繁的进度通知。
-- **解析**　调用应用内的 yt-dlp，读取结构化元数据。区分可录制格式、账号限制和直播状态。每个站点用授权样本验证，记录工具版本和能力。上游的 [`--live-from-start`](https://github.com/yt-dlp/yt-dlp#general-options) 仍属实验功能，不能单凭直播状态开放回看。
+- **解析**　抖音直播间使用独立的网页状态解析，其他站点调用应用内的 yt-dlp。区分可录制格式、账号限制和直播状态。每个站点用授权样本验证，记录工具版本和能力。上游的 [`--live-from-start`](https://github.com/yt-dlp/yt-dlp#general-options) 仍属实验功能，不能单凭直播状态开放回看。
 - **录制**　每路独立管理子进程、取消信号和输出文件。默认 MKV，兼容时采用 [FFmpeg 流复制](https://ffmpeg.org/ffmpeg.html#Streamcopy)。先写临时文件，停止时完成封装，用 [ffprobe](https://ffmpeg.org/ffprobe.html) 校验流与时长，成功后再改名。失败时保留片段，避免覆盖已有文件。
 - **隐私**　从首次接入外部进程起，只保留允许展示的日志字段，原始输出先脱敏再缓存。凭据不得出现在进程命令行、日志或错误报告中。选择记住账号时用 [Windows DPAPI 的 CurrentUser 范围](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 加密。限制临时文件访问权限，退出或异常重启时清理。
 - **组件**　首个验证包即固定随附工具的版本和校验值。更新时只处理应用自带的 yt-dlp，从[官方稳定版](https://github.com/yt-dlp/yt-dlp#update)获取文件，先用受信公钥核验[发布清单签名](https://github.com/yt-dlp/yt-dlp#release-files)，再比对 SHA-256。解析、录制均空闲后独占切换，运行版本自检，失败则恢复旧版。

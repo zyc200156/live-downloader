@@ -7,7 +7,7 @@ using LiveDownloader.Core.Logging;
 namespace LiveDownloader.Core.Recording;
 
 /// <summary>Downloads only the selected rendition. FFmpeg receives bytes, never the remote URL or request headers.</summary>
-internal sealed class MediaSource(LinkInput input, LogChannel log = default, bool? retry = null)
+internal sealed class MediaSource(LinkInput input, LogChannel log = default, bool? retry = null, HttpClient? client = null)
 {
     public LogChannel Log { get; } = log;
     public MediaRetry Retry { get; } = new(retry, log);
@@ -37,6 +37,10 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             if (url.Scheme is not ("http" or "https") || url.UserInfo.Length != 0)
                 throw new RecordingException("媒体地址不可用，请重新解析。");
 
+            // Apply the site boundary again after every redirect and to every HLS part.
+            if (Douyin.DouyinLink.IsPlatform(input.Address) && !Douyin.DouyinLink.MediaHost(url))
+                throw new RecordingException("抖音媒体地址超出支持范围，请重新解析或换一个画质。");
+
             bool local = input.Address.IsLoopback && url.IsLoopback &&
                 input.Address.Authority.Equals(url.Authority, StringComparison.OrdinalIgnoreCase);
             using var message = new HttpRequestMessage(HttpMethod.Get, url);
@@ -50,7 +54,7 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             }
             if (input.Account == null)
             {
-                message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.6");
+                message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.8");
                 if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
                     message.Headers.Referrer = new Uri(refLink.Address.GetLeftPart(UriPartial.Path));
                 if (track.Origin is { } origin && LinkInput.TryCreate(origin, out var page))
@@ -59,7 +63,7 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             else
             {
                 // Do not forward arbitrary metadata supplied by a signed-in page to its CDNs.
-                message.Headers.UserAgent.ParseAdd("LiveDownloader/0.6");
+                message.Headers.UserAgent.ParseAdd("LiveDownloader/0.8");
                 string origin = input.Address.GetLeftPart(UriPartial.Authority);
                 message.Headers.Referrer = new Uri(origin);
                 message.Headers.TryAddWithoutValidation("Origin", origin);
@@ -74,7 +78,7 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(ReadTimeout);
-            var response = await (local ? Local : Public).SendAsync(message, HttpCompletionOption.ResponseHeadersRead,
+            var response = await (client ?? (local ? Local : Public)).SendAsync(message, HttpCompletionOption.ResponseHeadersRead,
                 timeout.Token).ConfigureAwait(false);
             if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308 && response.Headers.Location is { } next)
             {

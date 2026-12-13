@@ -3,7 +3,8 @@ using System.Text;
 
 namespace LiveDownloader.Core.Accounts;
 
-public enum AccountSite { Bilibili, YouTube, Sample }
+// Numeric values are persisted in the encrypted account file.
+public enum AccountSite { Bilibili = 0, YouTube = 1, Sample = 2, Douyin = 3 }
 
 /// <summary>Rebuild every row and apply the same site, scope and lifetime checks to all formats.</summary>
 internal sealed partial class SiteCookies
@@ -65,6 +66,7 @@ internal sealed partial class SiteCookies
     {
         AccountSite.Bilibili => "bilibili.com",
         AccountSite.YouTube => "youtube.com",
+        AccountSite.Douyin => "douyin.com",
         AccountSite.Sample => "127.0.0.1",
         _ => throw new InvalidDataException()
     };
@@ -81,6 +83,7 @@ internal sealed partial class SiteCookies
         {
             AccountSite.Bilibili => uri.IdnHost is "live.bilibili.com" or "www.bilibili.com" or "bilibili.com",
             AccountSite.YouTube => uri.IdnHost is "youtube.com" or "www.youtube.com" or "m.youtube.com",
+            AccountSite.Douyin => Douyin.DouyinLink.Number(uri) != null,
             _ => false
         };
     }
@@ -140,7 +143,8 @@ internal sealed partial class SiteCookies
             {
                 if (Matches(AccountSite.Bilibili)) site = AccountSite.Bilibili;
                 else if (Matches(AccountSite.YouTube)) site = AccountSite.YouTube;
-                else throw new InvalidDataException("仅支持哔哩哔哩或 YouTube 的单站点授权。");
+                else if (Matches(AccountSite.Douyin)) site = AccountSite.Douyin;
+                else throw new InvalidDataException("仅支持哔哩哔哩、抖音或 YouTube 的单站点授权。");
             }
             if (!Matches(site.Value))
                 throw new InvalidDataException("包含其他站点的数据。请只导入同一平台的授权。");
@@ -188,6 +192,8 @@ internal sealed partial class SiteCookies
                 !request.AbsolutePath.StartsWith("/" + original.Segments[1], StringComparison.Ordinal)) return null;
         }
         else if (request.Scheme != "https" || !request.IsDefaultPort) return null;
+        if (Site == AccountSite.Douyin && (Douyin.DouyinLink.Number(request) == null ||
+            Douyin.DouyinLink.Number(request) != Douyin.DouyinLink.Number(original))) return null;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var pairs = _rows.Where(r => r.Live(now) && r.Applies(request)).OrderByDescending(r => r.Path.Length)
             .Select(r => r.Key + "=" + r.Value);

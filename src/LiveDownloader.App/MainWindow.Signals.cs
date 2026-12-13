@@ -58,6 +58,12 @@ public partial class MainWindow
             ShowError("创建测试直播时请选「仅公开内容」或有效的本机测试账号。");
             return;
         }
+        bool demo = sender == DouyinDemoButton;
+        if (demo && choice.Account != null)
+        {
+            ShowError("抖音离线样例不使用账号，请选择「仅公开内容」。");
+            return;
+        }
         int count = sender == GroupSignalButton ? 3 : 1;
         if (_signals.Count + count > Preferences.MaxRecordings || Board.AllCount + count > ViewModels.TaskBoard.MaxTasks)
         {
@@ -67,7 +73,7 @@ public partial class MainWindow
 
         using var opening = new CancellationTokenSource();
         _openingSignals = opening;
-        SignalPanel.IsEnabled = LinkBox.IsEnabled = AccountBox.IsEnabled = ConfirmButton.IsEnabled = false;
+        SignalPanel.IsEnabled = QuickImport.IsEnabled = LinkBox.IsEnabled = AccountBox.IsEnabled = ConfirmButton.IsEnabled = false;
         List<TestSignal> group = [];
         try
         {
@@ -75,7 +81,8 @@ public partial class MainWindow
             var library = _library ?? await Task.Run(() => new TestSignalLibrary(sample));
             if (opening.IsCancellationRequested || _closing) return;
             // The third channel lacks the higher rendition so the no-match case is reproducible.
-            for (int i = 0; i < count; i++) group.Add(new TestSignal(library, count == 3 && i < 2, choice.Account));
+            for (int i = 0; i < count; i++)
+                group.Add(new TestSignal(library, demo || count == 3 && i < 2, choice.Account, demo));
             int start = Board.AllCount;
             if (Board.Add(string.Join('\n', group.Select(s => s.Link)), choice.Account) is { } error)
             {
@@ -114,6 +121,6 @@ public partial class MainWindow
         if (_openingSignals == null) return;
         _openingSignals.Cancel();
         _openingSignals = null;
-        SignalPanel.IsEnabled = LinkBox.IsEnabled = AccountBox.IsEnabled = ConfirmButton.IsEnabled = true;
+        SignalPanel.IsEnabled = QuickImport.IsEnabled = LinkBox.IsEnabled = AccountBox.IsEnabled = ConfirmButton.IsEnabled = true;
     }
 }

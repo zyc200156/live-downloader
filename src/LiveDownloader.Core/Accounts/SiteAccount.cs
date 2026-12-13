@@ -48,6 +48,7 @@ public sealed class SiteAccount
     {
         AccountSite.Bilibili => "哔哩哔哩",
         AccountSite.YouTube => "YouTube",
+        AccountSite.Douyin => "抖音",
         _ => "本机测试"
     };
 }

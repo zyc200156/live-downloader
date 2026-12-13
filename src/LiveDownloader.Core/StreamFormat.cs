@@ -24,7 +24,8 @@ public sealed record StreamFormat(
     {
         get
         {
-            string size = Height is not null ? $"{Height}p" :
+            string size = Width is > 0 && Height > Width ? $"{Width} × {Height}" :
+                Height is not null ? $"{Height}p" :
                 Quality.Length > 0 ? Quality : "分辨率未知";
             string rate = DisplayFps is double n ? $"{n.ToString("0.##", CultureInfo.InvariantCulture)} fps" : "帧率未知";
             return string.Join(" · ", new[] { size, rate, Codec, Container }.Where(s => s.Length > 0));

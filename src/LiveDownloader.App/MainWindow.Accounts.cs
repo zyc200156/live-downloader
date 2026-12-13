@@ -100,7 +100,7 @@ public partial class MainWindow
     {
         AccountHint.Text = AccountBox.SelectedItem switch
         {
-            AccountChoice { Account: null } => "仅添加获准录制的直播。需要登录时可直接导入账号。请勿在链接框粘贴密码或 Cookie。",
+            AccountChoice { Account: null } => "仅添加获准录制的直播。抖音请用 live.douyin.com 的完整直播间链接。请勿粘贴密码或 Cookie。",
             AccountChoice { Account.IsSample: true } when _edited != null => "更换测试账号后，需在「添加直播」中创建新的测试直播。",
             AccountChoice { Account.IsSample: true } => "仅用于下方的本机测试直播。重新导入测试账号后，请重新添加测试直播。",
             AccountChoice { Account: { } site } => $"仅用于{site}的 HTTPS 直播间。解析、复核和录制将使用这个账号，请确认有权录制。",
@@ -143,7 +143,7 @@ public partial class MainWindow
         ImportModes.Visibility = allowSession ? Visibility.Visible : Visibility.Collapsed;
         bool preferFile = !allowSession || account is { Direct: false } ||
             forEditor && LinkInput.Lines(LinkBox.Text).FirstOrDefault() is { } line &&
-            LinkInput.TryCreate(line, out var input) && input.Host is "youtube.com" or "www.youtube.com" or "m.youtube.com";
+            LinkInput.TryCreate(line, out var input) && input.Host is "youtube.com" or "www.youtube.com" or "m.youtube.com" or "live.douyin.com";
         (preferFile ? FileMode : DirectMode).IsChecked = true;
         UpdateImportMode();
         DialogTitle.Text = account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";
@@ -160,7 +160,7 @@ public partial class MainWindow
         SessionValue.Clear();
         PendingSince = null;
         AccountFileHint.Text = "将一个授权文件拖到这里";
-        PlatformHint.Text = _changing == null ? "自动识别哔哩哔哩或 YouTube" : $"本次只替换 {_changing} 授权";
+        PlatformHint.Text = _changing == null ? "自动识别哔哩哔哩、抖音或 YouTube" : $"本次只替换 {_changing} 授权";
         Validation.Visibility = Visibility.Collapsed;
     }
 
