@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using LiveDownloader.App;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.App.Views;
 using LiveDownloader.Core;
@@ -19,6 +20,40 @@ internal static class MultiSignalChecks
         Assert.True(profile.TrySave(new(first, 0, RecordingLimit: 2), out _), "test profile");
         var probe = new YtDlpProbe(parser);
         var window = CreateWindow(profile, probe, new Recorder(probe, tools));
+        RecordingResult[] results;
+        try
+        {
+            results = await ExerciseAsync(window, first, second, root, tools, snapshots);
+        }
+        catch (Exception error)
+        {
+            // Report the original failure even if later teardown also fails. Never print task URLs.
+            Console.Error.WriteLine(error);
+            foreach (var card in window.Board.Cards)
+                Console.Error.WriteLine($"Channel {card.Number}: {card.Status} {card.ProgressLabel}");
+            foreach (var entry in window.Recordings.Entries)
+                Console.Error.WriteLine($"Result: {entry.Result.Outcome} {entry.Result.Message}");
+            throw;
+        }
+        finally
+        {
+            // A failed check may leave a recorder holding its .pending journal. Drain all jobs
+            // before the test folder is disposed, including when an assertion or a wait fails.
+            window.Recordings.Stop(window.Recordings.Stoppable);
+            window.Close();
+            await Until(() => !window.IsVisible, "release synthetic sources", timeoutSeconds: 60);
+            await window.Recordings.Completion.WaitAsync(TimeSpan.FromSeconds(60));
+        }
+
+        var restored = new HistoryStore(profile.HistoryDirectory).Load();
+        Assert.True(!restored.Incomplete && restored.Entries.Select(r => r.Id).Order().SequenceEqual(
+            results.Select(r => r.Id).Order()), "all three history items persisted");
+        Assert.Passed("three real concurrent recordings, slot changes, per-job paths, single/all stops, decode and handle release");
+    }
+
+    private static async Task<RecordingResult[]> ExerciseAsync(MainWindow window, string first, string second,
+        string root, string tools, string? snapshots)
+    {
         var view = Find<TaskView>(window, "TaskPage");
         var panel = Find<RecordingPanel>(window, "RecordPanel");
         var confirm = Find<Button>(window, "ConfirmButton");
@@ -65,7 +100,8 @@ internal static class MultiSignalChecks
         Assert.Passed("WPF three local HLS channels with real yt-dlp, two exact matches and one retained quality");
 
         Click(Find<Button>(view, "StartAllButton"));
-        await Until(() => confirm.IsEnabled, "2 parallel preflights");
+        // The real parser itself has a 45-second timeout on the hosted Windows desktop.
+        await Until(() => confirm.IsEnabled, "2 parallel preflights", timeoutSeconds: 60);
         Assert.Equal("开始 2 路", confirm.Content, "limit");
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         await Settle();
@@ -87,11 +123,13 @@ internal static class MultiSignalChecks
         await Settle();
         Assert.True(cards[2].CanRecord && center.Available == 1, "raising the limit does not auto-start");
         Click(ActionButton(view, cards[2], "RecordButton"));
-        await Until(() => confirm.IsEnabled, "remaining channel review");
+        await Until(() => confirm.IsEnabled, "remaining channel review", timeoutSeconds: 60);
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         Click(confirm);
-        await Until(() => cards.All(c => c.Status == "录制中" && !c.ProgressLabel.StartsWith("00:00:00")),
-            "real media on three independent FFmpeg processes");
+        await Until(() => center.Count != 3 || cards.All(c => c.CanSimulate),
+            "real media on three independent FFmpeg processes", timeoutSeconds: 60);
+        Assert.True(cards.All(c => c.CanSimulate && c.Status == "录制中"),
+            "three active channels with at least two seconds of written media");
         Assert.True(center.Count == 3 && board.RecordingCount == 3 && board.ReadyCount == 0 &&
             cards.Take(2).All(c => c.Destination == first) && cards[2].Destination == second, "locked paths");
         await Settle();
@@ -116,7 +154,8 @@ internal static class MultiSignalChecks
         Find<ComboBox>(window, "DropDuration").SelectedIndex = 1;
         await Settle();
         Click(confirm);
-        await Until(() => cards[1].IsRetrying, "second stream is reconnecting");
+        await Until(() => cards[1].IsRetrying || center.Count != 3, "second stream is reconnecting");
+        Assert.True(cards[1].IsRetrying && center.Count == 3, "retry holds all recording slots");
         var previous = cards[0].ProgressLabel;
         await Until(() => cards[0].ProgressLabel != previous, "first stream continues to receive media");
         Assert.True(cards[1].CanStop && cards[1].IsRetrying && !cards[0].IsRetrying && !cards[2].IsRetrying,
@@ -149,11 +188,6 @@ internal static class MultiSignalChecks
         }
         Assert.True(!Directory.EnumerateFiles(first, "*.part.*").Any() && !Directory.EnumerateFiles(second, "*.part.*").Any(),
             "no temporary files remain after successful finalization");
-        window.Close();
-        await Until(() => !window.IsVisible, "release synthetic sources");
-        var restored = new HistoryStore(profile.HistoryDirectory).Load();
-        Assert.True(!restored.Incomplete && restored.Entries.Select(r => r.Id).Order().SequenceEqual(
-            results.Select(r => r.Id).Order()), "all three history items persisted");
-        Assert.Passed("three real concurrent recordings, slot changes, per-job paths, single/all stops, decode and handle release");
+        return results;
     }
 }

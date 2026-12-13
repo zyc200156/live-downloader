@@ -204,12 +204,15 @@ internal static class RecordingWindowChecks
         return Parts(parent).Single(b => b.DataContext == card && b.Name == name);
     }
 
-    internal static async Task Until(Func<bool> predicate, string operation)
+    internal static async Task Until(Func<bool> predicate, string operation, double timeoutSeconds = 22.5)
     {
-        for (int i = 0; i < 450; i++)
+        // Retain the existing polling budget unless waiting for a real subprocess or for shutdown.
+        const int intervalMs = 50;
+        int attempts = (int)Math.Ceiling(timeoutSeconds * 1000 / intervalMs);
+        for (int i = 0; i < attempts; i++)
         {
             if (predicate()) return;
-            await Task.Delay(50);
+            await Task.Delay(intervalMs);
         }
         throw new TimeoutException(operation);
     }

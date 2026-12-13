@@ -27,6 +27,15 @@ internal static class Program
                 PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
+                if (args.Contains("--multi-signal-only"))
+                {
+                    await MultiSignalChecks.RunAsync(temp.Root,
+                        Option(args, "--media-tools") ?? throw new ArgumentException("Missing --media-tools"),
+                        Option(args, "--tool") ?? throw new ArgumentException("Missing --tool"), snapshots);
+                    Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                    app.Shutdown(0);
+                    return;
+                }
                 if (!args.Contains("--updates-only") && !args.Contains("--accounts-only"))
                     await DouyinChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"), snapshots);
                 if (args.Contains("--douyin-only"))
