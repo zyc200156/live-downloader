@@ -6,9 +6,9 @@
 
 [0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)。
 
-[安装与更新 #9 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)，测试者确认全部项目通过，未另列环境或版本。[账号最新反馈](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认原复测项目通过，单站点 TXT 兼容性和网页登录体验继续在 #8 处理。
+[安装与更新 #9 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)，测试者确认全部项目通过，未另列环境或版本。[账号早期复测](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认原复测项目通过，单站点 TXT 兼容性和网页登录体验继续在 #8 处理。
 
-[0.8.2 抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109) 已通过人工验证。公开与授权解析均可用。播放节点、同分辨率的不同档位及错误编号见[抖音直播](douyin.md)。[账号导入 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668547680) 的虚构样例通过，实站 TXT 已识别，含不兼容项，仍需确认导入结果。
+[0.8.2 抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109) 已通过人工验证。公开与授权解析均可用。播放节点、同分辨率的不同档位及错误编号见[抖音直播](douyin.md)。[账号导入 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668799025) 已能导入兼容记录并解析。实站匿名录制正常，授权录制遇到访问拒绝。
 
 ## 本轮开发
 
@@ -16,7 +16,7 @@
 
 | 开发步骤 | 验收重点 |
 | --- | --- |
-| [账号导入 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668612143) | 写清跳过和可导入的条数，明确下一步操作。网页登录需要平台注册应用、对应权限和回调服务，详见[登录范围](authorization.md#登录范围)。 |
+| [账号导入与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668851631) | 确认跳过条数，核对[房间资料、画质和录制结果](authorization.md#哔哩哔哩直播卡片与录制)。网页登录需要平台注册应用、对应权限和回调服务，详见[登录范围](authorization.md#登录范围)。 |
 | [抖音直播展示 #11](https://github.com/zyc200156/live-downloader/issues/11) | 公开和授权任务的标题、主播名和封面。授权资料只供当前任务界面显示。 |
 | [录制历史 #12](https://github.com/zyc200156/live-downloader/issues/12) | [单条和批量清除](windows.md#清除录制历史)，确认范围，保留录像和片段。 |
 

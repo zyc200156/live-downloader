@@ -31,6 +31,15 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
     public Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation) =>
         InspectAsync(input, cancellation, default);
 
+    public async Task<StreamInfo> InspectCardAsync(LinkInput input, CancellationToken cancellation, LogChannel log)
+    {
+        var info = await InspectAsync(input, cancellation, log).ConfigureAwait(false);
+        var card = await BilibiliRoomPage.CompleteAsync(input, info, cancellation).ConfigureAwait(false);
+        if (input.Account != null && input.Account.Read() == null)
+            return new(ProbeState.LoginRequired, "授权已变化或已过期，请重新选择账号。");
+        return card;
+    }
+
     public async Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation, LogChannel log)
     {
         if (input.AuthorizationError is { } problem) return new(ProbeState.LoginRequired, problem);
@@ -125,7 +134,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
                 return new(ProbeState.Failed, "站点返回的数据过大，请改用单个直播间链接。");
             if (input.Account != null && input.Account.Read() == null)
                 return new(ProbeState.LoginRequired, "授权已变化或已过期，请重新选择账号。");
-            return ProbeReader.Read(json.Text, await errors.ConfigureAwait(false), process.ExitCode, input.Account != null);
+            return ProbeReader.Read(json.Text, await errors.ConfigureAwait(false), process.ExitCode, input);
         }
         finally
         {

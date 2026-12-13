@@ -67,6 +67,13 @@ internal sealed class RecordingOrigin : IAsyncDisposable
             "-hls_segment_filename", "d%03d.ts", "delayed.m3u8"]);
     }
 
+    public async Task PrepareFragmentedAvcAsync()
+    {
+        await RunAsync(["-i", "test.flv", "-c", "copy", "-f", "hls", "-hls_time", "1", "-hls_list_size", "0",
+            "-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename",
+            "m%03d.m4s", "avc-fragmented.m3u8"]);
+    }
+
     public StreamInfo Info(int height = 180)
     {
         const string manifest = "http://example.test/source";

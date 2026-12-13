@@ -121,6 +121,31 @@ internal static class WindowChecks
 
     internal static async Task Settle() => await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
+    // Generated locally so neither the test nor its snapshots need a real person's photo.
+    internal static byte[] Poster()
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(62, 103, 148), Color.FromRgb(255, 194, 127), 90),
+                null, new Rect(0, 0, 640, 360));
+            dc.DrawEllipse(Brushes.PapayaWhip, null, new Point(448, 145), 60, 60);
+            dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(85, 103, 131)), null,
+                Geometry.Parse("M0 260 L170 95 290 220 340 180 520 274 640 160 640 360 0 360Z"));
+            dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(26, 65, 86)), null,
+                Geometry.Parse("M0 216 L120 252 235 193 435 310 640 180 640 360 0 360Z"));
+            dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(14, 40, 52)), null,
+                Geometry.Parse("M0 245 L250 299 398 282 530 312 640 275 640 360 0 360Z"));
+        }
+        var pixels = new RenderTargetBitmap(640, 360, 96, 96, PixelFormats.Pbgra32);
+        pixels.Render(visual);
+        var encoder = new JpegBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(pixels));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
     internal static void Capture(MainWindow window, string? folder, string name, double scale = 1)
         => CaptureElement((FrameworkElement)window.Content, folder, name, scale);
 

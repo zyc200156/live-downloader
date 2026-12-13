@@ -5,7 +5,7 @@ namespace LiveDownloader.Core;
 
 internal static class FormatReader
 {
-    public static IReadOnlyList<StreamFormat> Read(JsonElement root, bool authorized = false)
+    public static IReadOnlyList<StreamFormat> Read(JsonElement root, bool authorized = false, Uri? bilibili = null)
     {
         if (!root.TryGetProperty("formats", out var list) || list.ValueKind != JsonValueKind.Array)
             return [];
@@ -36,16 +36,19 @@ internal static class FormatReader
                 audioId = track.Text("format_id");
                 if (audioId == null)
                     continue;
-                audioTrack = Source(track, root, authorized);
+                audioTrack = Source(track, root, authorized, bilibili);
                 audioCodec = track.Text("acodec");
             }
 
             var fps = f.Number("fps");
+            string quality = bilibili != null ? BilibiliLive.Quality(f) :
+                authorized ? "" : Metadata.Display(f.Text("format_note"), 22) ?? "";
             formats.Add(new StreamFormat(f.Text("format_id")!, audioId, Pixels(f, "width"), Pixels(f, "height"),
-                fps is > 0 and <= 1000 ? fps : null, authorized ? "" : Metadata.Display(f.Text("format_note"), 22) ?? "",
+                fps is > 0 and <= 1000 ? fps : null, quality,
                 Codec(video), Container(f), f.Number("quality") ?? -1, f.Number("tbr") ?? 0)
             {
-                Sources = new MediaPair(Source(f, root, authorized), audioTrack),
+                Sources = new MediaPair(Source(f, root, authorized, bilibili), audioTrack),
+                VariantHint = bilibili != null && Pixels(f, "height") != null ? quality : "",
                 AudioCodec = audioCodec?.Split('.')[0].ToLowerInvariant() switch
                 {
                     "aac" or "mp4a" => "AAC", "mp3" => "MP3", "ac3" or "ac-3" => "AC3", _ => ""
@@ -63,11 +66,11 @@ internal static class FormatReader
             .ToList();
     }
 
-    private static MediaTrack Source(JsonElement format, JsonElement root, bool authorized)
+    private static MediaTrack Source(JsonElement format, JsonElement root, bool authorized, Uri? bilibili)
     {
         string? Header(string key)
         {
-            if (authorized) return null;
+            if (authorized && bilibili == null) return null;
             var value = format.TryGetProperty("http_headers", out var local) ? local.Text(key) : null;
             value ??= root.TryGetProperty("http_headers", out var shared) ? shared.Text(key) : null;
             return value is { Length: > 0 and <= 2048 } && !value.Any(char.IsControl) ? value : null;
@@ -75,6 +78,11 @@ internal static class FormatReader
         var address = new Uri(format.Text("url")!);
         bool isHls = format.Text("protocol") is "m3u8_native" or "m3u8" ||
             address.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase);
+        if (bilibili != null)
+            return new(address, isHls, BilibiliLive.ParserAgent(Header("User-Agent")), null, null)
+            {
+                BilibiliPage = bilibili
+            };
         return new(address, isHls, Header("User-Agent"), Header("Referer"), Header("Origin"));
     }
 

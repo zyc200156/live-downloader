@@ -49,7 +49,19 @@
 [{"domain":"live.bilibili.com","path":"/","name":"LD_DEMO","value":"demo-only","hostOnly":true,"session":true}]
 ```
 
-### 登录范围
+## 哔哩哔哩直播卡片与录制
+
+使用 `https://live.bilibili.com/数字房间号`。同一个房间可点卡片的编辑按钮更换解析账号。只选择自己有权访问和录制的内容。
+
+![自制样例，授权任务显示房间标题、主播、账号编号和画质](images/bilibili-room-preview.png)
+
+- **房间资料**　任务卡显示可用的标题、主播名和封面。主播名来自房间，登录账号仍显示本机编号。缺少资料时会尝试读取对应的公开房间页。补充请求和封面不带账号信息。缺失时保留占位，授权录制的文件名和历史仍使用「授权直播」与任务编号。
+- **选择画质**　按[解析器提供的档位](https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/yt_dlp/extractor/bilibili.py#L2453-L2510)选择。分辨率未知时仍可区分「超清」和「原画」。同档位的 HLS 和 FLV 分开显示，同一规格的备用节点合并。看到档位后仍需通过站点的媒体访问检查。
+- **访问被拒绝**　核对站点权限和链接有效期。若站点限制访问，请停止操作。反馈时仅说明公开或授权、档位、失败阶段（HLS 清单、HLS 分片或 FLV 媒体）和 HTTP 状态码。程序遇到 401 或 403 时不会自动切换账号、降档或重试。
+
+公开和授权模式均以去掉参数的房间页作为受支持的 HTTPS 媒体请求来源。每次跳转都会重新核对目标。账号信息按原站点范围处理，不转发到 `bilivideo.com`、`bilivideo.cn` 或封面站点。参见[域名资料](https://www.netify.ai/resources/applications/bilibili)和[媒体节点](https://www.netify.ai/resources/domains/bilivideo.cn)。
+
+## 登录范围
 
 - 应用不收集密码，不访问 Firefox、Chrome 或 Edge 已有配置，也不自动把网页登录状态转给录制工具。账号权限必须由本人明确选择。
 - **网页授权与个人信息**　[哔哩哔哩账号授权](https://bilibili.apifox.cn/doc-7492454)要求注册应用并获批对应权限。[网页接入流程](https://bilibili.apifox.cn/doc-885676)由服务端接收回调。本版未接入该服务，保留匿名编号，不读取个人资料。基本资料权限与访问、录制直播的权限需分别确认。后续接入将按 [RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252#section-8.12) 使用系统浏览器，不把应用密钥打入安装包。

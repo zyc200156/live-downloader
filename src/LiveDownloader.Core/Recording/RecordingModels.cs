@@ -69,6 +69,7 @@ internal sealed class MediaTrack(Uri address, bool hls, string? userAgent, strin
     public string? UserAgent { get; } = userAgent;
     public string? Referrer { get; } = referrer;
     public string? Origin { get; } = origin;
+    internal Uri? BilibiliPage { get; init; }
 
     public override string ToString() => IsHls ? "HLS" : "HTTP";
 }

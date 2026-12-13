@@ -27,6 +27,13 @@ internal static class Program
                 PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
+                if (args.Contains("--bilibili-only"))
+                {
+                    await BilibiliLiveChecks.RunAsync(temp.Root, Option(args, "--media-tools"), snapshots);
+                    Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--history-only"))
                 {
                     await HistoryClearChecks.RunAsync(temp.Root, snapshots);
@@ -59,6 +66,7 @@ internal static class Program
                     return;
                 }
                 await AccountChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
+                await BilibiliLiveChecks.RunAsync(temp.Root, Option(args, "--media-tools"), snapshots);
                 await AccountWindowChecks.RunAsync(temp.Root, snapshots);
                 if (Option(args, "--media-tools") is { } accountTools && Option(args, "--tool") is { } accountParser)
                     await AccountWindowChecks.RecordAsync(temp.Root, accountTools, accountParser, snapshots);

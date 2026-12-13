@@ -29,7 +29,7 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
     }
 
     private async Task<HttpResponseMessage> GetAsync(MediaTrack track, MediaPart part,
-        CancellationToken token, long resumeAt = 0, EntityTagHeaderValue? validator = null)
+        CancellationToken token, long resumeAt = 0, EntityTagHeaderValue? validator = null, bool playlist = false)
     {
         var url = part.Address;
         for (int i = 0; i < 5; i++)
@@ -52,7 +52,15 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                 if (auth.ForRequest(input.Address, url) is { } header)
                     message.Headers.TryAddWithoutValidation("Cookie", header);
             }
-            if (input.Account == null)
+            if (track.BilibiliPage is { } room)
+            {
+                // Use the same query-free room page for public and authorized reads.
+                // Only send it to the site's HTTPS media hosts, checked again on redirects.
+                message.Headers.UserAgent.ParseAdd(track.UserAgent ?? "LiveDownloader/0.9");
+                if (BilibiliLive.IsMediaHost(url) && room.AbsoluteUri == input.Address.GetLeftPart(UriPartial.Path))
+                    message.Headers.Referrer = room;
+            }
+            else if (input.Account == null)
             {
                 message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.8");
                 if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
@@ -95,6 +103,12 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                 if ((int)status is 408 or 429 or 500 or 502 or 503 or 504)
                     throw new HttpRequestException("暂时无法读取直播。", null, status);
                 Log.Write(LogLevel.ERROR, $"媒体请求失败  ·  HTTP {(int)status}");
+                if (track.BilibiliPage != null && status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    string mode = input.Account == null ? "公开" : "授权";
+                    string stage = playlist ? "HLS 清单" : track.IsHls ? "HLS 分片" : "FLV 媒体";
+                    throw new RecordingException($"{mode} · {stage}访问被拒绝（HTTP {(int)status}）。请核对站点权限和链接有效期后重新解析。");
+                }
                 throw new RecordingException(status switch
                 {
                     HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "媒体访问被拒绝，链接可能已经失效，请重新解析。",
@@ -127,7 +141,7 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(ReadTimeout);
-        using var response = await GetAsync(track, new(track.Address), timeout.Token).ConfigureAwait(false);
+        using var response = await GetAsync(track, new(track.Address), timeout.Token, playlist: true).ConfigureAwait(false);
         await response.Content.LoadIntoBufferAsync(ManifestBytes, timeout.Token).ConfigureAwait(false);
         string data = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
         return HlsPlaylist.Parse(response.RequestMessage!.RequestUri!, data);

@@ -10,7 +10,13 @@ public static class ProbeReader
 
     private static readonly StreamInfo Denied = new(ProbeState.LoginRequired, "未获访问权限，请检查账号有效期和会员权限。");
 
-    public static StreamInfo Read(string json, string diagnostics, int code, bool authorized = false)
+    public static StreamInfo Read(string json, string diagnostics, int code, bool authorized = false) =>
+        ReadCore(json, diagnostics, code, authorized, null);
+
+    internal static StreamInfo Read(string json, string diagnostics, int code, LinkInput input) =>
+        ReadCore(json, diagnostics, code, input.Account != null, input.Address);
+
+    private static StreamInfo ReadCore(string json, string diagnostics, int code, bool authorized, Uri? address)
     {
         StreamInfo Problem()
         {
@@ -34,7 +40,8 @@ public static class ProbeReader
                 title?.StartsWith(id, StringComparison.Ordinal) == true)
                 title = null;
             string? channel = authorized ? null : Metadata.Display(root.Text("channel") ?? root.Text("uploader"), 60);
-            var image = authorized ? null : Thumbnail(root);
+            var room = BilibiliLive.Page(address, root);
+            var image = authorized ? null : room == null ? Thumbnail(root) : BilibiliLive.Cover(root.Text("thumbnail"));
             var live = root.Text("live_status");
             bool restricted = root.Text("availability") is "needs_auth" or "subscriber_only" or "premium_only" or "private";
             StreamInfo info;
@@ -48,7 +55,7 @@ public static class ProbeReader
                 info = new(ProbeState.NotLive, "这是点播内容，请添加直播间链接。");
             else
             {
-                var formats = FormatReader.Read(root, authorized);
+                var formats = FormatReader.Read(root, authorized, room);
                 if (formats.Count == 0)
                 {
                     var known = restricted ? Login : FromError(diagnostics);
@@ -60,7 +67,9 @@ public static class ProbeReader
                 else
                     info = new(ProbeState.Unknown, "站点未说明是否正在直播，以下仅列出可用格式。", Formats: formats);
             }
-            // Never fetch an account-specific thumbnail or put private metadata into history.
+            if (room != null && info.State == ProbeState.Live && !restricted)
+                info = info with { Preview = BilibiliLive.Preview(root) };
+            // The card preview is separate from metadata used for history and file names.
             if (authorized) return info.State == ProbeState.LoginRequired ? Denied : info;
             return info with { Title = title, Channel = channel, Thumbnail = image };
         }

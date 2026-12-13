@@ -147,7 +147,7 @@ public sealed class TaskBoard : NotifyBase
                 Refresh();
                 var channel = _log?.ForTask(card.Number) ?? default;
                 channel.Parsed(ProbeState.Running);
-                result = await Task.Run(() => _probe.InspectAsync(input, token, channel), token);
+                result = await Task.Run(() => _probe.InspectCardAsync(input, token, channel), token);
             }
             finally { _slots.Release(); }
         }

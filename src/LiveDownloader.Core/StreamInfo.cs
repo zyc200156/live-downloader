@@ -41,4 +41,6 @@ public interface IStreamProbe
     Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation);
     Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken cancellation, LogChannel log) =>
         InspectAsync(input, cancellation);
+    Task<StreamInfo> InspectCardAsync(LinkInput input, CancellationToken cancellation, LogChannel log) =>
+        InspectAsync(input, cancellation, log);
 }
