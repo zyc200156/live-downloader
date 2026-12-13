@@ -1,15 +1,15 @@
-# Live Downloader · 直播下载器
+# Live Downloader
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.8.2 验证版** 修复部分抖音直播间显示「无可用格式」的问题，区分同分辨率的不同码率，并包含 TXT 导入修复。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.9.0 验证版** 改进哔哩哔哩授权录制和画质选择，补充哔哩哔哩与抖音的房间资料。可单条或批量清除历史，保留录像和片段。
 
 | 任选一份 | 下载 | 校验 |
 | --- | --- | --- |
-| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-Setup-x64.exe.sha256) |
-| 便携使用，完整解压后运行 | [便携 ZIP（117.0 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-win-x64.zip.sha256) |
+| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-Setup-x64.exe.sha256) |
+| 便携使用，完整解压后运行 | [便携 ZIP（117.0 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.0-preview.1/LiveDownloader-0.9.0-win-x64.zip.sha256) |
 
-[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.2-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
+[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.0-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-[0.8.2 抖音直播已通过人工验证](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109) · [账号导入复测](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668612143) · [后续开发](docs/development.md#本轮开发)
+**本版复测**　[账号与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7669331402) · [抖音房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7669331886) · [清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7669332452)
 
 ## 快速使用
 
@@ -22,12 +22,12 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 7. 断线自动重试默认开启。录制测试直播时可点「模拟断线」。短时断线后观察进度恢复，持续断线会在 3 次重试后保留已有片段。
 8. 在「运行日志」按级别和关键词筛选，点「导出日志」只保存匹配项。「导出原始日志」可预览并保存本次会话截至预览时的全部脱敏记录。退出后日志清空。
 9. 若有中断片段，到「录制历史」点「恢复片段」另存为新 MKV，原文件保留。恢复无法补回未录到的部分。退出后任务和临时目录设置清空，保存的偏好与历史保留。
-10. 开发版可以[单条或批量清除录制历史](docs/windows.md#清除录制历史)。录像和片段会保留，清除后不再显示这条历史的恢复入口。
+10. 可以[单条或批量清除录制历史](docs/windows.md#清除录制历史)。录像和片段会保留，清除后不再显示这条历史的恢复入口。
 
 ## 抖音直播
 
 - **离线试录**　按 `Ctrl+N`，链接留空，保持「仅公开内容」，点「抖音离线样例」。选择画质，录制 10 秒后在「录制历史」检查画面与声音。样例只使用模拟房间和自制音画。
-- **实际直播**　从电脑浏览器复制 `https://live.douyin.com/数字房间号`。仅录制本人有权访问和录制的未加密 HLS 或 FLV。相同规格会区分码率或档位，开录时重新核对。如提示无可用格式，反馈卡片上的 DY 编号即可。详见[链接范围、授权和常见提示](docs/douyin.md)。
+- **实际直播**　从电脑浏览器复制 `https://live.douyin.com/数字房间号`。仅录制本人有权访问和录制的未加密 HLS 或 FLV。公开与授权模式均可显示[房间资料](docs/douyin.md#直播间资料)。相同规格会区分码率或档位，开录时重新核对。如提示无可用格式，反馈卡片上的 DY 编号即可。详见[链接范围、授权和常见提示](docs/douyin.md)。
 
 ## 账号管理
 

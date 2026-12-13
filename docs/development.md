@@ -12,13 +12,13 @@
 
 ## 本轮开发
 
-在同一主线上按下表顺序合并。发布前复跑授权、抖音解析和录制、历史恢复以及安装测试。三个 Issue 使用同一版本，在各自的讨论下验收。
+[0.9.0 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.0-preview.1) 已合并下列三项，任选一个下载包即可。按[验证记录](windows.md#验证记录)复核构建，在对应 Issue 下单独验收。
 
 | 开发步骤 | 验收重点 |
 | --- | --- |
-| [账号导入与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668851631) | 确认跳过条数，核对[房间资料、画质和录制结果](authorization.md#哔哩哔哩直播卡片与录制)。网页登录需要平台注册应用、对应权限和回调服务，详见[登录范围](authorization.md#登录范围)。 |
-| [抖音直播展示 #11](https://github.com/zyc200156/live-downloader/issues/11) | 公开和授权任务的标题、主播名和封面。授权资料只供当前任务界面显示。 |
-| [录制历史 #12](https://github.com/zyc200156/live-downloader/issues/12) | [单条和批量清除](windows.md#清除录制历史)，确认范围，保留录像和片段。 |
+| [账号导入与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7669331402) | 确认跳过条数，核对[房间资料、画质和录制结果](authorization.md#哔哩哔哩直播卡片与录制)。网页登录需要平台注册应用、对应权限和回调服务，详见[登录范围](authorization.md#登录范围)。 |
+| [抖音直播展示 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7669331886) | 公开和授权任务的标题、主播名和封面。授权资料只供当前任务界面显示。 |
+| [录制历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7669332452) | [单条和批量清除](windows.md#清除录制历史)，确认范围，保留录像和片段。 |
 
 ## 开发阶段
 
