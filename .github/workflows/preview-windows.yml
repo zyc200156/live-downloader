@@ -1,71 +1,14 @@
-name: Verify HLS boundaries, recording names and Douyin refresh
+name: Hold preview for explicit service backoff checks
 on:
   push:
     branches: [preview-issues-8-13-14-r2]
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: windows-preview-issues-8-13-14-r2
   cancel-in-progress: true
 jobs:
-  publish:
-    if: github.repository == 'zyc200156/live-downloader'
-    runs-on: windows-2025
-    timeout-minutes: 75
-    defaults:
-      run:
-        shell: pwsh
+  hold:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: '10.0.405'
-      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
-        with:
-          msystem: UCRT64
-          release: false
-          update: true
-          cache: false
-          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
-      - name: Compile FFmpeg, run Windows tests and verify install, upgrade and uninstall
-        run: ./build/Publish.ps1 -TestClipboard -TestInstaller
-      - name: Publish installer, portable ZIP and both checksums
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $setup = '.artifacts/LiveDownloader-0.9.1-Setup-x64.exe'
-          $zip = '.artifacts/LiveDownloader-0.9.1-win-x64.zip'
-          $tag = 'v0.9.1-preview.1'
-          foreach ($file in $setup, $zip) {
-              $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
-              if ((Get-Content "$file.sha256" -Raw).Trim() -cne "$hash  $(Split-Path $file -Leaf)") {
-                  throw "Invalid package checksum for $file"
-              }
-          }
-          $installHash = (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()
-          $zipHash = (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
-          $body = @"
-          Windows 11 x64 HLS 录制、录像命名与抖音刷新验证版，任选下方一种方式。程序未签名，自带 .NET 运行时、yt-dlp、FFmpeg、ffprobe、测试信号和许可文件。
-
-          - **LiveDownloader-0.9.1-Setup-x64.exe** 可离线安装。为当前用户选择空目录，可选桌面快捷方式。升级或卸载前请先退出程序。保留录像、历史、偏好和已记住的加密授权。
-          - **LiveDownloader-0.9.1-win-x64.zip** 为便携版。完整解压到新的可写文件夹，运行 LiveDownloader.exe。
-
-          本版合并三项改动。安装版和便携版任选其一，均可复测全部项目。
-
-          - [HLS 录制 #8](https://github.com/zyc200156/live-downloader/issues/8) 从音画合一的分片 MP4 的首个可用关键帧开录，减少开头和末尾只剩声音的时间。提前下播时按有效音画时长保存。仍需原直播间复测。
-          - [录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13) 开录前预览文件名。授权任务可以勾选「授权录像用直播间标题命名」，也可在偏好设置中启用。默认匿名，开启后标题会写入文件名和历史。
-          - [抖音解析 #14](https://github.com/zyc200156/live-downloader/issues/14) 读取房间明确引用的播放资料。临时缺项可重试一次。重新解析同一场直播时保留匹配的选择，换场或原规格不可用时须重选。
-
-          [账号与画质](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/authorization.md) · [录像命名](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/windows.md#录像文件名) · [抖音刷新](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/douyin.md#过一段时间再开录)
-
-          仅处理获准访问和录制的直播。无需真实账号即可试用本机样例。未接入网页登录，不读取浏览器。请勿提交授权文件、Cookie、账号或私密链接。
-
-          **SHA-256**
-
-          - 安装 EXE  $installHash
-          - 便携 ZIP  $zipHash
-          "@
-          gh release create $tag $setup "$setup.sha256" $zip "$zip.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.9.1 · HLS 录制、录像命名与抖音刷新' --notes $body
-          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
+      - run: echo "Checking Retry-After before publishing the Windows preview."
