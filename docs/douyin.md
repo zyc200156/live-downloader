@@ -32,6 +32,16 @@
 
 [0.8.0 的反馈](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667614860)确认离线测试通过，授权任务却显示「无可用格式」。这条旧提示不能判断账号是否有效。复测时在仍开播且允许录制的同一房间中检查画质。若需比较模式，点任务的铅笔图标，明确选择「仅公开内容」或本人授权。程序不会在授权任务失败时自行切换模式。
 
+下面用同一份模拟直播间数据对照两个版本。两次测试均选用虚构授权，卡片上的匿名编号由各版本独立生成。实际画质和数量以房间提供的选项为准。
+
+**0.8.0** 显示「无可用格式」。
+
+![旧版任务卡显示无可用格式和重试按钮](images/douyin-0.8.0.png)
+
+**0.8.2** 显示「待录制」。点画质下拉框可核对协议和码率。
+
+![新版任务卡可选 8 种格式，当前为 720p HLS 4500 kbps](images/douyin-0.8.2.png)
+
 ## 实现与验证边界
 
 [随包 yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/yt_dlp/extractor/tiktok.py) 的 DouyinIE 匹配短视频。[抖音直播适配](../src/LiveDownloader.Core/Douyin/)独立读取网页返回的房间状态，参考 [Streamlink 对直播状态和网页数据的说明](https://github.com/streamlink/streamlink/blob/master/src/streamlink/plugins/douyin.py)。不执行网页脚本，不生成站点身份或请求额外权限。

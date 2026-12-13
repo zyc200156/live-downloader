@@ -23,6 +23,8 @@
 2. 第 8 行是一条含引号的虚构偏好。应见 `TXT-12`，直接确认不会新增账号。点「取消」即可结束预览。
 3. 如需试完整流程，再次选择样例，勾选「只导入兼容记录」，不勾选「在本机记住这个账号」，确认后列表标为「待站点验证」。点该行「退出」即可清理。不要用此样例访问真实站点。
 
+![虚构文件预览显示第 8 行不兼容，需单独勾选才可只导入兼容记录](images/authorization-preview.png)
+
 [Get cookies.txt LOCALLY 的格式定义](https://github.com/kairi003/Get-cookies.txt-LOCALLY/blob/master/src/modules/cookie_format.mjs)中，Netscape 和 Header 两种格式都可能以 `.txt` 结尾。程序只识别保留了站点和路径的 [Netscape 七列格式](https://everything.curl.dev/http/cookies/fileformat.html)。改扩展名无法补回缺失的范围。已支持 UTF-8 文件头、空行、注释、`#HttpOnly_` 前缀与小数秒。时间已过或内容为空的记录不导入，相同记录只保留一份。
 
 | 提示 | 建议 |
