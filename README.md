@@ -1,10 +1,10 @@
 # Live Downloader · 直播下载器
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.6.0** 新增账号管理。公开直播可直接解析。需要登录时，可选择本人有权使用的站点账号。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.6.1** 支持拖入文件、粘贴授权和在添加直播时直接导入。公开直播可直接解析。需要登录时，可选择本人有权使用的站点账号。
 
-[下载 Windows x64 验证包（约 114.4 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.6.0-preview.1/LiveDownloader-0.6.0-win-x64.zip) · [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.6.0-preview.1/LiveDownloader-0.6.0-win-x64.zip.sha256) · [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.6.0-preview.1)
+[下载 Windows x64 验证包（约 114.4 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.6.1-preview.1/LiveDownloader-0.6.1-win-x64.zip) · [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.6.1-preview.1/LiveDownloader-0.6.1-win-x64.zip.sha256) · [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.6.1-preview.1)
 
-[0.6.0 反馈与验收 #8](https://github.com/zyc200156/live-downloader/issues/8) · [上一版 0.5.0 已通过验收](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909) · [使用与构建](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
+[0.6.1 复测步骤 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839) · [0.6.0 本机验收通过](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) · [安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9) · [使用与构建](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
 
 ## 快速使用
 
@@ -21,7 +21,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 ## 账号管理
 
 - **本机试录**　点「账号管理 → 创建测试账号」，再按 `Ctrl+N`，选中刚创建的账号并点「添加测试直播」。测试直播不需要真实授权。
-- **使用站点账号**　支持哔哩哔哩或 YouTube 单站点授权文件。新任务默认「仅公开内容」。请只处理获准访问和录制的直播。文件通过检查后，实际权限仍以站点响应为准。
+- **使用站点账号**　拖入本人有权使用的单站点 TXT 或 JSON 文件，或点「粘贴授权」输入同格式文本。自动识别哔哩哔哩或 YouTube，确认后才导入。请留意剪贴板历史与同步。新任务默认「仅公开内容」。请只处理获准访问和录制的直播。文件通过检查后，实际权限仍以站点响应为准。
 - **本机保存**　默认仅本次有效，选择记住后由当前 Windows 用户加密保存。解析器在受限目录使用临时明文副本，结束后清理。详见[使用说明与测试边界](docs/windows.md)。
 
 支持未加密的 HLS 和 HTTP-FLV。「从头开始」取决于能否确认开播分片。平台、地区和登录限制会影响可用格式。请勿在链接框或反馈里填写密码、Cookie 或授权文件内容。

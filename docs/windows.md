@@ -85,7 +85,13 @@
 
 ## 验证记录
 
+### 0.6.1 账号导入与进度条
+
+[复测包、虚构样例和检查清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839) · [源码](https://github.com/zyc200156/live-downloader/tree/8ecf1c97c94c391572dfd6b652b6f1170ca80014) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49065068040)。GitHub 通过 56 组检查，包含系统剪贴板的粘贴预览和取消。重新下载并核对 164 个源码文件、20 个包内文件和 11 项固定哈希，54 组本地回归通过。用虚构授权检查了导入、取消、替换和加密重启，并在 840 × 520 窗口和 175% 离屏渲染中核对进度条间距。真实站点未测。
+
 ### 0.6.0 账号管理与授权解析
+
+[人工验证通过](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424)，真实站点未测。
 
 [验证包与 SHA-256](https://github.com/zyc200156/live-downloader/releases/tag/v0.6.0-preview.1)由 [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49016785138)生成。[本步源码](https://github.com/zyc200156/live-downloader/tree/f86b805ebee39021c988dc42440b82eb054b6c04)与[发布分支](https://github.com/zyc200156/live-downloader/blob/b28401ae0dcd26454cbe1f1c4342b0bb9b3ca289/.github/workflows/preview-windows.yml)仅相差发布工作流。GitHub 通过 54 组检查。重新下载后核对 ZIP、校验文件、20 个包内文件及 11 项固定哈希。用全新下载的源码和发布组件通过 53 组本地检查。
 
