@@ -26,7 +26,7 @@
 
 | 验收清单 | 主要检查 | 说明 |
 | --- | --- | --- |
-| [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10) | 原问题房间的公开与授权解析、画质、开录复核和短时试录。 | [直播间范围](douyin.md) |
+| [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668144815) | 原问题房间的公开与授权解析、画质、开录复核和短时试录。 | [直播间范围](douyin.md) |
 | [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152) | 首次拖入、文件预览、不兼容提示、取消和单站点 TXT 复测。 | [授权与退出](authorization.md) |
 
 ## 开发阶段

@@ -104,6 +104,14 @@
 
 ## 验证记录
 
+### 0.8.2 抖音直播复测
+
+[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668144815) · [源码](https://github.com/zyc200156/live-downloader/tree/5e07a10ce003fb2cf2745eb6e9f30828ec58d102) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49079048903)。GitHub 通过 84 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 196 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 80 组检查。
+
+用同一份公开页面对照，0.8.0 无格式，0.8.2 显示 HLS 和 FLV 各 4 个。测试用虚构授权和本机信号模拟切换播放节点，检查开录复核、录制、解码、重定向及日志。未使用真实账号，未请求实际直播间的媒体。用发布组件离线试录 180p 和 360p，10 秒限时与手动停止共 4 份 MKV 均通过音视频解码。
+
+[首次构建](https://github.com/zyc200156/live-downloader/actions/runs/49079048903/job/150969648907)在第三路复核时超时，[同一提交重跑](https://github.com/zyc200156/live-downloader/actions/runs/49079048903/job/150972487873)通过。本机三路并发连续 5 轮通过，原始超时原因未复现。[后续测试改动](https://github.com/zyc200156/live-downloader/commit/1784c25f7bdd0703c3d8e04c3184763b5db52df1)区分复核被拒和等待超时，已另测整批被拒、单路被拒和第三路延迟 32 秒。
+
 ### 0.8.1 授权文件复测
 
 [下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152) · [源码](https://github.com/zyc200156/live-downloader/tree/d617f0bdf78036911fcd162d8b6b413fa6194f13) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49077878273)。GitHub 通过 81 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 195 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 77 组检查。

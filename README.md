@@ -1,15 +1,15 @@
 # Live Downloader · 直播下载器
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.8.1 验证版** 改进单站点 TXT 导入。直接选文件或拖入即可核对平台、可导入条数和不兼容行。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.8.2 验证版** 修复部分抖音直播间显示「无可用格式」的问题，区分同分辨率的不同码率，并包含 TXT 导入修复。
 
 | 任选一份 | 下载 | 校验 |
 | --- | --- | --- |
-| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.8.1-preview.1/LiveDownloader-0.8.1-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.8.1-preview.1/LiveDownloader-0.8.1-Setup-x64.exe.sha256) |
-| 便携使用，完整解压后运行 | [便携 ZIP（116.9 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.8.1-preview.1/LiveDownloader-0.8.1-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.8.1-preview.1/LiveDownloader-0.8.1-win-x64.zip.sha256) |
+| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-Setup-x64.exe.sha256) |
+| 便携使用，完整解压后运行 | [便携 ZIP（117.0 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.8.2-preview.1/LiveDownloader-0.8.2-win-x64.zip.sha256) |
 
-[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.1-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
+[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.2-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-**待复测**　[账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152) · [抖音直播 #10 的实站反馈](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667614860)
+**待复测**　[抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668144815) · [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152)。两项均可使用 0.8.2。
 
 ## 快速使用
 
@@ -26,7 +26,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 ## 抖音直播
 
 - **离线试录**　按 `Ctrl+N`，链接留空，保持「仅公开内容」，点「抖音离线样例」。选择画质，录制 10 秒后在「录制历史」检查画面与声音。样例只使用模拟房间和自制音画。
-- **实际直播**　从电脑浏览器复制 `https://live.douyin.com/数字房间号`。仅录制本人有权访问和录制的未加密 HLS 或 FLV。网页可能只提供部分画质，开录时会重新核对。详见[链接范围、授权和常见提示](docs/douyin.md)。
+- **实际直播**　从电脑浏览器复制 `https://live.douyin.com/数字房间号`。仅录制本人有权访问和录制的未加密 HLS 或 FLV。相同规格会区分码率或档位，开录时重新核对。如提示无可用格式，反馈卡片上的 DY 编号即可。详见[链接范围、授权和常见提示](docs/douyin.md)。
 
 ## 账号管理
 
