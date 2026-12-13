@@ -9,7 +9,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 
 [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.0-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-**人工验收**　[抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) · [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) · [安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312)
+**待人工验证**　[抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) · [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861)
 
 ## 快速使用
 

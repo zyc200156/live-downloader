@@ -1,6 +1,6 @@
 # Windows 安装与 yt-dlp 更新
 
-[首页](../README.md) · [使用与测试](windows.md) · [验收 #9](https://github.com/zyc200156/live-downloader/issues/9)
+[首页](../README.md) · [使用与测试](windows.md) · [人工验收通过 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)
 
 ## 选择下载包
 

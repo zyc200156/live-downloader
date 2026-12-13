@@ -105,11 +105,15 @@
 
 ### 0.7.1 账号授权与退出
 
+[本轮人工反馈](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认列表内检查项通过，另报哔哩哔哩单站点 TXT 导入失败，并希望简化网页登录。#8 保持开放。
+
 [下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) · [源码](https://github.com/zyc200156/live-downloader/tree/a967b816602c4be16a23e0086177ddcd9c5cdd03) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49071031682)。GitHub 通过 69 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 182 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 65 组检查。在临时 Windows 桌面验证剪贴板、拒绝多行粘贴、闲置清理、批量退出和重启。授权测试均使用虚构数据，真实站点登录未测。
 
 ### 0.7.0 Windows 安装与组件更新
 
-[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [源码](https://github.com/zyc200156/live-downloader/tree/bc197257469674f2606fb7b55f2dfe30574c7fac) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49069196688)。GitHub Windows Server 2025 临时环境通过 65 组检查，含中文安装目录、非空目录保护、快捷方式、模拟旧版 0.6.99 升级、同版本修复、运行保护、卸载和保留文件解码。已从发布页重下 EXE、ZIP 和两份校验文件，核对 180 个源码文件、21 个包内文件、12 项固定哈希和程序版本。用下载的源码和随包工具在 Windows 本机复跑 61 组全部通过。另测 yt-dlp 官方 2026.12.06 → 2026.12.12 更新、签名、重启和损坏回退。Windows 11 图形安装流程仍需人工确认。
+[人工验收通过](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)。测试者确认所有项目均通过，未另列具体版本与环境。
+
+[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [源码](https://github.com/zyc200156/live-downloader/tree/bc197257469674f2606fb7b55f2dfe30574c7fac) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49069196688)。GitHub Windows Server 2025 临时环境通过 65 组检查，含中文安装目录、非空目录保护、快捷方式、模拟旧版 0.6.99 升级、同版本修复、运行保护、卸载和保留文件解码。已从发布页重下 EXE、ZIP 和两份校验文件，核对 180 个源码文件、21 个包内文件、12 项固定哈希和程序版本。用下载的源码和随包工具在 Windows 本机复跑 61 组全部通过。另测 yt-dlp 官方 2026.12.06 → 2026.12.12 更新、签名、重启和损坏回退。实际验证环境以测试者回复为准。
 
 ### 0.6.1 账号导入与进度条
 

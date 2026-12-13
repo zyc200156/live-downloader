@@ -6,15 +6,16 @@
 
 [0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)。
 
+[安装与更新 #9 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)，测试者确认全部项目通过，未另列环境或版本。[账号最新反馈](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认原复测项目通过，单站点 TXT 兼容性和网页登录体验继续在 #8 处理。
+
 ## 待人工验证
 
-[0.8.0 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.0-preview.1) 包含下列三项，下载一次即可。验证安装流程请选 EXE。反馈留在对应 Issue，注明实际版本，未测试的项目请单独标出。
+[0.8.0 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.0-preview.1) 包含下列两项，下载一次即可。反馈留在对应 Issue，注明实际版本，未测试的项目请单独标出。
 
 | 验收清单 | 主要检查 | 说明 |
 | --- | --- | --- |
 | [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) | 离线样例、画质、限时和手动停止。真实站点由获准的使用者选测。 | [直播间范围](douyin.md) |
 | [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) | 哔哩哔哩直接授权、切换方式、闲置和手动退出本机。 | [授权与退出](authorization.md) |
-| [安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) | 离线安装、自选目录、升级和卸载、解析器更新及数据保留。 | [安装与更新](installation.md) |
 
 ## 开发阶段
 
