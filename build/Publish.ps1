@@ -120,6 +120,9 @@ try {
     Copy-Item -LiteralPath "$desktop/LICENSE" -Destination "$licenses/windowsdesktop-LICENSE.txt"
     Copy-Item -LiteralPath "$cache/wpf-notices.txt", "$cache/winforms-notices.txt", "$cache/yt-dlp-THIRD_PARTY_LICENSES.txt" -Destination $licenses
     Copy-Item -LiteralPath "$cache/yt-dlp-LICENSE" -Destination "$licenses/yt-dlp-LICENSE.txt"
+    $web = Join-Path $env:NUGET_PACKAGES "microsoft.web.webview2/1.0.4370.26"
+    Copy-Item -LiteralPath "$web/LICENSE.txt" -Destination "$licenses/WebView2-LICENSE.txt"
+    Copy-Item -LiteralPath "$web/NOTICE.txt" -Destination "$licenses/WebView2-NOTICE.txt"
     Copy-Item -LiteralPath "$root/src/LiveDownloader.Core/Accounts/Suffixes/MPL-2.0.txt" -Destination "$licenses/public-suffix-list-MPL-2.0.txt"
     Copy-Item -LiteralPath "$root/design/review/LICENSE-lucide.txt", "$PSScriptRoot/SOURCES.txt" -Destination $licenses
     Copy-Item -LiteralPath "$env:NUGET_PACKAGES/bouncycastle.cryptography/2.7.0/LICENSE.md" -Destination "$licenses/BouncyCastle-LICENSE.md"

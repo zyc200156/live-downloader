@@ -19,7 +19,7 @@ internal static partial class WebsiteChecks
     private const string Cover = "https://static-cdn.jtvnw.net/previews-ttv/test.jpg";
     private const string Title = "山间日落 · 音乐直播";
     private const string Host = "演示频道";
-    private const string Json = """
+    internal const string Json = """
         {
             "extractor_key":"TwitchStream","id":"test-broadcast","webpage_url":"https://www.twitch.tv/synthetic",
             "live_status":"is_live","availability":"public","title":"山间日落 · 音乐直播","channel":"","uploader":"演示频道",

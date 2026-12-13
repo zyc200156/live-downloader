@@ -38,6 +38,8 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                 throw new RecordingException("媒体地址不可用，请重新解析。");
 
             // Apply the site boundary again after every redirect and to every HLS part.
+            if (input.Account?.IsWeb == true && track.BilibiliPage != null && !BilibiliLive.IsMediaHost(url))
+                throw new RecordingException("哔哩哔哩媒体地址超出支持范围，请重新解析或换一个画质。");
             if (Douyin.DouyinLink.IsPlatform(input.Address) && !Douyin.DouyinLink.MediaHost(url))
                 throw new RecordingException("抖音媒体地址超出支持范围，请重新解析或换一个画质。");
 
@@ -57,7 +59,9 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                 // Use the same query-free room page for public and authorized reads.
                 // Only send it to the site's HTTPS media hosts, checked again on redirects.
                 message.Headers.UserAgent.ParseAdd(track.UserAgent ?? PublicNetwork.UserAgent);
-                if (BilibiliLive.IsMediaHost(url) && room.AbsoluteUri == input.Address.GetLeftPart(UriPartial.Path))
+                if (BilibiliLive.IsMediaHost(url) && (room.AbsoluteUri == input.Address.GetLeftPart(UriPartial.Path) ||
+                    input.Account?.IsWeb == true && BilibiliLive.Number(room) is { } id &&
+                    BilibiliLive.Number(input.Address) == id))
                     message.Headers.Referrer = room;
             }
             else if (input.Account == null)

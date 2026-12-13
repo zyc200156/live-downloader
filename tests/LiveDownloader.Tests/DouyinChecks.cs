@@ -14,7 +14,7 @@ internal static partial class DouyinChecks
     private const string AccountText = FileHeader + ".douyin.com\tTRUE\t/\tTRUE\t0\tLD_Demo\t" + Dummy + "\n";
     private static readonly LinkInput Input = Link(Room);
 
-    private static string Page(int status = 2, string room = Number, string session = "456", object? streams = null,
+    internal static string Page(int status = 2, string room = Number, string session = "456", object? streams = null,
         int paid = 0, bool login = false)
     {
         streams ??= Maps();

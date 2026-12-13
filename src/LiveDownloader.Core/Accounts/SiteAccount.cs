@@ -12,9 +12,10 @@ public sealed class SiteAccount
     internal string SiteKey { get; }
     public bool Remembered => Revision != null;
     public bool Direct { get; }
+    public bool IsWeb { get; }
     internal long LastUse { get; set; } = Environment.TickCount64;
     public bool IsSample => Site == AccountSite.Sample;
-    public bool Revoked => Volatile.Read(ref _data) == null;
+    public bool Revoked => Volatile.Read(ref _data) is null or { Web.Closed: true };
     public bool Expired => _expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     public bool Available => !Revoked && !Expired;
     public DateTimeOffset? Expires => _expiry is { } e ? DateTimeOffset.FromUnixTimeSeconds(e) : null;
@@ -29,11 +30,13 @@ public sealed class SiteAccount
         Site = jar.Site;
         SiteKey = jar.SiteKey;
         Direct = jar.Direct;
+        IsWeb = jar.Web != null;
         Revision = revision;
     }
 
     public bool Accepts(Uri address) => SiteCookies.ValidEntry(Site, address, SiteKey) &&
-        (!Direct || address.IdnHost == "live.bilibili.com");
+        (!Direct || address.IdnHost == "live.bilibili.com") &&
+        (!IsWeb || WebRoomProbe.Room(Site, address) != null);
     internal SiteCookies? Read()
     {
         if (Expired || Revoked) return null;
@@ -44,7 +47,7 @@ public sealed class SiteAccount
         }
         return Volatile.Read(ref _data);
     }
-    internal void Revoke() => Interlocked.Exchange(ref _data, null);
+    internal void Revoke() => Interlocked.Exchange(ref _data, null)?.Web?.Dispose();
 
     public override string ToString() => WebsiteDomains.Label(SiteKey);
 }

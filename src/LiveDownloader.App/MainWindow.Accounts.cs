@@ -15,7 +15,7 @@ public partial class MainWindow
     private sealed record AccountChoice(SiteAccount? Account)
     {
         public override string ToString() => Account == null ? "仅公开内容" :
-            $"{Account}  ·  {Account.Number}  ·  {(Account.Remembered ? "本机加密保存" : "仅本次使用")}";
+            $"{Account}  ·  {Account.Number}  ·  {(Account.IsWeb ? "网页登录" : Account.Remembered ? "本机加密保存" : "仅本次使用")}";
     }
 
     private readonly DispatcherTimer _expiry = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -32,6 +32,7 @@ public partial class MainWindow
         Accounts.Load();
         AccountPage.Refresh(Accounts);
         AccountPage.ImportRequested += ShowImport;
+        AccountPage.WebRequested += () => OpenWebsite(false);
         AccountPage.FilesDropped += DropAuthorization;
         AccountPage.FileRequested += () =>
         {
@@ -126,7 +127,46 @@ public partial class MainWindow
     private void ShowImport(SiteAccount? account, bool sample)
     {
         if (Overlay.IsVisible || _closing || !CanChange(account)) return;
-        BeginImport(account, sample, false);
+        if (account?.IsWeb == true) OpenWebsite(false, account);
+        else BeginImport(account, sample, false);
+    }
+
+    private readonly string _webFolder;
+    internal Func<string, AccountSite?, WebLoginWindow> CreateWebWindow { get; set; } =
+        (folder, site) => new WebLoginWindow(folder, site);
+
+    private void WebForEditor(object sender, RoutedEventArgs e) => OpenWebsite(true);
+
+    private void OpenWebsite(bool editor, SiteAccount? previous = null)
+    {
+        if (_closing || (editor ? !LinkPanel.IsVisible : Overlay.IsVisible) || !CanChange(previous)) return;
+        var dialog = CreateWebWindow(_webFolder, previous?.Site);
+        dialog.Owner = this;
+        dialog.ShowDialog();
+        if (!dialog.Accepted || _closing || previous != null && !Accounts.Items.Contains(previous))
+        {
+            dialog.Dispose();
+            return;
+        }
+        SiteAccount account;
+        try { account = Accounts.OpenWeb(dialog, previous); }
+        catch (InvalidOperationException)
+        {
+            dialog.Dispose();
+            NotifyUser("会话已失效，请重新网页登录。");
+            return;
+        }
+        Session.ForTask().AccountChanged(false);
+        AccountPage.Refresh(Accounts);
+        Board.InvalidateAccounts();
+        if (editor)
+        {
+            FillChoices(_edited);
+            AccountBox.SelectedItem = AccountBox.Items.OfType<AccountChoice>().Single(c => c.Account == account);
+            LinkBox.Focus();
+        }
+        else NotifyUser(previous == null ? "已添加网页会话。添加直播时请选择此账号验证权限。" :
+            "已更新网页会话，请为原任务重新选择账号。");
     }
 
     private void ImportForEditor(object sender, RoutedEventArgs e)
@@ -146,7 +186,7 @@ public partial class MainWindow
         ImportModes.Visibility = allowSession ? Visibility.Visible : Visibility.Collapsed;
         bool preferFile = !allowSession || account is { Direct: false } ||
             forEditor && LinkInput.Lines(LinkBox.Text).FirstOrDefault() is { } line &&
-            LinkInput.TryCreate(line, out var input) && input.Host is "youtube.com" or "www.youtube.com" or "m.youtube.com" or "live.douyin.com";
+            LinkInput.TryCreate(line, out var input) && input.Host is not ("live.bilibili.com" or "bilibili.com" or "www.bilibili.com");
         (preferFile ? FileMode : DirectMode).IsChecked = true;
         UpdateImportMode();
         DialogTitle.Text = account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";

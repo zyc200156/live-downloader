@@ -22,6 +22,7 @@ internal sealed class AccountTransfer : IDisposable
 
     public static AccountTransfer Begin(SiteAccount account)
     {
+        if (account.IsWeb) throw new InvalidOperationException();
         var data = account.Read() ?? throw new InvalidOperationException();
         account.Owner.EnsureProfile();
         string root = account.Owner.TransferDirectory;

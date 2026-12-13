@@ -34,7 +34,8 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
     public async Task<StreamInfo> InspectCardAsync(LinkInput input, CancellationToken cancellation, LogChannel log)
     {
         var info = await InspectAsync(input, cancellation, log).ConfigureAwait(false);
-        var card = await BilibiliRoomPage.CompleteAsync(input, info, cancellation).ConfigureAwait(false);
+        var card = input.Account?.IsWeb == true ? info :
+            await BilibiliRoomPage.CompleteAsync(input, info, cancellation).ConfigureAwait(false);
         if (input.Account != null && input.Account.Read() == null)
             return new(ProbeState.LoginRequired, "授权已变化或已过期，请重新选择账号。");
         return card;
@@ -57,6 +58,8 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         try
         {
             token.ThrowIfCancellationRequested();
+            if (input.Account?.IsWeb == true)
+                return await WebRoomProbe.InspectAsync(input, token, log).ConfigureAwait(false);
             if (DouyinDemo.Inspect(input) is { } sample) return sample;
             if (DouyinLink.IsPlatform(input.Address))
                 return await Rooms.InspectAsync(input, token, log).ConfigureAwait(false);

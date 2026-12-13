@@ -27,6 +27,13 @@ internal static class Program
                 PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
+                if (args.Contains("--web-only"))
+                {
+                    await WebSessionChecks.RunAsync(temp.Root, snapshots, Option(args, "--media-tools"));
+                    Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--sites-only"))
                 {
                     await WebsiteChecks.RunAsync(temp.Root, snapshots);
@@ -74,6 +81,7 @@ internal static class Program
                     app.Shutdown(0);
                     return;
                 }
+                await WebSessionChecks.RunAsync(temp.Root, snapshots, Option(args, "--media-tools"));
                 await AccountChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
                 await WebsiteChecks.RunAsync(temp.Root, snapshots);
                 await BilibiliLiveChecks.RunAsync(temp.Root, Option(args, "--media-tools"), snapshots);

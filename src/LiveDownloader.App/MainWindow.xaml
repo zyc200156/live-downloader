@@ -196,6 +196,8 @@
                             <TextBlock Text="解析账号" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
                             <Button x:Name="QuickImport" DockPanel.Dock="Right" Margin="8,0,0,0" Content="导入账号"
                                     Style="{StaticResource Compact}" Click="ImportForEditor" AutomationProperties.Name="导入并选用账号"/>
+                            <Button x:Name="QuickWeb" DockPanel.Dock="Right" Margin="8,0,0,0" Content="网页登录"
+                                    Style="{StaticResource Compact}" Click="WebForEditor" AutomationProperties.Name="网页登录并选用"/>
                             <ComboBox x:Name="AccountBox" SelectionChanged="AccountChanged" AutomationProperties.Name="解析账号"/>
                         </DockPanel>
                         <DockPanel Margin="0,11,0,0">
@@ -349,7 +351,7 @@
                     </StackPanel>
                     <StackPanel x:Name="RemoveAccountPanel" Visibility="Collapsed">
                         <TextBlock x:Name="RemoveAccountText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,9"/>
-                        <TextBlock Text="退出后会清除本程序保存的相应授权。关联任务需重新选账号，保留原文件和录制结果。浏览器和平台上的登录不受影响。"
+                        <TextBlock Text="退出后会清除本程序保存的相应授权。关联任务需重新选账号，保留原文件和录制结果。本次网页登录窗口会关闭，日常浏览器和站点账号不受影响。"
                                    Style="{StaticResource Secondary}"/>
                     </StackPanel>
                     <StackPanel x:Name="TemporaryPanel" Visibility="Collapsed">

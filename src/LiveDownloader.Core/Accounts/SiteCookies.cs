@@ -32,7 +32,8 @@ internal sealed partial class SiteCookies
 
     public AccountSite Site { get; }
     internal bool Direct { get; private set; }
-    public long? LastExpiry => _rows.Any(r => r.Expires == 0) ? null : _rows.Max(r => r.Expires);
+    internal IWebRoomSession? Web { get; private init; }
+    public long? LastExpiry => Web != null || _rows.Any(r => r.Expires == 0) ? null : _rows.Max(r => r.Expires);
 
     internal string SiteKey { get; }
 
@@ -41,6 +42,10 @@ internal sealed partial class SiteCookies
         Site = site;
         SiteKey = key ?? Domain(site);
     }
+
+    internal static SiteCookies Browser(IWebRoomSession session) =>
+        session.Site is AccountSite.Bilibili or AccountSite.Douyin && !session.Closed
+            ? new(session.Site) { Web = session } : throw new InvalidOperationException("网页会话不可用。");
 
     // A value supplied by the user for live playback. Never widen the scope to all of bilibili.com.
     internal static SiteCookies BilibiliSession(string text)
@@ -112,6 +117,7 @@ internal sealed partial class SiteCookies
     // Always narrow real credentials to HTTPS, even when the imported record was not marked Secure.
     public byte[] Export(bool includeExpired)
     {
+        if (Web != null) throw new InvalidOperationException("网页会话仅在站点窗口内使用。");
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var output = new StringBuilder(Header).Append('\n');
         foreach (var row in _rows.Where(r => includeExpired || r.Live(now)))
@@ -127,7 +133,7 @@ internal sealed partial class SiteCookies
 
     public string? ForRequest(Uri original, Uri request)
     {
-        if (!ValidEntry(Site, original, SiteKey) || !request.IsAbsoluteUri || request.UserInfo.Length != 0) return null;
+        if (Web != null || !ValidEntry(Site, original, SiteKey) || !request.IsAbsoluteUri || request.UserInfo.Length != 0) return null;
         if (Site == AccountSite.Sample)
         {
             if (request.Scheme != original.Scheme || request.Authority != original.Authority ||

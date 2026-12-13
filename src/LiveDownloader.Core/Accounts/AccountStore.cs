@@ -72,11 +72,19 @@ public sealed class AccountStore(string directory, IAccountProtection protection
         return Add(import.Data, remember, previous);
     }
 
+    public SiteAccount OpenWeb(IWebRoomSession session, SiteAccount? previous = null)
+    {
+        if (previous is { IsWeb: false } || _items.Any(a => a.IsWeb && a.Read()?.Web == session))
+            throw new InvalidOperationException("请新建网页会话。");
+        return Add(SiteCookies.Browser(session), false, previous);
+    }
+
     public SiteAccount CreateSample(DateTimeOffset end, bool remember, SiteAccount? previous = null) =>
         Add(SiteCookies.Sample(end), remember, previous);
 
     private SiteAccount Add(SiteCookies jar, bool remember, SiteAccount? previous)
     {
+        if (jar.Web != null && remember) throw new InvalidOperationException();
         if (previous != null && (!_items.Contains(previous) || previous.Site != jar.Site || previous.SiteKey != jar.SiteKey))
             throw new InvalidOperationException();
         Guid id = previous?.Id ?? Guid.NewGuid();

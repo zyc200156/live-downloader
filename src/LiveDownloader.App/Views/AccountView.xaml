@@ -9,17 +9,19 @@
                 <Button x:Name="SampleAccountButton" Click="CreateSample" Content="创建测试账号" Margin="0,0,10,0"/>
                 <Button x:Name="QuickFileButton" Click="ChooseAccountFile" Content="选择文件…" Margin="0,0,10,0"
                         AutomationProperties.Name="选择单站点授权文件" ToolTip="直接选择 TXT 或 JSON，预览后确认"/>
-                <Button x:Name="ImportAccountButton" Click="Import" Style="{StaticResource Primary}" AutomationProperties.Name="导入账号">
+                <Button x:Name="ImportAccountButton" Click="Import" Content="导入账号" Margin="0,0,10,0"
+                        AutomationProperties.Name="导入账号" ToolTip="授权文本、文件或哔哩哔哩直接授权"/>
+                <Button x:Name="WebLoginButton" Click="WebLogin" Style="{StaticResource Primary}" AutomationProperties.Name="网页登录">
                     <StackPanel Orientation="Horizontal">
-                        <ui:Icon Data="{StaticResource icon-plus}" Margin="0,0,8,0"/>
-                        <TextBlock Text="导入账号"/>
+                        <ui:Icon Data="{StaticResource icon-user-round}" Margin="0,0,8,0"/>
+                        <TextBlock Text="网页登录"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
             <TextBlock Text="账号管理" Style="{StaticResource Title}"/>
         </DockPanel>
         <TextBlock Grid.Row="1" Style="{StaticResource Secondary}" Margin="0,9,0,20"
-                   Text="拖入本人的单站点文件，或在添加直播时导入并选用。不会读取浏览器。"/>
+                   Text="哔哩哔哩和抖音可用独立窗口登录。其他站点可导入本人授权的文本或文件。"/>
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <Border Background="#172C29" BorderBrush="#2C4842" BorderThickness="1" CornerRadius="11" Padding="17,15">
@@ -29,7 +31,7 @@
                         <StackPanel>
                             <TextBlock Text="临时授权闲置 30 分钟后自动退出" FontWeight="SemiBold"/>
                             <TextBlock Margin="0,5,0,0" TextWrapping="Wrap" Foreground="#B4CBC5" FontSize="13" LineHeight="21"
-                                       Text="解析或录制时保留授权。勾选记住后，由当前 Windows 用户加密保存，需手动退出。退出本机不会注销网站或浏览器。"/>
+                                       Text="使用中的任务不受闲置影响。仅文本和文件可勾选记住，由当前 Windows 用户加密保存。退出本机不会注销网站。"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -46,8 +48,8 @@
                         <Border Width="48" Height="48" CornerRadius="24" Background="{StaticResource Active}">
                             <ui:Icon Data="{StaticResource icon-key-round}" Foreground="{StaticResource Mint}" Width="23" Height="23"/>
                         </Border>
-                        <TextBlock Text="哔哩哔哩可直接填 SESSDATA" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" Margin="0,14,0,6"/>
-                        <TextBlock Text="也可导入授权文本或拖入单站点文件。没有授权可用测试账号试录。" TextAlignment="Center"
+                        <TextBlock Text="选择网页登录，或导入已有授权" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" Margin="0,14,0,6"/>
+                        <TextBlock Text="网页会话仅本次有效。可直接拖入单站点 TXT 或 JSON 文件。" TextAlignment="Center"
                                    Style="{StaticResource Secondary}"/>
                     </StackPanel>
                 </Border>
@@ -86,10 +88,10 @@
                                         <TextBlock Text="{Binding Deadline}" FontSize="12" HorizontalAlignment="Right" Margin="0,5,0,0"
                                                    Foreground="{StaticResource Dim}"/>
                                     </StackPanel>
-                                    <Button Grid.Column="3" x:Name="ReplaceAccountButton" Click="Replace" AutomationProperties.Name="重新导入" Style="{StaticResource Compact}">
+                                    <Button Grid.Column="3" x:Name="ReplaceAccountButton" Click="Replace" AutomationProperties.Name="{Binding ReplaceLabel}" Style="{StaticResource Compact}">
                                         <StackPanel Orientation="Horizontal">
                                             <ui:Icon Data="{StaticResource icon-refresh-cw}" Margin="0,0,7,0" Width="15" Height="15"/>
-                                            <TextBlock Text="重新导入"/>
+                                            <TextBlock Text="{Binding ReplaceLabel}"/>
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Column="4" x:Name="RemoveAccountButton" Click="Remove" Content="退出"

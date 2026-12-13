@@ -11,6 +11,9 @@ public partial class AccountView : UserControl
     internal event Action<SiteAccount?>? RemoveRequested;
     internal event Action<string[]>? FilesDropped;
     internal event Action? FileRequested;
+    internal event Action? WebRequested;
+
+    private void WebLogin(object sender, RoutedEventArgs e) => WebRequested?.Invoke();
 
     private void ChooseAccountFile(object sender, RoutedEventArgs e) => FileRequested?.Invoke();
 
@@ -20,7 +23,8 @@ public partial class AccountView : UserControl
     {
         public SiteAccount Account => account;
         public string Label => $"{account}  ·  {account.Number}";
-        public string Storage => account.Remembered ? "本机加密保存" : account.Direct ? "SESSDATA · 仅本次" : "仅本次使用";
+        public string ReplaceLabel => account.IsWeb ? "重新登录" : "重新导入";
+        public string Storage => account.IsWeb ? "网页登录 · 仅本次" : account.Remembered ? "本机加密保存" : account.Direct ? "SESSDATA · 仅本次" : "仅本次使用";
         public bool Usable { get; } = account.Available;
         public bool Pending => Usable && !account.IsSample;
         public string Status => account.Revoked ? "授权已变化" : account.Expired ? "已过期" :

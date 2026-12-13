@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         Updates = new(updates ?? new ParserInstallation(Path.Combine(AppContext.BaseDirectory, "tools", "yt-dlp.exe")),
             BusyForUpdate, Session.ForTask());
         Accounts = new(store.AccountDirectory, new WindowsAccountProtection());
+        _webFolder = Path.Combine(Path.GetDirectoryName(store.AccountDirectory)!, "WebSessions");
         InitializeComponent();
         InitializeAccounts();
         DataContext = this;

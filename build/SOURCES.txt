@@ -43,3 +43,8 @@ https://github.com/lucide-icons/lucide
 Public Suffix List，MPL 2.0。离线嵌入未经修改的域名后缀数据，源码及对应版本
 https://github.com/publicsuffix/list/blob/79cdcf4501bbcdc632b0d563041d6a1612edfd06/public_suffix_list.dat
 见 public-suffix-list-MPL-2.0.txt。
+
+Microsoft Edge WebView2 SDK 1.0.4370.26，见 WebView2-LICENSE.txt 与 WebView2-NOTICE.txt。
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26
+网页登录使用 Windows 11 的 Evergreen 运行时，由系统维护。
+https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution

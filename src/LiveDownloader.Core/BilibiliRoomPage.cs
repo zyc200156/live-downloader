@@ -50,6 +50,12 @@ internal static class BilibiliRoomPage
 
     private static RoomPreview? Read(ReadOnlySpan<byte> html, string id, RoomPreview preview)
     {
+        using var doc = Parse(html);
+        return doc == null ? null : Describe(doc.RootElement, id, preview);
+    }
+
+    internal static JsonDocument? Parse(ReadOnlySpan<byte> html)
+    {
         ReadOnlySpan<byte> marker = "window.__NEPTUNE_IS_MY_WAIFU__"u8;
         int offset = html.IndexOf(marker);
         if (offset < 0) return null;
@@ -58,8 +64,11 @@ internal static class BilibiliRoomPage
         int end = script.IndexOf("</script>"u8);
         if (end < 0) return null;
         var json = script[1..end].TrimEnd(" \r\n\t;"u8);
-        using var doc = JsonDocument.Parse(json.ToArray(), new() { MaxDepth = 64, AllowDuplicateProperties = false });
-        var root = doc.RootElement;
+        return JsonDocument.Parse(json.ToArray(), new() { MaxDepth = 64, AllowDuplicateProperties = false });
+    }
+
+    internal static RoomPreview? Describe(JsonElement root, string id, RoomPreview preview)
+    {
         if (!root.TryGetProperty("roomInfoRes", out var res) || res.Number("code") != 0 ||
             !res.TryGetProperty("data", out var data) || !data.TryGetProperty("room_info", out var room) ||
             room.Number("live_status") != 1 || room.Number("lock_status") != 0 || room.Number("hidden_status") != 0 ||
@@ -73,7 +82,7 @@ internal static class BilibiliRoomPage
         return new(preview.Title ?? Metadata.Display(room.Text("title"), 160), channel, covers);
     }
 
-    private static bool SameRoom(JsonElement room, string property, string expected) =>
+    internal static bool SameRoom(JsonElement room, string property, string expected) =>
         room.TryGetProperty(property, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number &&
         value.ToString() == expected;
 }
