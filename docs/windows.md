@@ -96,6 +96,13 @@
 
 ## 验证记录
 
+### 0.8.0 抖音直播间
+
+[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) · [源码](https://github.com/zyc200156/live-downloader/tree/441cac27bce2b6e7d7c9013e4b0c2eaa66072eec) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49073992464)。GitHub 通过 77 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 191 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 73 组检查。
+
+- **抖音直播**　以自制 HLS 和 FLV 验证开录复核、限时录制、MKV 解码、历史和授权隔离。用发布组件并行试录 180p 25 fps 和 360p 30 fps，10 秒限时和手动停止的四份成片均通过音画解码。公开网页只检查开播、下播和画质，未请求其媒体，真实录制待持有权限的使用者确认。
+- **并发与更新**　三路录制单独复跑三次，另模拟第三路复核延迟 32 秒及测试中途失败，确认正常流程和失败清理。更新弹窗显示后新增占用，须再次确认才会安排更新。
+
 ### 0.7.1 账号授权与退出
 
 [下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) · [源码](https://github.com/zyc200156/live-downloader/tree/a967b816602c4be16a23e0086177ddcd9c5cdd03) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49071031682)。GitHub 通过 69 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 182 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 65 组检查。在临时 Windows 桌面验证剪贴板、拒绝多行粘贴、闲置清理、批量退出和重启。授权测试均使用虚构数据，真实站点登录未测。

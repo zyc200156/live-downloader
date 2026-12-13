@@ -2,7 +2,21 @@
 
 [项目首页](../README.md) · [产品需求](requirements.md) · [评审方案](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7651595205) · [评审结论](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652586258)
 
-[界面原型](../design/README.md)、[0.2.0 解析与设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)、[0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)、[0.4.0 多路与筛选](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903)和 [0.5.0 日志与恢复](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)已通过人工验证。[中文右键菜单 #5](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)也已通过单独复测。[0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)，[账号授权与退出 #8](authorization.md) 和[安装与更新 #9](installation.md) 分开复测，详见[使用与测试](windows.md)。[抖音直播间 #10](https://github.com/zyc200156/live-downloader/issues/10) 独立验证，见[适配与测试范围](douyin.md)。
+[界面原型](../design/README.md)、[0.2.0 解析与设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)、[0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)、[0.4.0 多路与筛选](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903)和 [0.5.0 日志与恢复](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)已通过人工验证。[中文右键菜单 #5](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)也已通过单独复测。
+
+[0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)。
+
+## 待人工验证
+
+[0.8.0 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.8.0-preview.1) 包含下列三项，下载一次即可。验证安装流程请选 EXE。反馈留在对应 Issue，注明实际版本，未测试的项目请单独标出。
+
+| 验收清单 | 主要检查 | 说明 |
+| --- | --- | --- |
+| [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) | 离线样例、画质、限时和手动停止。真实站点由获准的使用者选测。 | [直播间范围](douyin.md) |
+| [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666802861) | 哔哩哔哩直接授权、切换方式、闲置和手动退出本机。 | [授权与退出](authorization.md) |
+| [安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) | 离线安装、自选目录、升级和卸载、解析器更新及数据保留。 | [安装与更新](installation.md) |
+
+## 开发阶段
 
 | 阶段 | 交付内容 | 验收重点 |
 | --- | --- | --- |
