@@ -54,7 +54,7 @@
 - 应用不收集密码，不访问 Firefox、Chrome 或 Edge 已有配置，也不自动把网页登录状态转给录制工具。账号权限必须由本人明确选择。
 - **网页授权与个人信息**　[哔哩哔哩账号授权](https://bilibili.apifox.cn/doc-7492454)要求注册应用并获批对应权限。[网页接入流程](https://bilibili.apifox.cn/doc-885676)由服务端接收回调。本版未接入该服务，保留匿名编号，不读取个人资料。基本资料权限与访问、录制直播的权限需分别确认。后续接入将按 [RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252#section-8.12) 使用系统浏览器，不把应用密钥打入安装包。
 - [哔哩哔哩直播提取器](https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/yt_dlp/extractor/bilibili.py)使用直播相关主机。SESSDATA 是否足够取决于站点实际响应。没有授权值时请使用已获许可的单站点导入或公开模式。
-- [抖音直播](douyin.md)需要完整数字房间链接。只在对应房间读取网页时附带本人明确选用的授权，不向短链或媒体节点提供。网页没有提供可录制媒体时不再继续。
+- [抖音直播](douyin.md)需要完整数字房间链接。只在对应房间读取网页时附带本人明确选用的授权，不向短链、封面或媒体节点提供。卡片可显示网页提供的标题和主播名，分享屏幕前请注意隐私。网页没有提供可录制媒体时不再继续。
 - [yt-dlp 的 YouTube 登录说明](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#logging-in-with-oauth)指出 OAuth 登录已不可用。[Google 授权政策](https://developers.google.com/identity/protocols/oauth2/policies)也限制内嵌浏览器授权。此版保留 YouTube 单站点文本或文件导入。
 
 ## 自动与手动退出

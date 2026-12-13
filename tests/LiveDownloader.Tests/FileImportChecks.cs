@@ -205,6 +205,7 @@ internal static class FileImportChecks
         Click(pick);
         await Settle();
         Capture(window, snapshots, "accounts-review");
+        CaptureElement(Find<Border>(window, "DialogFrame"), snapshots, "authorization-preview", 1.5);
         agree.IsChecked = true;
         Click(cancel);
         Click(pick);

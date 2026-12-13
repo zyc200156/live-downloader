@@ -130,7 +130,24 @@ internal static class WindowChecks
         visual.UpdateLayout();
         var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth * scale),
             (int)Math.Ceiling(visual.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        bmp.Render(visual);
+        // A nested card or dialog retains its layout offset. Render just that element so a
+        // documentation snapshot never includes the surrounding window or a machine path.
+        var offset = VisualTreeHelper.GetOffset(visual);
+        if (offset == default) bmp.Render(visual);
+        else
+        {
+            var drawing = new DrawingVisual();
+            using (var context = drawing.RenderOpen())
+            {
+                var brush = new VisualBrush(visual)
+                {
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = new Rect(offset.X, offset.Y, visual.ActualWidth, visual.ActualHeight)
+                };
+                context.DrawRectangle(brush, null, new Rect(visual.RenderSize));
+            }
+            bmp.Render(drawing);
+        }
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var file = File.Create(Path.Combine(folder, name + ".png"));

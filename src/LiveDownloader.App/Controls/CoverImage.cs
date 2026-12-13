@@ -9,14 +9,18 @@ namespace LiveDownloader.App.Controls;
 
 public sealed class CoverImage : Border
 {
-    public static readonly DependencyProperty AddressProperty = DependencyProperty.Register(
-        nameof(Address), typeof(Uri), typeof(CoverImage), new PropertyMetadata(null, AddressChanged));
+    public static readonly DependencyProperty AddressesProperty = DependencyProperty.Register(
+        nameof(Addresses), typeof(IReadOnlyList<Uri>), typeof(CoverImage), new PropertyMetadata(null, AddressChanged));
 
     private CancellationTokenSource? _request;
-    public Uri? Address
+    internal static readonly DependencyProperty ImageClientProperty = DependencyProperty.RegisterAttached(
+        "ImageClient", typeof(HttpClient), typeof(CoverImage),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
+
+    public IReadOnlyList<Uri>? Addresses
     {
-        get => (Uri?)GetValue(AddressProperty);
-        set => SetValue(AddressProperty, value);
+        get => (IReadOnlyList<Uri>?)GetValue(AddressesProperty);
+        set => SetValue(AddressesProperty, value);
     }
 
     public CoverImage()
@@ -35,14 +39,19 @@ public sealed class CoverImage : Border
     private async void Refresh()
     {
         _request?.Cancel();
-        if (!IsLoaded || Address is not { } address) return;
+        if (!IsLoaded || Addresses is not { Count: > 0 } addresses) return;
         using var request = new CancellationTokenSource();
         _request = request;
         try
         {
-            var bitmap = await CoverLoader.LoadAsync(address, request.Token);
-            if (_request == request && !request.IsCancellationRequested && bitmap is not null)
+            foreach (var address in addresses.Take(2))
+            {
+                var bitmap = await CoverLoader.LoadAsync(address, request.Token, (HttpClient?)GetValue(ImageClientProperty));
+                if (_request != request || request.IsCancellationRequested) return;
+                if (bitmap == null) continue;
                 Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+                break;
+            }
         }
         finally { if (_request == request) _request = null; }
     }
@@ -62,7 +71,7 @@ internal static class CoverLoader
         PooledConnectionLifetime = TimeSpan.FromMinutes(2)
     });
 
-    public static async Task<BitmapSource?> LoadAsync(Uri address, CancellationToken token)
+    public static async Task<BitmapSource?> LoadAsync(Uri address, CancellationToken token, HttpClient? client = null)
     {
         if (address.Scheme is not ("https" or "http") || !address.IsDefaultPort || address.IsLoopback ||
             address.UserInfo.Length != 0) return null;
@@ -74,8 +83,8 @@ internal static class CoverLoader
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, address);
-                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.6");
-                using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
+                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.9");
+                using var response = await (client ?? Client).SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                     timeout.Token).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > ByteLimit ||
                     response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)

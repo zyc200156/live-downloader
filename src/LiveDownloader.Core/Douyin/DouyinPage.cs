@@ -145,9 +145,26 @@ internal static class DouyinPage
         string? session = room.Scalar("id_str") ?? info.Scalar("roomId");
         var formats = DouyinFormats.Read(streams, expected, session, out string noFormats);
         if (formats.Count == 0) return new(ProbeState.NoFormats, noFormats);
-        string? title = authorized ? null : Metadata.Display(room.Text("title"), 160);
-        string? name = authorized ? null : Metadata.Display(room.Child("owner").Text("nickname") ??
-            info.Child("anchor").Text("nickname"), 60);
-        return new(ProbeState.Live, "", title ?? (authorized ? null : "抖音直播"), name, Formats: formats);
+        string? title = Metadata.Display(room.Text("title"), 160);
+        string? name = Metadata.Display(room.Child("owner").Text("nickname"), 60) ??
+            Metadata.Display(info.Child("anchor").Text("nickname"), 60);
+        return new(ProbeState.Live, "", authorized ? null : title ?? "抖音直播", authorized ? null : name,
+            Formats: formats) { Preview = new(title, name, CoverAddresses(room)) };
+    }
+
+    private static IReadOnlyList<Uri> CoverAddresses(JsonElement room)
+    {
+        var urls = room.Child("cover").Child("url_list");
+        if (urls.ValueKind != JsonValueKind.Array) return [];
+        var result = new List<Uri>(2);
+        foreach (var item in urls.EnumerateArray().Take(8))
+        {
+            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { Length: > 0 and <= LinkInput.MaxLength } raw ||
+                !LinkInput.TryCreate(raw, out var link) || !DouyinLink.CoverHost(link.Address) ||
+                result.Contains(link.Address)) continue;
+            result.Add(link.Address);
+            if (result.Count == 2) break;
+        }
+        return result.AsReadOnly();
     }
 }

@@ -55,6 +55,8 @@ internal static partial class DouyinChecks
         CheckLinks();
         CheckPages();
         CheckPlaybackNodes();
+        CheckRoomPreview();
+        await PreviewWindowAsync(root, snapshots);
         await RequestsAsync(root);
         await WindowAsync(root, snapshots);
         if (tools != null && parser != null)

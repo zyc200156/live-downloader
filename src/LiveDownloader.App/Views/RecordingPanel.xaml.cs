@@ -69,7 +69,7 @@ public partial class RecordingPanel : UserControl
             length = new TimeSpan(h, m, s);
         }
         bool rewind = Beginning.IsChecked == true;
-        return new(candidate.Input, candidate.Card.Title, candidate.Format, _folder,
+        return new(candidate.Input, candidate.Card.RecordingTitle, candidate.Format, _folder,
             Mp4.IsChecked == true ? RecordingContainer.Mp4 : RecordingContainer.Mkv,
             rewind ? StartPoint.Beginning : StartPoint.Current, length, rewind ? options.BeginningId : null);
     }

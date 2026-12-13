@@ -118,7 +118,7 @@
                                                    HorizontalAlignment="Center" Margin="0,5,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <ui:CoverImage CornerRadius="9" Address="{Binding Thumbnail}"/>
+                                <ui:CoverImage x:Name="RoomCover" CornerRadius="9" Addresses="{Binding Covers}"/>
                                 <Border CornerRadius="5" Background="#DA102522" Padding="7,3" Margin="8"
                                         HorizontalAlignment="Left" VerticalAlignment="Top">
                                     <Border.Style>
@@ -170,11 +170,11 @@
                                     <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold"/>
                                 </DockPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <DockPanel Margin="0,5,0,0">
                                     <TextBlock Text="{Binding NumberText}" Foreground="{StaticResource Dim}" FontSize="12" Margin="0,0,10,0"/>
-                                    <TextBlock Text="{Binding Source}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"
-                                               MaxWidth="260" FontSize="12"/>
-                                </StackPanel>
+                                    <TextBlock Text="{Binding Source}" ToolTip="{Binding Source}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource Muted}" FontSize="12"/>
+                                </DockPanel>
                                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,10,0,0"
                                            FontSize="13" Foreground="#C5D0DD">
                                     <TextBlock.Style>

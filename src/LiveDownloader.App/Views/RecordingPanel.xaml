@@ -41,7 +41,7 @@
                         <ui:Icon Data="{StaticResource icon-radio}" Foreground="{StaticResource Mint}" Width="23" Height="23"
                                  HorizontalAlignment="Center"/>
                     </Border>
-                    <ui:CoverImage Address="{Binding Thumbnail}" CornerRadius="6"/>
+                    <ui:CoverImage Addresses="{Binding Covers}" CornerRadius="6"/>
                 </Grid>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

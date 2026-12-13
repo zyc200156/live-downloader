@@ -26,6 +26,15 @@ internal static class DouyinLink
     public static bool Secure(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == "https" &&
         uri.IsDefaultPort && uri.UserInfo.Length == 0;
 
+    internal static bool CoverHost(Uri uri)
+    {
+        if (!Secure(uri) || uri.Fragment.Length != 0 || uri.HostNameType != UriHostNameType.Dns) return false;
+        const string suffix = "-webcast-sign.douyinpic.com";
+        string host = uri.IdnHost;
+        return host.Length - suffix.Length is >= 2 and <= 4 && host.StartsWith('p') &&
+            host.EndsWith(suffix, StringComparison.Ordinal) && host[1..^suffix.Length].All(char.IsAsciiDigit);
+    }
+
     public static bool MediaHost(Uri uri)
     {
         if (!Secure(uri) || uri.Fragment.Length != 0 || uri.HostNameType != UriHostNameType.Dns) return false;

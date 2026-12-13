@@ -28,11 +28,21 @@ public sealed class TaskCard(int number) : NotifyBase
     internal string? EditValue => Input?.Address.OriginalString ?? _correction;
     public string Host => Input?.Host ?? "输入有误";
     private bool IsTest => TestKey != null && Input?.Key == TestKey;
-    public string Source => Input?.Account is { } account ? $"{(IsTest ? "本机测试流" : Host)}   ·   账号 {account.Number}" :
-        IsTest ? "本机测试流   ·   共 90 秒" :
-        string.IsNullOrEmpty(_info.Channel) ? Host : $"{Host}   ·   {_info.Channel}";
+    public string Source
+    {
+        get
+        {
+            string host = IsTest ? "本机测试流" : Host;
+            string? author = _info.Preview?.Channel ?? _info.Channel;
+            if (Input?.Account is { } account)
+                return string.IsNullOrEmpty(author) ? $"{host}   ·   账号 {account.Number}" :
+                    $"账号 {account.Number}   ·   {author}   ·   {host}";
+            return IsTest ? "本机测试流   ·   共 90 秒" : string.IsNullOrEmpty(author) ? host : $"{host}   ·   {author}";
+        }
+    }
+
     public string Title => IsTest && _info.Title == "抖音离线样例" ? $"抖音离线样例 {Number:00} · 本机音画" :
-        IsTest ? $"测试直播 {Number:00} · 时间码与提示音" : _info.Title ?? State switch
+        IsTest ? $"测试直播 {Number:00} · 时间码与提示音" : _info.Preview?.Title ?? _info.Title ?? State switch
     {
         ProbeState.Queued => "等待解析",
         ProbeState.Running => "正在读取直播间",
@@ -45,7 +55,9 @@ public sealed class TaskCard(int number) : NotifyBase
         ProbeState.Ended => "直播已结束",
         _ => $"直播任务 {NumberText}"
     };
-    public Uri? Thumbnail => _info.Thumbnail;
+    internal string RecordingTitle => Input?.Account != null && !IsTest ? $"授权直播 {NumberText}" : Title;
+    public IReadOnlyList<Uri> Covers { get; private set; } = [];
+    public Uri? Thumbnail => Covers.FirstOrDefault();
     public string Message => _info.Message;
     public string BatchNote
     {
@@ -180,6 +192,7 @@ public sealed class TaskCard(int number) : NotifyBase
     internal void Apply(StreamInfo info)
     {
         _info = info;
+        Covers = info.Preview?.Covers ?? (info.Thumbnail is { } address ? [address] : []);
         _batchNote = "";
         _selected = StreamFormat.Preferred(Formats, _preferredHeight);
         Notify(string.Empty);
