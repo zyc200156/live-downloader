@@ -72,7 +72,8 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding DisplayVersion}" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock x:Name="AppVersion" Text="{Binding DisplayVersion, RelativeSource={RelativeSource AncestorType=Window}}"
+                                       FontSize="12" Foreground="{StaticResource Dim}"/>
                             <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>

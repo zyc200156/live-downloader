@@ -50,6 +50,8 @@ internal static class AccountWindowChecks
         Button Remove(int index) => ActionButton(list, list.Items[index], "RemoveAccountButton");
         show.IsChecked = true;
         await Settle();
+        Assert.Equal("v" + typeof(AccountView).Assembly.GetName().Version!.ToString(3),
+            Find<TextBlock>(window, "AppVersion").Text, "sidebar shows the executable version");
         Assert.True(page.IsVisible && list.Items.Count == 0, "accounts initially empty");
         Capture(window, snapshots, "accounts-empty");
         Click(Find<Button>(page, "ImportAccountButton"));
