@@ -88,7 +88,8 @@ internal static class OutageWindowChecks
         await Settle();
         Capture(next, snapshots, "recover-confirm");
         Click(Find<Button>(next, "ConfirmButton"));
-        Assert.True(!next.Recordings.Recover(entry, output), "no simultaneous double recovery");
+        Assert.True(!next.Recordings.Recover(entry, output) && !next.Recordings.CanChangeHistory &&
+            !next.Recordings.ClearHistory([entry]), "recovery excludes both clear and duplicate recovery");
         await next.Recordings.Completion.WaitAsync(TimeSpan.FromSeconds(30));
         var restored = next.Recordings.Entries.First().Result;
         Assert.True(restored is { Outcome: RecordingOutcome.Recovered, Playable: true } &&

@@ -18,7 +18,7 @@
 | --- | --- |
 | [账号导入 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668612143) | 写清跳过和可导入的条数，明确下一步操作。网页登录需要平台注册应用、对应权限和回调服务，详见[登录范围](authorization.md#登录范围)。 |
 | [抖音直播展示 #11](https://github.com/zyc200156/live-downloader/issues/11) | 公开和授权任务的标题、主播名和封面。授权资料只供当前任务界面显示。 |
-| [录制历史 #12](https://github.com/zyc200156/live-downloader/issues/12) | 单条和批量清除，确认范围，保留录像和片段。 |
+| [录制历史 #12](https://github.com/zyc200156/live-downloader/issues/12) | [单条和批量清除](windows.md#清除录制历史)，确认范围，保留录像和片段。 |
 
 ## 开发阶段
 

@@ -7,19 +7,35 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,24">
+        <StackPanel Margin="0,0,0,18">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Visibility="{Binding Recovering, Converter={StaticResource Visible}}">
                     <TextBlock Text="正在恢复片段…" Foreground="{StaticResource Mint}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <Button x:Name="CancelRecoveryButton" Content="取消恢复" Style="{StaticResource Compact}" Click="CancelRecovery"/>
                 </StackPanel>
+                <TextBlock DockPanel.Dock="Right" Text="正在清除历史…" Foreground="{StaticResource Mint}"
+                           VerticalAlignment="Center" Visibility="{Binding Clearing, Converter={StaticResource Visible}}"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                            Visibility="{Binding CanChangeHistory, Converter={StaticResource Visible}}">
+                    <StackPanel x:Name="BatchActions" Orientation="Horizontal">
+                        <Button x:Name="SelectAllHistory" Content="全选" Style="{StaticResource Ghost}"
+                                Margin="0,0,10,0" Click="ToggleAll"/>
+                        <Button x:Name="ClearSelected" Style="{StaticResource Compact}" Click="ClearSelection"
+                                ToolTip="清除已选的历史记录，保留录像和片段" AutomationProperties.Name="清除所选历史">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Icon Data="{StaticResource icon-trash-2}" Width="15" Height="15" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="ClearLabel" Text="清除所选"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
                 <TextBlock Text="录制历史" Style="{StaticResource Title}"/>
             </DockPanel>
-            <TextBlock Text="按开始时间排列。中断后可尝试恢复片段，另存的文件会单独显示。" Style="{StaticResource Secondary}" Margin="0,9,0,0"/>
+            <TextBlock Text="按开始时间排列。勾选可批量清除历史，录像和片段会保留。" Style="{StaticResource Secondary}" Margin="0,9,0,0"/>
             <TextBlock Text="部分历史无法读取或保存，请检查本机应用数据目录。" Foreground="{StaticResource Warn}"
                        Margin="0,9,0,0" Visibility="{Binding HasWarning, Converter={StaticResource Visible}}"/>
         </StackPanel>
-        <ListBox Grid.Row="1" Template="{StaticResource WorkspaceList}" ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0"
+        <ListBox x:Name="HistoryList" Grid.Row="1" SelectionMode="Multiple" Template="{StaticResource WorkspaceList}" ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0"
                  Foreground="{StaticResource Ink}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
                  VirtualizingPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch" Padding="0">
@@ -36,12 +52,27 @@
             </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <Border Style="{StaticResource Panel}" Padding="18,15" Margin="0,0,4,12">
+                    <Border Padding="14,14" Margin="0,0,4,12">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Panel}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                        <Setter Property="BorderBrush" Value="#409E87"/>
+                                        <Setter Property="Background" Value="#192B2D"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Background="{StaticResource Input}" Width="66" Height="74" CornerRadius="9" Margin="0,0,17,0"
+                            <CheckBox x:Name="HistoryCheck" Template="{StaticResource SelectionCheck}" VerticalAlignment="Center"
+                                      Cursor="Hand" Margin="0,0,5,0" ToolTip="选择这条历史" AutomationProperties.Name="选择这条历史"
+                                      IsEnabled="{Binding DataContext.CanChangeHistory, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                            <Border Grid.Column="1" Background="{StaticResource Input}" Width="60" Height="70" CornerRadius="9" Margin="0,0,15,0"
                                     VerticalAlignment="Center">
                                 <StackPanel VerticalAlignment="Center">
                                     <ui:Icon Data="{StaticResource icon-film}" HorizontalAlignment="Center"
@@ -50,7 +81,7 @@
                                                Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="2" Margin="0,0,14,0" VerticalAlignment="Center">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Right" CornerRadius="5" Padding="8,3" Margin="9,0,0,0">
                                         <Border.Style>
@@ -80,11 +111,11 @@
                                 <TextBlock Text="{Binding Result.Message}" Foreground="#D0D9E3" FontSize="12" Margin="0,5,0,0"
                                            TextWrapping="Wrap"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="3" VerticalAlignment="Center">
                                 <Button Click="Recover" x:Name="RecoverButton" Style="{StaticResource Compact}" Content="恢复片段"
-                                        IsEnabled="{Binding DataContext.CanRecover, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        IsEnabled="{Binding DataContext.CanChangeHistory, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         Visibility="{Binding CanRecover, Converter={StaticResource Visible}}"/>
-                                <Button Click="Play" Style="{StaticResource Compact}" Content="播放"
+                                <Button Click="Play" x:Name="PlayButton" Style="{StaticResource Compact}" Content="播放"
                                         Visibility="{Binding Result.Playable, Converter={StaticResource Visible}}"/>
                                 <Button Click="OpenDirectory" Style="{StaticResource Ghost}" Margin="0,5,0,0"
                                         Visibility="{Binding HasFile, Converter={StaticResource Visible}}" AutomationProperties.Name="打开所在目录">
@@ -94,6 +125,11 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
+                            <Button Grid.Column="4" x:Name="ClearEntry" Style="{StaticResource Ghost}" Click="ClearOne"
+                                    IsEnabled="{Binding DataContext.CanChangeHistory, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Margin="9,0,0,0" ToolTip="只清除这条历史，保留文件" AutomationProperties.Name="清除这条历史">
+                                <ui:Icon Data="{StaticResource icon-trash-2}"/>
+                            </Button>
                         </Grid>
                     </Border>
                 </DataTemplate>

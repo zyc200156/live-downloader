@@ -273,28 +273,6 @@
                         </DockPanel>
                     </StackPanel>
                     <StackPanel x:Name="ImportPanel" Visibility="Collapsed">
-                        <StackPanel.Resources>
-                            <ControlTemplate x:Key="AuthorizationCheck" TargetType="CheckBox">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border x:Name="CheckFrame" Width="19" Height="19" CornerRadius="5" BorderThickness="1"
-                                            Background="{StaticResource Input}" BorderBrush="{StaticResource Muted}" Margin="0,0,9,0">
-                                        <ui:Icon x:Name="CheckMark" Data="{StaticResource icon-check}" Foreground="#0B2922" Visibility="Hidden"/>
-                                    </Border>
-                                    <ContentPresenter VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="CheckFrame" Property="Background" Value="{StaticResource Mint}"/>
-                                        <Setter TargetName="CheckFrame" Property="BorderBrush" Value="{StaticResource Mint}"/>
-                                        <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
-                                    </Trigger>
-                                    <Trigger Property="IsKeyboardFocused" Value="True">
-                                        <Setter TargetName="CheckFrame" Property="BorderBrush" Value="White"/>
-                                        <Setter TargetName="CheckFrame" Property="BorderThickness" Value="2"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </StackPanel.Resources>
                         <StackPanel x:Name="SiteGroup" AllowDrop="True" DragOver="CheckImportDrop" Drop="ImportDrop">
                             <UniformGrid x:Name="ImportModes" Columns="2" Margin="0,0,0,15">
                                 <RadioButton x:Name="DirectMode" Content="哔哩哔哩 · SESSDATA" Style="{StaticResource ChoiceButton}"
@@ -336,7 +314,7 @@
                                 <StackPanel x:Name="PartialPanel" Visibility="Collapsed" Margin="0,9,0,0">
                                     <TextBlock x:Name="PartialReason" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="13"/>
                                     <CheckBox x:Name="AcceptPartial" Margin="0,7,0,0" Cursor="Hand" Foreground="{StaticResource Ink}"
-                                              Template="{StaticResource AuthorizationCheck}" Checked="AcknowledgePartial"
+                                              Template="{StaticResource SelectionCheck}" Checked="AcknowledgePartial"
                                               Unchecked="AcknowledgePartial"/>
                                 </StackPanel>
                             </StackPanel>
@@ -366,7 +344,7 @@
                         </StackPanel>
                         <CheckBox x:Name="RememberAccount" Margin="0,12,0,0" Content="在本机记住这个账号"
                                   VerticalContentAlignment="Center" Foreground="{StaticResource Ink}" Cursor="Hand"
-                                  Template="{StaticResource AuthorizationCheck}" AutomationProperties.Name="在本机记住这个账号"/>
+                                  Template="{StaticResource SelectionCheck}" AutomationProperties.Name="在本机记住这个账号"/>
                         <TextBlock x:Name="RememberHint" Margin="0,8,0,0" Style="{StaticResource Secondary}"/>
                     </StackPanel>
                     <StackPanel x:Name="RemoveAccountPanel" Visibility="Collapsed">
@@ -411,6 +389,37 @@
                             <ComboBoxItem Content="持续断线 · 连续 4 次请求失败"/>
                         </ComboBox>
                         <TextBlock x:Name="DropHint" Style="{StaticResource Secondary}"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ClearHistoryPanel" Visibility="Collapsed">
+                        <TextBlock Text="仅移除下面的历史记录，保留录像和中断片段。" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <ListBox x:Name="ClearHistoryItems" Margin="0,14,0,12" MaxHeight="158"
+                                 Background="{StaticResource Input}" BorderBrush="{StaticResource Line}"
+                                 Foreground="{StaticResource Ink}" BorderThickness="1" Padding="8,5"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 HorizontalContentAlignment="Stretch" Focusable="False"
+                                 VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="待清除的历史">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="5,6">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Date}" Margin="12,0,0,0"
+                                                   Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Title}" ToolTip="{Binding Location}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="ClearHistoryHint" TextWrapping="Wrap" Foreground="{StaticResource Warn}"/>
                     </StackPanel>
                     <StackPanel x:Name="RecoveryPanel" Visibility="Collapsed">
                         <TextBlock Text="原始片段" Style="{StaticResource Secondary}"/>

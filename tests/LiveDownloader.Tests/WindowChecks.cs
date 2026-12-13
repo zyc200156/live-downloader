@@ -124,16 +124,19 @@ internal static class WindowChecks
     internal static void Capture(MainWindow window, string? folder, string name, double scale = 1)
         => CaptureElement((FrameworkElement)window.Content, folder, name, scale);
 
-    internal static void CaptureElement(FrameworkElement visual, string? folder, string name, double scale = 1)
+    internal static void CaptureElement(FrameworkElement visual, string? folder, string name, double scale = 1,
+        Brush? background = null)
     {
         if (folder == null) return;
         visual.UpdateLayout();
-        var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth * scale),
-            (int)Math.Ceiling(visual.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        int margin = background == null ? 0 : 16;
+        var size = new Size(visual.ActualWidth + 2 * margin, visual.ActualHeight + 2 * margin);
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(size.Width * scale),
+            (int)Math.Ceiling(size.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         // A nested card or dialog retains its layout offset. Render just that element so a
         // documentation snapshot never includes the surrounding window or a machine path.
         var offset = VisualTreeHelper.GetOffset(visual);
-        if (offset == default) bmp.Render(visual);
+        if (offset == default && background == null) bmp.Render(visual);
         else
         {
             var drawing = new DrawingVisual();
@@ -144,7 +147,8 @@ internal static class WindowChecks
                     ViewboxUnits = BrushMappingMode.Absolute,
                     Viewbox = new Rect(offset.X, offset.Y, visual.ActualWidth, visual.ActualHeight)
                 };
-                context.DrawRectangle(brush, null, new Rect(visual.RenderSize));
+                if (background != null) context.DrawRectangle(background, null, new Rect(size));
+                context.DrawRectangle(brush, null, new Rect(new Point(margin, margin), visual.RenderSize));
             }
             bmp.Render(drawing);
         }

@@ -62,6 +62,8 @@ public partial class MainWindow : Window
         TaskPage.StopAllRequested += () => ShowStop(Recordings.Stoppable, false, true);
         HistoryPage.Feedback += NotifyUser;
         HistoryPage.RecoveryRequested += ShowRecovery;
+        HistoryPage.ClearRequested += ShowClearHistory;
+        Recordings.ClearFinished += text => { if (!_closing) NotifyUser(text); };
         LogPage.PreviewRequested += PreviewLog;
         LogPage.ExportRequested += lines => SaveLog(lines, lines.Length, false);
         Recordings.Finished += OnRecordingFinished;
@@ -115,7 +117,10 @@ public partial class MainWindow : Window
         if (Overlay.IsVisible)
         {
             if (e.Key == Key.Escape) CancelDialog();
-            else if (ctrl && e.Key == Key.Enter && RemoveAccountPanel.Visibility != Visibility.Visible) Submit();
+            else if (ctrl && e.Key == Key.Enter)
+            {
+                if (!RemoveAccountPanel.IsVisible && !ClearHistoryPanel.IsVisible) Submit();
+            }
             else return;
         }
         else if (ctrl && e.Key == Key.N) ShowEditor(null, false);
@@ -169,7 +174,7 @@ public partial class MainWindow : Window
         if (panel == RawPanel) FitLogPreview();
         foreach (var child in new FrameworkElement[]
             { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel, RawPanel, RecoveryPanel, DropPanel,
-              ImportPanel, RemoveAccountPanel, UpdatePanel })
+              ImportPanel, RemoveAccountPanel, ClearHistoryPanel, UpdatePanel })
             child.Visibility = child == panel ? Visibility.Visible : Visibility.Collapsed;
         DialogBody.ScrollToTop();
         ConfirmButton.IsEnabled = true;
@@ -214,6 +219,7 @@ public partial class MainWindow : Window
         if (DropPanel.Visibility == Visibility.Visible) { SimulateDisconnect(); return; }
         if (RawPanel.Visibility == Visibility.Visible) { SavePreview(); return; }
         if (RecoveryPanel.Visibility == Visibility.Visible) { StartRecovery(); return; }
+        if (ClearHistoryPanel.Visibility == Visibility.Visible) { ConfirmClearHistory(); return; }
         if (FilterPanel.Visibility == Visibility.Visible) { ApplyBatchFilter(); return; }
         if (RecordPanel.Visibility == Visibility.Visible) { StartRecording(); return; }
         if (StopPanel.Visibility == Visibility.Visible) { ConfirmStop(); return; }
@@ -270,6 +276,7 @@ public partial class MainWindow : Window
         ResetAccountDialog();
         ResetRecordingDialog();
         ClearPreview();
+        ClearHistoryItems.ItemsSource = null;
         Overlay.Visibility = Visibility.Collapsed;
         Workspace.IsEnabled = true;
         LinkBox.Clear();

@@ -84,7 +84,7 @@ public partial class MainWindow
 
     private void ShowRecovery(HistoryEntry entry)
     {
-        if (_closing || Overlay.IsVisible || !Recordings.CanRecover || !entry.CanRecover) return;
+        if (_closing || Overlay.IsVisible || !Recordings.CanChangeHistory || !entry.CanRecover) return;
         _recover = entry;
         DialogTitle.Text = "恢复片段";
         ConfirmButton.Content = "开始恢复";

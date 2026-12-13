@@ -21,6 +21,7 @@ public sealed class RecordingCenter : NotifyBase
     private readonly FragmentRecovery _recovery;
     private CancellationTokenSource? _recovering;
     private Task _recoveryWork = Task.CompletedTask;
+    private Task _clearWork = Task.CompletedTask;
     private int _limit;
 
     public RecordingCenter(IRecorder recorder, HistoryStore store, int limit, SessionLog? log = null)
@@ -51,9 +52,11 @@ public sealed class RecordingCenter : NotifyBase
     public string LimitMessage => $"当前正在处理 {Count} 路，并发上限为 {Limit} 路。请等名额空出或在偏好设置中提高上限。";
     public TaskCard[] Stoppable => _jobs.Keys.Where(card => card.CanStop).OrderBy(card => card.Number).ToArray();
     public ObservableCollection<HistoryEntry> Entries { get; } = [];
-    public Task Completion => Task.WhenAll(_jobs.Values.Select(job => job.Completion).Append(_recoveryWork));
+    public Task Completion => Task.WhenAll(_jobs.Values.Select(job => job.Completion).Append(_recoveryWork).Append(_clearWork));
     public bool Recovering => _recovering != null;
-    public bool CanRecover => !Recovering;
+    public bool Clearing { get; private set; }
+    public bool CanChangeHistory => !Clearing && !Recovering;
+    public event Action<string>? ClearFinished;
     public event Action<string>? RecoveryFinished;
     public Task Loaded { get; }
     public bool HasWarning { get; private set; }
@@ -134,12 +137,52 @@ public sealed class RecordingCenter : NotifyBase
         }
     }
 
+    public bool ClearHistory(IReadOnlyList<HistoryEntry> selection)
+    {
+        if (!CanChangeHistory || selection.Count == 0) return false;
+        var current = Entries.ToHashSet(ReferenceEqualityComparer.Instance);
+        var targets = selection.ToArray();
+        if (targets.Any(item => !current.Remove(item))) return false;
+        Clearing = true;
+        Notify(nameof(Clearing));
+        Notify(nameof(CanChangeHistory));
+        _clearWork = ClearHistoryAsync(targets);
+        return true;
+    }
+
+    private async Task ClearHistoryAsync(HistoryEntry[] targets)
+    {
+        int removed = 0;
+        try
+        {
+            var completed = await Task.Run(() => targets.Where(item => _store.TryClear(item.Result))
+                .ToHashSet(ReferenceEqualityComparer.Instance));
+            // Recordings may have completed during the dialog or disk operation. Keep new rows.
+            for (int i = Entries.Count - 1; i >= 0; i--)
+            {
+                if (!completed.Contains(Entries[i])) continue;
+                Entries.RemoveAt(i);
+                removed++;
+            }
+        }
+        finally
+        {
+            Clearing = false;
+            Notify(nameof(Clearing));
+            Notify(nameof(CanChangeHistory));
+        }
+        int failed = targets.Length - removed;
+        ClearFinished?.Invoke(failed == 0
+            ? $"已清除 {removed} 条历史，录像和片段均已保留"
+            : $"已清除 {removed} 条，{failed} 条未清除。请检查文件占用和权限，或重启后重试。录像和片段均已保留。");
+    }
+
     public bool Recover(HistoryEntry entry, string directory)
     {
-        if (Recovering || !entry.CanRecover || !Entries.Contains(entry)) return false;
+        if (!CanChangeHistory || !entry.CanRecover || !Entries.Contains(entry)) return false;
         _recovering = new();
         Notify(nameof(Recovering));
-        Notify(nameof(CanRecover));
+        Notify(nameof(CanChangeHistory));
         _recoveryWork = RecoverAsync(entry, directory, _recovering.Token);
         return true;
     }
@@ -166,7 +209,7 @@ public sealed class RecordingCenter : NotifyBase
             _recovering?.Dispose();
             _recovering = null;
             Notify(nameof(Recovering));
-            Notify(nameof(CanRecover));
+            Notify(nameof(CanChangeHistory));
         }
         RecoveryFinished?.Invoke(message);
     }

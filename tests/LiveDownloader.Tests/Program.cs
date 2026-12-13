@@ -27,6 +27,13 @@ internal static class Program
                 PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
+                if (args.Contains("--history-only"))
+                {
+                    await HistoryClearChecks.RunAsync(temp.Root, snapshots);
+                    Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--multi-signal-only"))
                 {
                     await MultiSignalChecks.RunAsync(temp.Root,
@@ -72,6 +79,7 @@ internal static class Program
                 await WindowChecks.RunAsync(temp.Root, snapshots);
                 await LogWindowChecks.RunAsync(temp.Root, snapshots);
                 await MultiWindowChecks.RunAsync(temp.Root, snapshots);
+                await HistoryClearChecks.RunAsync(temp.Root, snapshots);
                 await MenuChecks.RunAsync(temp.Root, snapshots, args.Contains("--test-clipboard"));
                 if (Option(args, "--media-tools") is { } tools)
                 {

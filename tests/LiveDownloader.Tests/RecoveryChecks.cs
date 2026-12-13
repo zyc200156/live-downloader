@@ -38,10 +38,15 @@ internal static class RecoveryChecks
             var copy = restored.Recording ?? throw new InvalidOperationException(restored.Message);
             Assert.True(copy.Playable && copy.Outcome == RecordingOutcome.Recovered && copy.Duration > TimeSpan.Zero &&
                 Path.GetDirectoryName(copy.FilePath) == destination && copy.FilePath!.EndsWith(".mkv"), "recovered copy");
-            await origin.DecodeAsync(copy.FilePath!);
+            Assert.True(File.Exists(copy.FilePath), "recovered file exists");
             Assert.True((await File.ReadAllBytesAsync(part)).SequenceEqual(bytes[..cut]), "preserve source byte for byte");
             Assert.True(store.TryAdd(copy) && store.Load().Entries.Any(x => x.Id == copy.Id && x.Playable),
                 "history retains recovered output");
+            Assert.True(store.TryClear(stale) && store.TryClear(copy) && store.Load().Entries.Count == 0,
+                "remove only the interrupted and recovered history");
+            await origin.DecodeAsync(copy.FilePath!);
+            Assert.True((await File.ReadAllBytesAsync(part)).SequenceEqual(bytes[..cut]),
+                "clearing history retains the original fragment and playable copy");
         }
         LogChecks.AssertPrivate(string.Join('\n', log.Snapshot().Lines));
         Assert.Passed("stale and active checkpoints, truncated MKV and fragmented MP4 recovery, full decode, sources unchanged");
@@ -59,6 +64,10 @@ internal static class RecoveryChecks
         Assert.True(store.TryAdd(found) && store.Load().Entries.Count(item => item.Id == found.Id) == 1,
             "history and pending record do not cause duplicate rows");
         Assert.Passed("crash between final rename and durable history, duplicate checkpoint suppression");
+        Assert.True(store.TryClear(found) && store.Load().Entries.Count == 0 &&
+            !Directory.EnumerateFiles(profile).Any(), "no duplicate pending checkpoint returns at restart");
+        await origin.DecodeAsync(completed);
+        Assert.Passed("clearing MKV, MP4 and recovered history preserves fragments and fully decodable media");
 
         var invalid = mkv with { Id = Guid.NewGuid(), Outcome = RecordingOutcome.Interrupted };
         string badPath = Path.Combine(root, $"Live-{invalid.Id:N}.part.mkv");
