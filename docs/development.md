@@ -14,10 +14,12 @@
 
 [0.9.1 便携版](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1)的[哔哩哔哩原画 HLS #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672147322)、[录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7672020742)和[抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7672021503)均已通过人工验证。HLS [实测组合](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672019964)为 AVC、MKV、10 秒、PotPlayer。命名实测为哔哩哔哩单路，抖音反馈未列分项。见[验证记录](windows.md#验证记录)。
 
+[网页登录与多站点识别 #15](https://github.com/zyc200156/live-downloader/issues/15) 进入 0.10.0 验证。核对应用内独立登录、文本和文件识别、跨站隔离、任务卡、画质与录像。人工反馈记录在同一 Issue。
+
 ## 后续维护
 
 - 每次更新解析或录制组件时，复测分片首尾音画、匿名与标题切换、历史恢复和抖音同场刷新。安装包与便携包核对版本和校验值。
-- 新问题按下方 [Issue 流程](#issue-流程)单独跟进。0.9.1 仍为未签名验证版。网页登录未接入，后续评估需先确认平台权限和回调条件，见[登录范围](authorization.md#登录范围)。
+- 新问题按下方 [Issue 流程](#issue-流程)单独跟进。0.10.0 为未签名验证版。支持范围见[账号授权](authorization.md)。
 
 ## 开发阶段
 
@@ -35,7 +37,7 @@
 ## 实现方式
 
 - **桌面端**　C#、[.NET 10 LTS](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)、WPF 和 MVVM。界面只呈现任务状态。后台限并发执行解析和录制，异步读取进程输出，合并频繁的进度通知。
-- **解析**　抖音直播间使用独立的网页状态解析，其他站点调用应用内的 yt-dlp。区分可录制格式、账号限制和直播状态。每个站点用授权样本验证，记录工具版本和能力。上游的 [`--live-from-start`](https://github.com/yt-dlp/yt-dlp#general-options) 仍属实验功能，不能单凭直播状态开放回看。
+- **解析**　网页登录只从独立 WebView2 会话读取当前房间对应的播放器资料。其他方式下，抖音用专用解析，其他站点调用随包 yt-dlp。区分可录制格式、账号限制和直播状态。每个站点用授权样本验证，记录工具版本和能力。上游的 [`--live-from-start`](https://github.com/yt-dlp/yt-dlp#general-options) 仍属实验功能，不能单凭直播状态开放回看。
 - **分片开头与结尾**　音画合在一起、带初始化段的 HLS 先在内存暂存开头，最多 8 MiB、4 段或累计 6 秒后不再等下一段。用 [ffprobe](https://ffmpeg.org/ffprobe.html) 检查首路视频的首个关键帧，按视频时间基换算解码时间与输入起点之差，避免微小的舍入误差跳过整组画面。原数据只下载一次，流复制时按[较短轨道收尾](https://ffmpeg.org/ffmpeg.html)。无法确定起点时仍做成片检查，画面晚于声音超过 0.35 秒则保留片段并提示。
 - **抖音刷新**　[过一段时间再开录](douyin.md#过一段时间再开录)时，按当前房间和直播场次保留所选规格，重新取得播放地址。换场或原规格不可用时，等待确认新画质。真实站点只检查公开页面，录制测试使用自制信号。
 - **录像命名**　[文件名预览](windows.md#录像文件名)与成片共用同一时间戳和编号。预览时间与历史开始时间分开，旧恢复记录沿用原时间。授权标题须主动开启，偏好只保存开关，不保存标题。

@@ -55,11 +55,12 @@
 
 | 操作 | 行为 |
 | --- | --- |
-| 哔哩哔哩 | 在专用遮蔽框输入已有的 SESSDATA，只允许本次会话使用。不会读取浏览器或代为注销站点。 |
+| [网页登录](authorization.md#网页登录) | 在「账号管理」或「添加直播」选择哔哩哔哩、抖音。在站点完成登录后点「使用本次会话」。请选用对应的数字直播间完整地址。 |
+| 哔哩哔哩 | 在专用遮蔽框输入已有的 SESSDATA，只允许本次会话使用。不读取日常浏览器或代为注销站点。 |
 | 授权文本或文件 | 在「账号管理」选文件或拖入，也可点「导入账号 → 授权文本或文件」主动粘贴。核对识别的平台和条数，按需确认。 |
 | 添加时导入 | 点「解析账号」旁的「导入账号」，确认「导入并选用」后保留已填链接，当前任务选中新账号。点「返回」或按 Esc 放弃导入，保留原选择。 |
 | 选择 | 新任务默认「仅公开内容」。需登录时选择账号，使用 `live.bilibili.com` 或 `www.youtube.com` 等本平台 HTTPS 完整链接。短链请先在浏览器确认最终直播间地址。混合提交时，平台不符的任务单独提示，不发起解析。 |
-| 访问 | 解析和开录前复核使用同一个选择。录制时按请求重新检查授权，[域名和路径](https://www.rfc-editor.org/rfc/rfc6265#section-5.4)不匹配的媒体请求不附加登录信息。[哔哩哔哩](authorization.md#哔哩哔哩直播卡片与录制)和[抖音](douyin.md#直播间资料)的授权任务可在本机显示房间资料，可在开录前选择[录像文件名](#录像文件名)，默认匿名。 |
+| 访问 | 解析和开录前复核使用同一个选择。录制时按请求重新检查授权，[域名和路径](https://www.rfc-editor.org/rfc/rfc6265#section-5.4)不匹配的媒体请求不附加登录信息。[哔哩哔哩](authorization.md#哔哩哔哩直播卡片与录制)、[抖音](douyin.md#直播间资料)和[其他可识别的公开直播](authorization.md#授权文本和文件)的授权任务可在本机显示房间资料，可在开录前选择[录像文件名](#录像文件名)，默认匿名。 |
 | 状态 | 「待站点验证」仅表示授权通过本地格式检查。到期时间取最后一条有效记录的期限，无期限的临时授权显示闲置退出时间。站点可提前注销登录，能否访问取决于实际权限。 |
 | 换号或退出 | 先停止本窗口内相关解析和录制。重新导入保留本地编号，默认取消记住，确认后才替换。关联任务不会自动换号或改用公开模式。其他窗口下次取用已存账号时会检查版本，已发出的请求无法撤回。 |
 
@@ -248,8 +249,9 @@
 
 ## 本机数据
 
+- **网页登录**　应用使用 `%LOCALAPPDATA%\LiveDownloader\WebSessions\` 下随机命名的独立 InPrivate 配置，不读取日常浏览器。退出时[请求 WebView2 删除该配置](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2profile.delete)。运行时的公共文件可能保留。无需向他人提供此目录。
 - 只在勾选记住时，将站点授权用 [Windows DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=windowsdesktop-10.0) 加密，保存在 `%LOCALAPPDATA%\LiveDownloader\accounts\`。同一 Windows 用户下的其他程序仍可能访问数据。请勿共享 Windows 账号，原始授权文件由自己保管。
-- [yt-dlp 可能回写授权文件](https://github.com/yt-dlp/yt-dlp#filesystem-options)。每次授权解析时，应用在 `accounts\transient\` 下的[受限目录](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemaclextensions.createdirectory?view=net-10.0)创建临时明文副本。命令行只传固定相对文件名。进程结束后删除副本，异常退出后下次启动补清，跳过其他在用副本，若有仍在退出的解析器，每 5 秒复查，待释放后自动补清。若清理失败，请退出全部窗口，检查本地目录权限再启动。
+- [yt-dlp 可能回写授权文件](https://github.com/yt-dlp/yt-dlp#filesystem-options)。用已导入的授权调用 yt-dlp 时，应用在 `accounts\transient\` 下的[受限目录](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemaclextensions.createdirectory?view=net-10.0)创建临时明文副本。命令行只传固定相对文件名。进程结束后删除副本，异常退出后下次启动补清，跳过其他在用副本，若有仍在退出的解析器，每 5 秒复查，待释放后自动补清。若清理失败，请退出全部窗口，检查本地目录权限再启动。
 
 - `%LOCALAPPDATA%\LiveDownloader\preferences.json` 保存默认目录、分辨率、封装、并发上限、断线重试和授权录像命名开关。`history\` 逐项保存标题、规格、结果、时间和本地文件位置。损坏条目会跳过并提示。早期版本的设置可继续使用。
 - 开录前在历史目录创建独占的 `.pending` 记录，历史保存成功后移除。重启时根据遗留记录查找片段或已经校验改名的文件，跳过其他窗口仍在使用的记录。
@@ -280,6 +282,8 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [历史清除](../tests/LiveDownloader.Tests/HistoryClearChecks.cs) | 单条和多选、取消、101 条跨屏全选、占用与重启。[并发录制测试](../tests/LiveDownloader.Tests/HistoryRecordingChecks.cs)在确认期间完成两路录制，检查账号、历史与原文件。追加 `--history-only` 可单独运行。 |
 | [组件更新](../tests/LiveDownloader.Tests/UpdateChecks.cs) | 签名、文件哈希、真实程序自检、双窗口互斥、取消、回退和重启。[窗口测试](../tests/LiveDownloader.Tests/UpdateWindowChecks.cs)覆盖检查、空闲等待和进度。追加 `--updates-only` 可单独运行。 |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
+| [网页登录](../tests/LiveDownloader.Tests/WebSessionChecks.Window.cs) | `--web-only` 使用本地模拟页面和 WebView2，覆盖双会话、取消、权限拒绝、组件缺失。附带 `--media-tools` 运行五次合成音视频录制和解码。 |
+| [多站点](../tests/LiveDownloader.Tests/WebsiteChecks.cs) | `--sites-only` 核对公共后缀、国际化域名、授权范围、重启、卡片与退出。 |
 | [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |
 | [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | [分片首尾逐帧核对](../tests/LiveDownloader.Tests/HlsBoundaryChecks.cs)、自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
 | [窗口操作](../tests/LiveDownloader.Tests/RecordingWindowChecks.cs) | 在独立临时目录验证录制、目录锁定、停止、关闭和重启。传入 `--snapshots <目录>` 可输出布局图。 |

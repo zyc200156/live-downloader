@@ -4,6 +4,8 @@
 
 ## 选择下载包
 
+[网页登录](authorization.md#网页登录)使用 [Windows 11 随系统提供的 WebView2 运行时](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)。若系统组件缺失或受限，仍可用公开模式及授权文本、文件。需要修复时请使用[微软官方下载页](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)的 Evergreen 运行时。应用不会自行安装浏览器。
+
 | Windows 11 x64 | 使用方法 |
 | --- | --- |
 | 安装 EXE | 运行后选择本地空目录和桌面快捷方式。默认安装在 `%LOCALAPPDATA%\Programs\Live Downloader`，可从开始菜单启动。只为当前用户安装，安装过程可离线完成。 |
@@ -12,7 +14,7 @@
 两种方式包含同一程序、运行时、录制工具、测试信号和[许可材料](../build/SOURCES.txt)，任选一种即可。验证版未签名。建议从仓库 Release 下载，运行前在下载目录用 PowerShell 核对输出与发布说明、同名 `.sha256` 文件是否一致。
 
 ```powershell
-Get-FileHash .\LiveDownloader-0.9.1-Setup-x64.exe -Algorithm SHA256
+Get-FileHash .\LiveDownloader-0.10.0-Setup-x64.exe -Algorithm SHA256
 ```
 
 ## 升级和卸载
