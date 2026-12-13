@@ -1,19 +1,21 @@
 # Live Downloader
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.9.1 验证版** 改进 HLS 短片首尾音画同步，在录制前预览文件名，支持授权录像按直播间标题命名。抖音直播开录时会重新核对场次和画质。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.10.0 验证版** 可在应用内登录哔哩哔哩和抖音。其他站点支持按域名识别授权文本与文件。
 
 | 任选一份 | 下载 | 校验 |
 | --- | --- | --- |
-| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-Setup-x64.exe.sha256) |
-| 便携使用，完整解压后运行 | [便携 ZIP（117.0 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.9.1-preview.1/LiveDownloader-0.9.1-win-x64.zip.sha256) |
+| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（118.3 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.10.0-preview.1/LiveDownloader-0.10.0-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.10.0-preview.1/LiveDownloader-0.10.0-Setup-x64.exe.sha256) |
+| 便携使用，完整解压后运行 | [便携 ZIP（117.5 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.10.0-preview.1/LiveDownloader-0.10.0-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.10.0-preview.1/LiveDownloader-0.10.0-win-x64.zip.sha256) |
 
-[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
+[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.10.0-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
+
+本轮[网页登录与多站点反馈 #15](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7674125776) 等待人工验证。见[操作和卡片截图](docs/authorization.md#网页登录)。
 
 **0.9.1 便携版实测**　[哔哩哔哩原画 HLS #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672147322)、[授权录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7672020742)和[抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7672021503)均已通过人工验证。详见[验证记录](docs/windows.md#验证记录)。
 
 ## 快速使用
 
-1. 运行安装包，或将 ZIP 完整解压到新目录、双击 `LiveDownloader.exe`。验证版未签名，已带 .NET 运行时、yt-dlp、FFmpeg 和 ffprobe，无需另装依赖。升级前请先退出旧版。
+1. 运行安装包，或将 ZIP 完整解压到新目录、双击 `LiveDownloader.exe`。验证版未签名，已带 .NET 运行时、yt-dlp、FFmpeg 和 ffprobe，安装包与便携版均可离线启动。网页登录使用 [Windows 11 的 WebView2](docs/installation.md#选择下载包)。升级前请先退出旧版。
 2. 在「偏好设置」选本地目录、默认分辨率、封装格式和并发上限，按 `Ctrl+S` 保存。默认 4 路，可设 1 至 6 路。
 3. 按 `Ctrl+N`，点击「添加 3 路测试直播」即可本机试录。也可以每行粘贴一条已获授权的公开直播链接，按 `Ctrl+Enter` 确认。
 4. 每张卡片可单独选择画质。「批量筛选」按分辨率与帧率预览待录制任务，确认后只改动匹配项，其余任务保留原画质并显示原因。
@@ -32,8 +34,9 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 ## 账号管理
 
 - **本机试录**　点「账号管理 → 创建测试账号」，再按 `Ctrl+N`，选中刚创建的账号并点「添加测试直播」。测试直播不需要真实授权。
+- **网页登录**　在「账号管理」或「添加直播」选择哔哩哔哩或抖音，在网站完成登录后点「使用本次会话」。仅用于对应网站的数字直播间。需系统 WebView2 运行时，不读取日常浏览器。
 - **哔哩哔哩直播**　可在「导入账号」输入本人已有的 SESSDATA。输入内容遮蔽，仅限本次使用。添加或修改直播时点「导入并选用」，保留已填链接。详见[直播卡片、画质和访问提示](docs/authorization.md#哔哩哔哩直播卡片与录制)。
-- **授权文本与文件**　哔哩哔哩、抖音和 YouTube 支持单站点文件。在「账号管理」点「选择文件…」或直接拖入，核对平台和条数。可先用[虚构 TXT](docs/examples/bilibili-demo.txt)试用，遇到问题可[按编号排查](docs/authorization.md#检查-txt-导入)。也可主动粘贴文本，请留意剪贴板历史与同步。勾选记住后才会加密保存。
+- **授权文本与文件**　按可注册域名识别单站点 TXT 和 JSON。站点、账号权限和直播格式仍需单独验证。在「账号管理」点「选择文件…」或直接拖入，核对平台和条数。可先用[虚构 TXT](docs/examples/bilibili-demo.txt)试用，遇到问题可[按编号排查](docs/authorization.md#检查-txt-导入)。也可主动粘贴文本，请留意剪贴板历史与同步。勾选记住后才会加密保存。
 - **退出本机**　未确认的输入闲置 5 分钟后清空，临时站点账号闲置 30 分钟或关闭程序后退出。使用中的任务不会因闲置中断。可手动退出一个或全部本机账号，网站和浏览器的登录不受影响。详见[授权方式、文件准备及退出范围](docs/authorization.md)。
 
 支持未加密的 HLS 和 HTTP-FLV。「从头开始」取决于能否确认开播分片。平台、地区和登录限制会影响可用格式。请勿在链接框或反馈里填写密码、Cookie 或授权文件内容。
