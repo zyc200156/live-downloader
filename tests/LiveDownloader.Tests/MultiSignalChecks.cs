@@ -101,7 +101,7 @@ internal static class MultiSignalChecks
 
         Click(Find<Button>(view, "StartAllButton"));
         // The real parser itself has a 45-second timeout on the hosted Windows desktop.
-        await Until(() => confirm.IsEnabled, "2 parallel preflights", timeoutSeconds: 60);
+        await RequireStartAsync(panel, confirm, "2 parallel preflights", timeoutSeconds: 60);
         Assert.Equal("开始 2 路", confirm.Content, "limit");
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         await Settle();
@@ -123,7 +123,7 @@ internal static class MultiSignalChecks
         await Settle();
         Assert.True(cards[2].CanRecord && center.Available == 1, "raising the limit does not auto-start");
         Click(ActionButton(view, cards[2], "RecordButton"));
-        await Until(() => confirm.IsEnabled, "remaining channel review", timeoutSeconds: 60);
+        await RequireStartAsync(panel, confirm, "remaining channel review", timeoutSeconds: 60);
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         Click(confirm);
         await Until(() => center.Count != 3 || cards.All(c => c.CanSimulate),

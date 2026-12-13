@@ -226,7 +226,7 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [窗口操作](../tests/LiveDownloader.Tests/RecordingWindowChecks.cs) | 在独立临时目录验证录制、目录锁定、停止、关闭和重启。传入 `--snapshots <目录>` 可输出布局图。 |
 | [批量筛选](../tests/LiveDownloader.Tests/BatchChecks.cs) | 旧版设置迁移、上限、未知与小数帧率、未匹配保留、取消及过期预览 |
 | [多路窗口](../tests/LiveDownloader.Tests/MultiWindowChecks.cs) | 模拟 6 路，检查复核失败、名额变更、故障隔离和退出。 |
-| [三路实录](../tests/LiveDownloader.Tests/MultiSignalChecks.cs) | 使用随包工具解析 3 路本机直播，验证画质、并发、目录隔离、停止范围、完整解码与句柄释放。追加 `--multi-signal-only` 可单独运行。失败时先输出各路状态并停止录制，再清理测试目录。 |
+| [三路实录](../tests/LiveDownloader.Tests/MultiSignalChecks.cs) | 使用随包工具解析 3 路本机直播，验证画质、并发、目录隔离、停止范围、完整解码与句柄释放。追加 `--multi-signal-only` 可单独运行。复核结束但无法开录时立即报告界面提示。失败时输出各路状态，停止录制后再清理测试目录。 |
 | [日志与导出](../tests/LiveDownloader.Tests/LogChecks.cs) | [窗口筛选与预览](../tests/LiveDownloader.Tests/LogWindowChecks.cs)、并发顺序、敏感字段、UTF-8 与保存失败 |
 | [断线与恢复](../tests/LiveDownloader.Tests/RetryChecks.cs) | [异常退出记录与片段恢复](../tests/LiveDownloader.Tests/RecoveryChecks.cs)、[窗口断线演练](../tests/LiveDownloader.Tests/OutageWindowChecks.cs)、网络重试、字节范围与成片解码 |
 | [输入框菜单](../tests/LiveDownloader.Tests/MenuChecks.cs) | 默认检查中文文案、快捷键提示、选区、命令目标和只读状态。仅在临时测试机上给发布脚本加 `-TestClipboard` 测试真实剪切、复制和粘贴，该选项会覆盖剪贴板。 |

@@ -32,7 +32,7 @@ internal static class OutageWindowChecks
         var card = window.Board.Cards.Single();
         await Settle();
         Click(ActionButton(view, card, "RecordButton"));
-        await Until(() => confirm.IsEnabled, "preflight before outage");
+        await RequireStartAsync(panel, confirm, "preflight before outage");
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         Click(confirm);
         await Until(() => card.CanSimulate, "on-air sample");

@@ -76,8 +76,15 @@ internal static class MultiWindowChecks
         Assert.True(!confirm.IsEnabled, "no start until all checks complete");
         Click(cancel);
         service.DelayChecks = false;
+        Click(ActionButton(view, cards[1], "RecordButton"));
+        string? rejection = null;
+        try { await RequireStartAsync(panel, confirm, "ended signal"); }
+        catch (InvalidOperationException error) { rejection = error.Message; }
+        Assert.Equal("ended signal: 直播已经结束。", rejection, "report a finished but rejected single check");
+        Assert.True(!confirm.IsEnabled && !center.Busy && cards[1].CanRecord, "rejection keeps the task pending");
+        Click(cancel);
         Click(start);
-        await Until(() => confirm.IsEnabled, "preflight retry");
+        await RequireStartAsync(panel, confirm, "preflight retry");
         await Settle();
         Assert.Equal(3, Find<ItemsControl>(panel, "BatchItems").Items.Count, "reviews only available slots");
         Assert.Equal("开始 2 路", confirm.Content, "one unavailable");
@@ -120,7 +127,7 @@ internal static class MultiWindowChecks
         await board.WaitForIdleAsync();
         await SaveLimit(6);
         Click(start);
-        await Until(() => confirm.IsEnabled, "remaining five slots");
+        await RequireStartAsync(panel, confirm, "remaining five slots");
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         Click(confirm);
         await Until(() => service.Started.Count == 7, "six simultaneous tasks plus a prior failure");

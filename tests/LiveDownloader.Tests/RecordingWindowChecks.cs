@@ -46,7 +46,7 @@ internal static class RecordingWindowChecks
         {
             await Settle();
             Click(ActionButton(tasks, card, "RecordButton"));
-            await Until(() => confirm.IsEnabled, "recording options");
+            await RequireStartAsync(panel, confirm, "recording options");
             await Settle();
         }
 
@@ -202,6 +202,25 @@ internal static class RecordingWindowChecks
                 foreach (var child in Parts(VisualTreeHelper.GetChild(view, i))) yield return child;
         }
         return Parts(parent).Single(b => b.DataContext == card && b.Name == name);
+    }
+
+    // A finished but rejected review leaves the button disabled. Don't spend the rest of a
+    // finite test stream waiting for it to become enabled or lose the actual reason for failure.
+    internal static async Task RequireStartAsync(RecordingPanel panel, Button confirm, string operation,
+        double timeoutSeconds = 22.5)
+    {
+        // The ScrollViewer can defer the child panel's first layout until after a fast reply.
+        await Until(() => panel.Visibility != Visibility.Visible || !Equals(confirm.Content, "正在复核…"),
+            operation, timeoutSeconds);
+        await Settle();
+        Assert.True(panel.IsVisible && confirm.IsVisible, operation + ": recording options not shown");
+        if (confirm.IsEnabled) return;
+
+        // Only the UI explanations for synthetic sources, never task inputs or tool stderr.
+        var failed = Find<ItemsControl>(panel, "BatchItems").Items.OfType<RecordingCandidate>()
+            .Where(c => c.Failed).Select(c => $"#{c.Card.Number} {c.Options!.Explanation}").ToArray();
+        string reason = failed.Length == 0 ? Find<TextBlock>(panel, "Explanation").Text : string.Join(" / ", failed);
+        throw new InvalidOperationException($"{operation}: {reason}");
     }
 
     internal static async Task Until(Func<bool> predicate, string operation, double timeoutSeconds = 22.5)

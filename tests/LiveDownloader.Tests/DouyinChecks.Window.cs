@@ -104,7 +104,7 @@ internal static partial class DouyinChecks
         await Settle();
         Capture(window, snapshots, "douyin-demo");
         Click(RecordingWindowChecks.ActionButton(tasks, card, "RecordButton"));
-        await Until(() => confirm.IsEnabled, "demo preflight");
+        await RequireStartAsync(panel, confirm, "demo preflight");
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         Find<RadioButton>(panel, "Timed").IsChecked = true;
         Find<TextBox>(panel, "Minutes").Text = "0";

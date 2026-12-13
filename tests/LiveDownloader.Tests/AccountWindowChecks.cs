@@ -411,7 +411,7 @@ internal static class AccountWindowChecks
         Assert.True(card.Input?.Account == account && card.CanRecord, card.Message);
         await Settle();
         Click(ActionButton(view, card, "RecordButton"));
-        await Until(() => confirm.IsEnabled, "account-bound preflight");
+        await RequireStartAsync(panel, confirm, "account-bound preflight");
         Find<RadioButton>(panel, "Beginning").IsChecked = true;
         Find<RadioButton>(panel, "Timed").IsChecked = true;
         Find<TextBox>(panel, "Minutes").Text = "0";
