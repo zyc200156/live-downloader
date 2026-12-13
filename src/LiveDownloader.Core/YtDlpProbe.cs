@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using LiveDownloader.Core.Accounts;
 using LiveDownloader.Core.Logging;
+using LiveDownloader.Core.Updates;
 
 namespace LiveDownloader.Core;
 
@@ -13,7 +13,8 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
     private static readonly UTF8Encoding Utf8 = new(false);
     private static readonly (string Version, string Hash) Identity = ReadIdentity();
     public static string Version => Identity.Version;
-    private readonly string _executable = Path.GetFullPath(executable);
+    internal static string BundledHash => Identity.Hash;
+    public ParserInstallation Installation { get; } = new(executable);
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(45);
     // Parsing, preflight and launch-time refreshes share the same process budget.
     private readonly SemaphoreSlim _slots = new(2, 2);
@@ -45,17 +46,18 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         try
         {
             token.ThrowIfCancellationRequested();
-            // Keep a read-only handle open while the pinned executable is in use.
-            await using var tool = new FileStream(_executable, FileMode.Open, FileAccess.Read,
-                FileShare.Read, 65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            byte[] digest = await SHA256.HashDataAsync(tool, token).ConfigureAwait(false);
-            if (!Convert.ToHexString(digest).Equals(Identity.Hash, StringComparison.OrdinalIgnoreCase))
-                return StreamInfo.ToolMissing;
-            return await RunAsync(input, token, log).ConfigureAwait(false);
+            using var lease = Installation.EnterUse();
+            using var selected = await Installation.SelectAsync(lease, token).ConfigureAwait(false);
+            return await RunAsync((selected ?? lease).Name, input, token, log).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             return cancellation.IsCancellationRequested ? StreamInfo.Cancelled : StreamInfo.Timeout;
+        }
+        catch (UpdateFailure) { return StreamInfo.ToolMissing; }
+        catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33)
+        {
+            return new(ProbeState.ToolUnavailable, "yt-dlp 正在更新或被占用，请稍后重试。");
         }
         catch (Exception e) when (e is IOException or Win32Exception or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -65,14 +67,14 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         }
     }
 
-    private async Task<StreamInfo> RunAsync(LinkInput input, CancellationToken token, LogChannel log)
+    private static async Task<StreamInfo> RunAsync(string executable, LinkInput input, CancellationToken token, LogChannel log)
     {
         using var transfer = OpenTransfer(input);
         if (input.Account != null && transfer == null)
             return new(ProbeState.LoginRequired, "授权不可用，请检查账号状态和本地目录权限。");
-        var start = new ProcessStartInfo(_executable)
+        var start = new ProcessStartInfo(executable)
         {
-            WorkingDirectory = transfer?.Folder ?? Path.GetDirectoryName(_executable)!,
+            WorkingDirectory = transfer?.Folder ?? Path.GetDirectoryName(executable)!,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -151,7 +153,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         return (json, overflow);
     }
 
-    private static void Terminate(Process process)
+    internal static void Terminate(Process process)
     {
         try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or AggregateException)

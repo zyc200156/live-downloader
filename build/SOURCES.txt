@@ -24,6 +24,18 @@ https://github.com/dotnet/wpf/tree/v10.0.16
 https://github.com/dotnet/winforms/tree/v10.0.16
 见 dotnet-LICENSE.txt、windowsdesktop-LICENSE.txt 及对应的 notices 文件。
 
+Bouncy Castle .NET 2.7.0，OpenPGP 发行清单验签
+https://www.nuget.org/packages/BouncyCastle.Cryptography/2.7.0
+https://github.com/bcgit/bc-csharp
+见 BouncyCastle-LICENSE.md。yt-dlp 的验签公钥来自上游固定版本
+https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/public.key
+用户主动更新的 yt-dlp 直接来自官方项目。对应版本的发布说明列有许可与源码获取方式
+https://github.com/yt-dlp/yt-dlp/releases
+
+安装程序使用 Inno Setup 7.1.1，© Jordan Russell 与 Martijn Laan
+https://jrsoftware.org/inno-setup/
+https://www.nuget.org/packages/Tools.InnoSetup/7.1.1
+
 Lucide 图标，部分路径已适配 WPF
 https://github.com/lucide-icons/lucide
 见 LICENSE-lucide.txt。

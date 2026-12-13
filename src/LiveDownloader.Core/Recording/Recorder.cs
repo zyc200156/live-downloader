@@ -5,6 +5,7 @@ namespace LiveDownloader.Core.Recording;
 public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecorder
 {
     private readonly RecordingResolver _resolver = new(probe);
+    private readonly YtDlpProbe? _parser = probe as YtDlpProbe;
     public FragmentRecovery Recovery { get; } = new(toolsDirectory);
     // Job state lives inside RunAsync. Only admission and removal share a lock.
     private readonly HashSet<string> _running = new(StringComparer.Ordinal);
@@ -17,6 +18,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
     {
         try
         {
+            using var activity = _parser?.Installation.EnterUse();
             using var tools = await MediaTools.OpenAsync(toolsDirectory, cancellation).ConfigureAwait(false);
             var data = await _resolver.ResolveAsync(input, format, new(input, log), cancellation).ConfigureAwait(false);
             return RecordingResolver.Options(data);
@@ -70,6 +72,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
             if (!Preferences.IsLocalDirectory(request.DirectoryPath))
                 throw new RecordingException("保存目录不可用，请重新选择。");
 
+            using var activity = _parser?.Installation.EnterUse();
             using var tools = await MediaTools.OpenAsync(toolsDirectory, stop).ConfigureAwait(false);
             var source = new MediaSource(request.Input, request.Log, request.RetryOnDisconnect);
             source.Retry.Changed = attempt => progress.Report(new(attempt > 0 ? RecordingPhase.Reconnecting :

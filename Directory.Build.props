@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.6.1</Version>
+    <Version>0.7.0</Version>
     <Product>Live Downloader</Product>
     <RepositoryUrl>https://github.com/zyc200156/live-downloader</RepositoryUrl>
     <Deterministic>true</Deterministic>

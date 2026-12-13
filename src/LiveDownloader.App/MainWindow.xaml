@@ -72,7 +72,7 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.6.1" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="v0.7.0" FontSize="12" Foreground="{StaticResource Dim}"/>
                             <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
@@ -80,8 +80,20 @@
             </Border>
             <Grid Grid.Column="1" x:Name="ContentGrid" Margin="30,28,30,0">
                 <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <views:TaskView x:Name="TaskPage" DataContext="{Binding Board}"
-                                Visibility="{Binding IsChecked, ElementName=ShowTasks, Converter={StaticResource Visible}}"/>
+                <DockPanel Visibility="{Binding IsChecked, ElementName=ShowTasks, Converter={StaticResource Visible}}">
+                    <Border DockPanel.Dock="Top" x:Name="UpdateNotice" DataContext="{Binding Updates}" Margin="0,0,0,14"
+                            Background="#172C29" BorderBrush="#2C4842" BorderThickness="1" CornerRadius="9" Padding="13,6"
+                            Visibility="{Binding ShowBanner, Converter={StaticResource Visible}}">
+                        <DockPanel>
+                            <ui:Icon Data="{StaticResource icon-refresh-cw}" Foreground="{StaticResource Mint}" Margin="0,0,11,0"/>
+                            <Button DockPanel.Dock="Right" x:Name="UpdateBannerButton" Click="BannerAction" Content="{Binding Action}"
+                                    Style="{StaticResource Ghost}" Foreground="{StaticResource Mint}"/>
+                            <TextBlock Text="{Binding Banner}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Border>
+                    <views:TaskView x:Name="TaskPage" DataContext="{Binding Board}"
+                                    IsEnabled="{Binding DataContext.Updates.AllowTasks, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                </DockPanel>
                 <views:HistoryView x:Name="HistoryPage" DataContext="{Binding Recordings}"
                                    Visibility="{Binding IsChecked, ElementName=ShowHistory, Converter={StaticResource Visible}}"/>
                 <views:LogView x:Name="LogPage" DataContext="{Binding Logs}"
@@ -199,6 +211,62 @@
                                         AutomationProperties.Name="添加 3 路测试直播" Style="{StaticResource Compact}"/>
                             </UniformGrid>
                         </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="UpdatePanel" Visibility="Collapsed" DataContext="{Binding Updates}">
+                        <DockPanel Margin="0,0,0,18">
+                            <Border Background="{StaticResource Active}" CornerRadius="10" Width="46" Height="46" Margin="0,0,14,0">
+                                <ui:Icon Width="24" Height="24">
+                                    <ui:Icon.Style>
+                                        <Style TargetType="ui:Icon">
+                                            <Setter Property="Data" Value="{StaticResource icon-square-terminal}"/>
+                                            <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ShowVersion}" Value="True">
+                                                    <Setter Property="Data" Value="{StaticResource icon-download}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Phase}" Value="Done">
+                                                    <Setter Property="Data" Value="{StaticResource icon-circle-check}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Phase}" Value="Current">
+                                                    <Setter Property="Data" Value="{StaticResource icon-circle-check}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Failed}" Value="True">
+                                                    <Setter Property="Data" Value="{StaticResource icon-info}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:Icon.Style>
+                                </ui:Icon>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" FontSize="17"/>
+                                <TextBlock Text="官方稳定版  ·  Windows x64" Style="{StaticResource Secondary}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Background="{StaticResource Input}" CornerRadius="9" Padding="16,13">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock Text="当前版本" Foreground="{StaticResource Muted}"/>
+                                    <TextBlock Text="{Binding Current}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,12,0,0" Visibility="{Binding ShowVersion, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="新版本" Foreground="{StaticResource Muted}"/>
+                                    <TextBlock Text="{Binding Offered}" Foreground="{StaticResource Mint}" FontWeight="SemiBold"
+                                               HorizontalAlignment="Right"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Margin="0,17,0,0" Visibility="{Binding ShowProgress, Converter={StaticResource Visible}}">
+                            <ProgressBar Height="5" BorderThickness="0" Background="{StaticResource Stroke}" Foreground="{StaticResource Mint}"
+                                         Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding Checking}" AutomationProperties.Name="组件更新进度"/>
+                            <TextBlock Margin="0,7,0,0" Text="{Binding ProgressLabel}" FontSize="12" Foreground="{StaticResource Mint}"/>
+                        </StackPanel>
+                        <DockPanel Margin="0,16,0,0">
+                            <ui:Icon Data="{StaticResource icon-shield-check}" Foreground="{StaticResource Mint}"
+                                     Margin="0,1,10,0" VerticalAlignment="Top"/>
+                            <TextBlock Text="{Binding Description}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                        </DockPanel>
                     </StackPanel>
                     <StackPanel x:Name="ImportPanel" Visibility="Collapsed">
                         <StackPanel x:Name="FileGroup" AllowDrop="True" DragOver="CheckImportDrop" Drop="ImportDrop">

@@ -9,6 +9,7 @@ using LiveDownloader.App.Views;
 using LiveDownloader.Core;
 using LiveDownloader.Core.Logging;
 using LiveDownloader.Core.Recording;
+using LiveDownloader.Core.Updates;
 
 namespace LiveDownloader.App;
 
@@ -28,7 +29,8 @@ public partial class MainWindow : Window
     public MainWindow() : this(PreferenceStore.ForCurrentUser(),
         new YtDlpProbe(Path.Combine(AppContext.BaseDirectory, "tools", "yt-dlp.exe"))) { }
 
-    public MainWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null)
+    public MainWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null,
+        ParserInstallation? updates = null)
     {
         Logs = new LogViewModel(Session);
         Settings = new SettingsViewModel(store);
@@ -40,10 +42,14 @@ public partial class MainWindow : Window
             if (args.PropertyName == nameof(SettingsViewModel.RecordingLimit))
                 Recordings.Limit = Settings.RecordingLimit;
         };
+        updates ??= (probe as YtDlpProbe)?.Installation;
+        Updates = new(updates ?? new ParserInstallation(Path.Combine(AppContext.BaseDirectory, "tools", "yt-dlp.exe")),
+            BusyForUpdate, Session.ForTask());
         Accounts = new(store.AccountDirectory, new WindowsAccountProtection());
         InitializeComponent();
         InitializeAccounts();
         DataContext = this;
+        InitializeUpdates(updates != null);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 12);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 12);
         TaskPage.EditRequested += ShowEditor;
@@ -119,6 +125,7 @@ public partial class MainWindow : Window
 
     private void ShowEditor(TaskCard? card, bool paste)
     {
+        if (Updates.Installing) { NotifyUser("yt-dlp 正在更新，完成后即可添加直播。"); return; }
         ShowTasks.IsChecked = true;
         _edited = card;
         ShowLinkPanel();
@@ -161,11 +168,12 @@ public partial class MainWindow : Window
         if (panel == RawPanel) FitLogPreview();
         foreach (var child in new FrameworkElement[]
             { LinkPanel, TemporaryPanel, RecordPanel, StopPanel, FilterPanel, RawPanel, RecoveryPanel, DropPanel,
-              ImportPanel, RemoveAccountPanel })
+              ImportPanel, RemoveAccountPanel, UpdatePanel })
             child.Visibility = child == panel ? Visibility.Visible : Visibility.Collapsed;
         DialogBody.ScrollToTop();
         ConfirmButton.IsEnabled = true;
         CancelButton.Content = "取消";
+        CancelButton.Visibility = Visibility.Visible;
         ShortcutHint.Visibility = panel == StopPanel ? Visibility.Hidden : Visibility.Visible;
         Workspace.IsEnabled = false;
         Overlay.Visibility = Visibility.Visible;
@@ -197,6 +205,7 @@ public partial class MainWindow : Window
     private void Submit()
     {
         if (!ConfirmButton.IsEnabled || !Overlay.IsVisible) return;
+        if (UpdatePanel.Visibility == Visibility.Visible) { ConfirmUpdate(); return; }
         if (ImportPanel.Visibility == Visibility.Visible) { SaveAccount(false); return; }
         if (RemoveAccountPanel.Visibility == Visibility.Visible) { SaveAccount(true); return; }
         if (DropPanel.Visibility == Visibility.Visible) { SimulateDisconnect(); return; }
@@ -321,11 +330,12 @@ public partial class MainWindow : Window
         IsEnabled = false;
         _timer.Stop();
         _expiry.Stop();
+        Updates.Shutdown();
         Board.CancelAll();
         Recordings.CancelRecovery();
         // Return to the dispatcher before closing again, even if no process is active.
         await Dispatcher.Yield();
-        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, _export, _sweep, Task.WhenAll(_checks.ToArray()));
+        await Task.WhenAll(Board.WaitForIdleAsync(), Recordings.Completion, Updates.Completion, _export, _sweep, Task.WhenAll(_checks.ToArray()));
         await Task.WhenAll(_signals.Values.Select(signal => signal.DisposeAsync().AsTask()));
         _signals.Clear();
         _library = null;

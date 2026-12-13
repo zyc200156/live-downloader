@@ -4,7 +4,8 @@
 param(
     [string]$MsysBash = 'C:\msys64\usr\bin\bash.exe',
     [string]$MediaDirectory,
-    [switch]$TestClipboard
+    [switch]$TestClipboard,
+    [switch]$TestInstaller
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,7 +53,14 @@ try {
     if (!$env:NUGET_PACKAGES) { $env:NUGET_PACKAGES = Join-Path $cache 'packages' }
     $ytSource = "https://raw.githubusercontent.com/yt-dlp/yt-dlp/$($tool.version)"
     $ytRelease = "https://github.com/yt-dlp/yt-dlp/releases/download/$($tool.version)"
+    $compiler = 'tools.innosetup.7.1.1.nupkg'
+    Get-VerifiedAsset $compiler "https://api.nuget.org/v3-flatcontainer/tools.innosetup/7.1.1/$compiler" `
+        '116CC1548C861F2F9BB9AEF9B3017ED834E49804B6435853A8B6BA2E8F76BA67'
     Get-VerifiedAsset 'yt-dlp.exe' "$ytRelease/yt-dlp.exe" $tool.sha256
+    # A separately pinned, real upstream binary for update tests only. It must never enter the payload.
+    $reference = Get-Content -LiteralPath "$root/tests/LiveDownloader.Tests/Fixtures/yt-dlp-release.json" -Raw | ConvertFrom-Json
+    $testParser = "yt-dlp-$($reference.Version)-test.exe"
+    Get-VerifiedAsset $testParser "https://github.com/yt-dlp/yt-dlp/releases/download/$($reference.Version)/yt-dlp.exe" $reference.Sha256
     Get-VerifiedAsset 'yt-dlp-LICENSE' "$ytSource/LICENSE" $tool.licenseSha256
     Get-VerifiedAsset 'yt-dlp-THIRD_PARTY_LICENSES.txt' "$ytSource/THIRD_PARTY_LICENSES.txt" $tool.noticesSha256
     Get-VerifiedAsset 'wpf-notices.txt' "https://raw.githubusercontent.com/dotnet/wpf/v$desktopVersion/THIRD-PARTY-NOTICES.TXT" `
@@ -83,7 +91,7 @@ try {
     $extraChecks = @()
     if ($TestClipboard) { $extraChecks += '--test-clipboard' }
     Invoke-DotNetBuildStep run --project tests/LiveDownloader.Tests -c Release --no-build -- `
-        --tool "$cache/yt-dlp.exe" --media-tools "$cache" @extraChecks
+        --tool "$cache/yt-dlp.exe" --media-tools "$cache" --new-parser "$cache/$testParser" @extraChecks
     Invoke-DotNetBuildStep publish src/LiveDownloader.App/LiveDownloader.App.csproj -c Release -r win-x64 `
         --self-contained true -o $stage "-p:RuntimeFrameworkVersion=$desktopVersion" `
         '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:EnableCompressionInSingleFile=true' `
@@ -113,6 +121,7 @@ try {
     Copy-Item -LiteralPath "$cache/wpf-notices.txt", "$cache/winforms-notices.txt", "$cache/yt-dlp-THIRD_PARTY_LICENSES.txt" -Destination $licenses
     Copy-Item -LiteralPath "$cache/yt-dlp-LICENSE" -Destination "$licenses/yt-dlp-LICENSE.txt"
     Copy-Item -LiteralPath "$root/design/review/LICENSE-lucide.txt", "$PSScriptRoot/SOURCES.txt" -Destination $licenses
+    Copy-Item -LiteralPath "$env:NUGET_PACKAGES/bouncycastle.cryptography/2.7.0/LICENSE.md" -Destination "$licenses/BouncyCastle-LICENSE.md"
     Copy-Item -LiteralPath "$PSScriptRoot/Readme.txt" -Destination $stage
 
     $name = "LiveDownloader-$version-win-x64.zip"
@@ -123,6 +132,11 @@ try {
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText("$zip.sha256", "$hash  $name`n", [Text.UTF8Encoding]::new($false))
     Write-Host "$hash  $zip"
+
+    & "$PSScriptRoot/New-Installer.ps1" -Payload $stage -Version $version -Destination $artifacts -CompilerPackage "$cache/$compiler"
+    if ($TestInstaller) {
+        & "$PSScriptRoot/Test-Installer.ps1" -Payload $stage -Version $version -Artifacts $artifacts -CompilerPackage "$cache/$compiler"
+    }
 } finally {
     Pop-Location
 }

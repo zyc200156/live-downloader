@@ -96,9 +96,10 @@ internal static class WindowChecks
         Assert.Passed("WPF add, statuses, preferences, directory switch, retry and close");
     }
 
-    internal static MainWindow CreateWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null)
+    internal static MainWindow CreateWindow(PreferenceStore store, IStreamProbe probe, IRecorder? recorder = null,
+        Core.Updates.ParserInstallation? updates = null)
     {
-        var window = new MainWindow(store, probe, recorder)
+        var window = new MainWindow(store, probe, recorder, updates)
         {
             WindowStyle = WindowStyle.None, ShowActivated = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.Manual,

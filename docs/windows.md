@@ -1,6 +1,10 @@
 # Windows 使用与验证
 
-[首页](../README.md) · [账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8) · [开发阶段](development.md)
+[首页](../README.md) · [安装与组件更新 #9](installation.md) · [账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8) · [开发阶段](development.md)
+
+## 0.7.0 安装与组件更新
+
+运行离线安装 EXE 或完整解压 ZIP。手动检查 yt-dlp 稳定版请打开「偏好设置」。有解析或录制时可以安排空闲更新或取消等待。详见[安装、升级、回退和卸载](installation.md)。
 
 ## 0.6.1 账号导入与任务卡片
 
@@ -154,23 +158,25 @@
 
 ## 从源码构建
 
-验证人员只需解压发布包。开发机使用 Windows x64、PowerShell 7.2+、[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)（见 [global.json](../global.json)）和 [MSYS2 UCRT64](https://www.msys2.org/)。在 MSYS2 中安装 `make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm`。在仓库根目录用 PowerShell 运行以下命令。
+验证人员直接使用安装包或便携版即可。开发机使用 Windows x64、PowerShell 7.2+、[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)（见 [global.json](../global.json)）和 [MSYS2 UCRT64](https://www.msys2.org/)。在 MSYS2 中安装 `make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm`。在仓库根目录用 PowerShell 运行以下命令。
 
 ```powershell
 ./build/Publish.ps1
 ```
 
-[发布脚本](../build/Publish.ps1)校验上游文件，按 [ffmpeg.sh](../build/ffmpeg.sh) 编译未修改的 FFmpeg 源码，内嵌本次二进制 SHA-256，生成测试流，运行测试并自包含发布。输出为 `.artifacts/LiveDownloader-<版本>-win-x64.zip` 和 `.sha256`。随包附 FFmpeg 源码、构建参数和[第三方声明](../build/SOURCES.txt)。
+[发布脚本](../build/Publish.ps1)校验上游文件，按 [ffmpeg.sh](../build/ffmpeg.sh) 编译未修改的 FFmpeg 源码，内嵌本次二进制 SHA-256，生成测试流，运行测试并自包含发布。通过固定 SHA-256 和编译器签名验证 [Tools.InnoSetup](https://www.nuget.org/packages/Tools.InnoSetup/7.1.1)，使用临时解压的工具构建中文安装包。输出目录 `.artifacts` 包含 `LiveDownloader-<版本>-win-x64.zip`、`LiveDownloader-<版本>-Setup-x64.exe` 和对应的 `.sha256`。随包附 FFmpeg 源码、构建参数和[第三方声明](../build/SOURCES.txt)。
 
 MSYS2 安装在其他位置时传入 `-MsysBash <bash.exe 路径>`。复用自己按同一脚本编译的可信源码目录时可传 `-MediaDirectory <ffmpeg-9.1 目录>`。依赖准备好后，可单独运行应用或测试。
 
 ```powershell
 dotnet run --project src/LiveDownloader.App
-dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cache/yt-dlp.exe --media-tools .build-cache
+dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cache/yt-dlp.exe --media-tools .build-cache --new-parser .build-cache/yt-dlp-2026.12.12-test.exe
 ```
 
 | 检查 | 覆盖范围 |
 | --- | --- |
+| [安装验证](../build/Test-Installer.ps1) | 发布脚本追加 `-TestInstaller`，只在一次性 GitHub 托管 Windows 运行器执行。检查自选路径、升级、快捷方式、正在运行的进程、卸载和录像。 |
+| [组件更新](../tests/LiveDownloader.Tests/UpdateChecks.cs) | 签名、文件哈希、真实程序自检、双窗口互斥、取消、回退和重启。[窗口测试](../tests/LiveDownloader.Tests/UpdateWindowChecks.cs)覆盖检查、空闲等待和进度。追加 `--updates-only` 可单独运行。 |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
 | [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |
 | [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | 自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |

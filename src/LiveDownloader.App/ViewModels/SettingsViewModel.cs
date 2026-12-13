@@ -32,7 +32,6 @@ public sealed class SettingsViewModel : NotifyBase
     }
 
     public IReadOnlyList<QualityChoice> Choices { get; } = Preferences.Heights.Select(h => new QualityChoice(h)).ToList();
-    public string ToolVersion => $"yt-dlp  {YtDlpProbe.Version}    ·    FFmpeg / ffprobe  9.1";
     public string? StartupWarning { get; }
     public string DefaultDirectory => _saved.DirectoryPath;
     public int DefaultHeight => _saved.DefaultHeight;

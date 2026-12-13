@@ -9,6 +9,10 @@ public readonly struct LogChannel
     private readonly int _number;
     internal LogChannel(SessionLog session, int number) => (_session, _number) = (session, number);
 
+    public void ParserUpdate(string status, string version, string? error) =>
+        Write(error != null ? LogLevel.ERROR : LogLevel.INFO, $"yt-dlp {version}  ·  {status}" +
+            (error == null ? "" : $"  ·  {error}"));
+
     public void AccountChanged(bool removed) =>
         Write(LogLevel.INFO, removed ? "已移除站点授权" : "已更新站点授权");
 

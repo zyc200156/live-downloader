@@ -21,6 +21,33 @@
         </Grid>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,3,0">
+                <Border Style="{StaticResource Panel}" Padding="17,15" Margin="0,0,0,21"
+                        DataContext="{Binding DataContext.Updates, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <DockPanel>
+                        <Border Background="{StaticResource Active}" CornerRadius="9" Width="44" Height="44" Margin="0,0,14,0">
+                            <ui:Icon Data="{StaticResource icon-square-terminal}" Foreground="{StaticResource Mint}"
+                                     Width="23" Height="23" HorizontalAlignment="Center"/>
+                        </Border>
+                        <Button DockPanel.Dock="Right" x:Name="UpdateButton" Click="UpdateTool" IsEnabled="{Binding AllowAction}"
+                                Style="{StaticResource Compact}" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Icon Data="{StaticResource icon-refresh-cw}" Width="16" Height="16" Margin="0,0,7,0"/>
+                                <TextBlock Text="{Binding Action}"/>
+                            </StackPanel>
+                        </Button>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="yt-dlp 更新" FontWeight="SemiBold" FontSize="15"/>
+                                <Border CornerRadius="5" Padding="7,2" Background="{StaticResource Active}" Margin="10,0,0,0">
+                                    <TextBlock Text="稳定版" Foreground="{StaticResource Mint}" FontSize="11"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Margin="0,5,0,0" Style="{StaticResource Secondary}">
+                                <Run Text="当前版本 "/><Run Text="{Binding Current, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Status, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
                 <TextBlock Text="录制与存储" FontWeight="SemiBold" Margin="0,0,0,12"/>
                 <Border Style="{StaticResource Panel}" Padding="22,4">
                     <StackPanel>
@@ -146,20 +173,8 @@
                     </Grid>
                 </Border>
                 <TextBlock Text="临时目录优先于默认目录，恢复默认或退出程序后失效。" Style="{StaticResource Secondary}" Margin="3,10,0,0"/>
-                <TextBlock Text="随附组件" FontWeight="SemiBold" Margin="0,26,0,12"/>
-                <Border Style="{StaticResource Panel}">
-                    <DockPanel>
-                        <Border Background="{StaticResource Active}" CornerRadius="9" Width="44" Height="44" Margin="0,0,14,0">
-                            <ui:Icon Data="{StaticResource icon-square-terminal}" Foreground="{StaticResource Mint}"
-                                     Width="23" Height="23" HorizontalAlignment="Center"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ToolVersion}" FontWeight="SemiBold"/>
-                            <TextBlock Text="随包提供，用前校验文件。录制仅复制音视频流，不重新编码。"
-                                       Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
-                        </StackPanel>
-                    </DockPanel>
-                </Border>
+                <TextBlock Text="随附 FFmpeg / ffprobe 9.1，录制时只复制音视频流。组件更新仅适用于本应用的 yt-dlp。"
+                           Style="{StaticResource Secondary}" Margin="3,18,0,20"/>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -22,7 +22,7 @@ public sealed class SessionLog
     private readonly List<byte[]> _blocks = [];
     private readonly List<string> _tail = [];
 
-    public SessionLog() => Append(0, LogLevel.INFO, "app", $"会话已开始  ·  yt-dlp {YtDlpProbe.Version}  ·  FFmpeg 9.1");
+    public SessionLog() => Append(0, LogLevel.INFO, "app", $"会话已开始  ·  随包 yt-dlp {YtDlpProbe.Version}  ·  FFmpeg 9.1");
 
     public LogChannel ForTask(int number = 0) => new(this, number);
 
