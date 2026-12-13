@@ -8,26 +8,17 @@
 
 [安装与更新 #9 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)，测试者确认全部项目通过，未另列环境或版本。[账号最新反馈](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认原复测项目通过，单站点 TXT 兼容性和网页登录体验继续在 #8 处理。
 
-## 本轮修复
+[0.8.2 抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109) 已通过人工验证。公开与授权解析均可用。播放节点、同分辨率的不同档位及错误编号见[抖音直播](douyin.md)。[账号导入 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668547680) 的虚构样例通过，实站 TXT 已识别，含不兼容项，仍需确认导入结果。
 
-### 0.8.1 授权文件修复
+## 本轮开发
 
-- 文件选择和拖入走同一预览流程。首次打开时无需等待可视布局。更换、取消、切换方式或超时后清除预览和勾选。
-- [虚构 TXT](examples/bilibili-demo.txt)供界面和自动测试共用。每条记录先核对站点和结构，再统计过期、重复与不兼容项。[错误编号](authorization.md#检查-txt-导入)只附行号和固定说明。仅经用户确认才保留兼容部分。
-- 网页授权需要应用注册、对应接口权限和安全的回调服务。当前仍使用匿名编号，个人资料与直播权限分别评估。
+在同一主线上按下表顺序合并。发布前复跑授权、抖音解析和录制、历史恢复以及安装测试。三个 Issue 使用同一版本，在各自的讨论下验收。
 
-### 0.8.2 抖音直播修复
-
-[实站反馈](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667614860)确认离线验证通过，实站开播时显示「无可用格式」。本轮支持另一组播放节点，同分辨率的不同档位可分别选择。节点、网页数据和画质限制按 [DY 编号](douyin.md)区分，仍需人工实站复测。
-
-## 待人工验证
-
-请使用对应 Issue 最新复测包。反馈注明实际版本，未测试的项目单独标出。
-
-| 验收清单 | 主要检查 | 说明 |
-| --- | --- | --- |
-| [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668144815) | 原问题房间的公开与授权解析、画质、开录复核和短时试录。 | [直播间范围](douyin.md) |
-| [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152) | 首次拖入、文件预览、不兼容提示、取消和单站点 TXT 复测。 | [授权与退出](authorization.md) |
+| 开发步骤 | 验收重点 |
+| --- | --- |
+| [账号导入 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7668612143) | 写清跳过和可导入的条数，明确下一步操作。网页登录需要平台注册应用、对应权限和回调服务，详见[登录范围](authorization.md#登录范围)。 |
+| [抖音直播展示 #11](https://github.com/zyc200156/live-downloader/issues/11) | 公开和授权任务的标题、主播名和封面。授权资料只供当前任务界面显示。 |
+| [录制历史 #12](https://github.com/zyc200156/live-downloader/issues/12) | 单条和批量清除，确认范围，保留录像和片段。 |
 
 ## 开发阶段
 

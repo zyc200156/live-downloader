@@ -106,6 +106,8 @@
 
 ### 0.8.2 抖音直播复测
 
+[人工验收通过](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109)，测试者确认 0.8.2 的所有检查项通过，公开与授权模式均能解析。另提的[任务卡资料](https://github.com/zyc200156/live-downloader/issues/11)和[清除历史](https://github.com/zyc200156/live-downloader/issues/12)单独验收。
+
 [下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668144815) · [源码](https://github.com/zyc200156/live-downloader/tree/5e07a10ce003fb2cf2745eb6e9f30828ec58d102) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49079048903)。GitHub 通过 84 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 196 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 80 组检查。
 
 用同一份公开页面对照，0.8.0 无格式，0.8.2 显示 HLS 和 FLV 各 4 个。测试用虚构授权和本机信号模拟切换播放节点，检查开录复核、录制、解码、重定向及日志。未使用真实账号，未请求实际直播间的媒体。用发布组件离线试录 180p 和 360p，10 秒限时与手动停止共 4 份 MKV 均通过音视频解码。
