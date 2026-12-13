@@ -8,6 +8,8 @@
 
 [安装与更新 #9 已通过人工验收](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7667288805)，测试者确认全部项目通过，未另列环境或版本。[账号最新反馈](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667289660)确认原复测项目通过，单站点 TXT 兼容性和网页登录体验继续在 #8 处理。
 
+## 本轮修复
+
 ### 0.8.1 授权文件修复
 
 - 文件选择和拖入走同一预览流程。首次打开时无需等待可视布局。更换、取消、切换方式或超时后清除预览和勾选。
@@ -25,7 +27,7 @@
 | 验收清单 | 主要检查 | 说明 |
 | --- | --- | --- |
 | [抖音直播 #10](https://github.com/zyc200156/live-downloader/issues/10) | 原问题房间的公开与授权解析、画质、开录复核和短时试录。 | [直播间范围](douyin.md) |
-| [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8) | 首次拖入、文件预览、不兼容提示、取消和单站点 TXT 复测。 | [授权与退出](authorization.md) |
+| [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152) | 首次拖入、文件预览、不兼容提示、取消和单站点 TXT 复测。 | [授权与退出](authorization.md) |
 
 ## 开发阶段
 

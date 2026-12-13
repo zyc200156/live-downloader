@@ -104,6 +104,12 @@
 
 ## 验证记录
 
+### 0.8.1 授权文件复测
+
+[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7667827152) · [源码](https://github.com/zyc200156/live-downloader/tree/d617f0bdf78036911fcd162d8b6b413fa6194f13) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49077878273)。GitHub 通过 81 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 195 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 77 组检查。
+
+比较两版首次拖入、重复项和含引号的偏好记录，核对预览、勾选、取消、超时、替换与加密保存。授权测试只用虚构数据。
+
 ### 0.8.0 抖音直播间
 
 [下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667303116) · [源码](https://github.com/zyc200156/live-downloader/tree/441cac27bce2b6e7d7c9013e4b0c2eaa66072eec) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49073992464)。GitHub 通过 77 组检查。重新下载并核对 EXE、ZIP 和两份校验文件，检查 191 个源码文件、21 个包内文件、12 项固定哈希和程序版本。使用下载的源码与发布组件，本机通过 73 组检查。
