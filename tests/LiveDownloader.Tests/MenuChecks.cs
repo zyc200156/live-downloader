@@ -31,16 +31,21 @@ internal static class MenuChecks
         menu = await OpenAsync(link);
         Assert.True(!Item(menu, 0).IsEnabled && !Item(menu, 1).IsEnabled, "no selection disables cut and copy");
         menu.IsOpen = false;
+        if (testClipboard) await RoundTripAsync(link);
+        string previous = link.Text;
+        Click(Find<Button>(window, "QuickImport"));
+        await Settle();
+        var secret = Find<PasswordBox>(window, "SessionValue");
+        var fileMode = Find<RadioButton>(window, "FileMode");
+        Assert.True(fileMode.IsChecked == true && !secret.IsVisible, "non-Bilibili links open single-site import");
+        Find<RadioButton>(window, "DirectMode").IsChecked = true;
+        await Settle();
+        Assert.True(secret.IsVisible && secret.ContextMenu is { Items.Count: 3 } &&
+            Item(secret.ContextMenu, 2).Header as string == "粘贴", "masked Chinese menu");
         if (testClipboard)
         {
-            await RoundTripAsync(link);
-            string previous = link.Text;
-            Click(Find<Button>(window, "QuickImport"));
             try
             {
-                var secret = Find<PasswordBox>(window, "SessionValue");
-                Assert.True(secret.IsVisible && secret.ContextMenu is { Items.Count: 3 } &&
-                    Item(secret.ContextMenu, 2).Header as string == "粘贴", "masked Chinese menu");
                 Clipboard.SetText(AccountChecks.Dummy);
                 secret.Paste();
                 Assert.True(secret.Password == AccountChecks.Dummy, "explicit masked paste");
@@ -57,18 +62,20 @@ internal static class MenuChecks
                 secret.Paste();
                 Assert.True(secret.Password == AccountChecks.Dummy && !Find<TextBlock>(window, "Validation").IsVisible,
                     "valid paste after refusal");
-                Find<RadioButton>(window, "FileMode").IsChecked = true;
+                fileMode.IsChecked = true;
                 Clipboard.SetText(AccountChecks.JsonFile);
                 Click(Find<Button>(window, "PasteAccountButton"));
                 Assert.True(Find<TextBlock>(window, "AccountFileHint").Text.Contains("哔哩哔哩"),
                     "structured Windows clipboard import");
-                Click(Find<Button>(window, "CancelButton"));
-                Assert.True(link.IsVisible && link.Text == previous && !window.Accounts.Items.Any(),
-                    "cancel must not paste authorization into the link editor");
             }
             finally { Clipboard.Clear(); }
-            Assert.Passed("Windows clipboard authorization preview, cancellation and link isolation");
         }
+        Click(Find<Button>(window, "CancelButton"));
+        await Settle();
+        Assert.True(link.IsVisible && link.Text == previous && !window.Accounts.Items.Any(),
+            "cancel must not paste authorization into the link editor");
+        if (testClipboard) Assert.Passed("Windows clipboard authorization preview, cancellation and link isolation");
+        Assert.Passed("default single-site import from another host and explicit masked direct editor");
         Click(Find<Button>(window, "CancelButton"));
 
         Click(Find<Button>(window, "TemporaryButton"));
