@@ -12,15 +12,11 @@
 
 [0.9.0 便携版实测](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7670467988)已确认哔哩哔哩授权导入、房间资料、超清与原画能用。HLS 短片首尾有停顿。[抖音房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7670468561)和[清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7670466964)已通过人工验证。详见[构建与复测记录](windows.md#验证记录)。
 
+[0.9.1 便携版](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1)的[录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7672020742)和[抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7672021503)已通过人工验证。命名实测为哔哩哔哩单路，抖音反馈未列分项。见[验证记录](windows.md#验证记录)。
+
 ## 本轮开发
 
-[0.9.1 验证版](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1)已发布。三项复测共用同一份安装包或便携包，分开记录人工反馈。见[首尾音画对照与公开页面检查](windows.md#验证记录)。
-
-| 开发步骤 | 验收重点 |
-| --- | --- |
-| [哔哩哔哩授权录制 #8](https://github.com/zyc200156/live-downloader/issues/8) | 对照 HLS 与 FLV，检查首尾画面、声音和时长。网页登录仍需平台注册应用和回调服务，见[登录范围](authorization.md#登录范围)。 |
-| [录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13) | 预览标题文件名，保留匿名选项，验证批量、历史和片段恢复。 |
-| [抖音解析稳定性 #14](https://github.com/zyc200156/live-downloader/issues/14) | 复核间隔一段时间再开录的结果，区分临时失败、直播变化和站点限制。 |
+[哔哩哔哩授权录制 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672019964)已录出 10 秒原画 HLS 视频，编码 AVC、封装 MKV。正在[确认 PotPlayer 中的首尾画面](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672093335)。如果仍停顿，将用同一文件的播放表现与音画时间戳区分文件和播放端问题。网页登录仍需平台注册应用和回调服务，见[登录范围](authorization.md#登录范围)。
 
 ## 开发阶段
 
