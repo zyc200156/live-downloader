@@ -1,0 +1,71 @@
+name: Verify Douyin playback hosts and bitrate choices for issue 10
+on:
+  push:
+    branches: [preview-issue-10-nodes]
+permissions:
+  contents: write
+concurrency:
+  group: windows-preview-issue-10-nodes
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.repository == 'zyc200156/live-downloader'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+          cache: false
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+      - name: Compile FFmpeg, run Windows tests and verify install, upgrade and uninstall
+        run: ./build/Publish.ps1 -TestClipboard -TestInstaller
+      - name: Publish installer, portable ZIP and both checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = '.artifacts/LiveDownloader-0.8.2-Setup-x64.exe'
+          $zip = '.artifacts/LiveDownloader-0.8.2-win-x64.zip'
+          $tag = 'v0.8.2-preview.1'
+          foreach ($file in $setup, $zip) {
+              $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+              if ((Get-Content "$file.sha256" -Raw).Trim() -cne "$hash  $(Split-Path $file -Leaf)") {
+                  throw "Invalid package checksum for $file"
+              }
+          }
+          $installHash = (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
+          $body = @"
+          Windows 11 x64 抖音直播复测版，任选下方一种方式。程序未签名，自带 .NET 运行时、yt-dlp、FFmpeg、ffprobe、测试信号和许可文件。
+
+          - **LiveDownloader-0.8.2-Setup-x64.exe** 可离线安装。为当前用户选择空目录，可选桌面快捷方式。升级或卸载前请先退出程序。保留录像、历史、偏好和已记住的加密授权。
+          - **LiveDownloader-0.8.2-win-x64.zip** 为便携版。完整解压到新的可写文件夹，运行 LiveDownloader.exe。
+
+          修复部分已开播房间显示「无可用格式」的问题。支持抖音网页列出的另一组 HLS 和 FLV 播放节点，并按码率或档位区分同规格画质。登录、付费、额外验证和加密限制仍会阻止录制。
+
+          请在自己有权访问并录制的房间复测。仍无可用格式时，按卡片提示反馈 DY-01、DY-02 或 DY-03 和所用模式，无需提交链接或账号。
+
+          也包含 0.8.1 的 TXT 文件导入修复，以及离线样例、临时授权与退出、离线安装和 yt-dlp 手动更新。复测两个 Issue 只需此版。
+
+          [抖音使用说明](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/douyin.md) · [反馈 #10](https://github.com/zyc200156/live-downloader/issues/10) · [账号授权 #8](https://github.com/zyc200156/live-downloader/issues/8)
+
+          仅处理获准访问和录制的直播。请勿提交授权文件、Cookie、账号或私密链接。
+
+          **SHA-256**
+
+          - 安装 EXE  $installHash
+          - 便携 ZIP  $zipHash
+          "@
+          gh release create $tag $setup "$setup.sha256" $zip "$zip.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.8.2 · 抖音直播复测版' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
