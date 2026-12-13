@@ -92,6 +92,10 @@
 
 ## 验证记录
 
+### 0.7.0 Windows 安装与组件更新
+
+[下载与人工验收清单](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [源码](https://github.com/zyc200156/live-downloader/tree/bc197257469674f2606fb7b55f2dfe30574c7fac) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49069196688)。GitHub Windows Server 2025 临时环境通过 65 组检查，含中文安装目录、非空目录保护、快捷方式、模拟旧版 0.6.99 升级、同版本修复、运行保护、卸载和保留文件解码。已从发布页重下 EXE、ZIP 和两份校验文件，核对 180 个源码文件、21 个包内文件、12 项固定哈希和程序版本。用下载的源码和随包工具在 Windows 本机复跑 61 组全部通过。另测 yt-dlp 官方 2026.12.06 → 2026.12.12 更新、签名、重启和损坏回退。Windows 11 图形安装流程仍需人工确认。
+
 ### 0.6.1 账号导入与进度条
 
 [复测包、虚构样例和检查清单](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839) · [源码](https://github.com/zyc200156/live-downloader/tree/8ecf1c97c94c391572dfd6b652b6f1170ca80014) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49065068040)。GitHub 通过 56 组检查，包含系统剪贴板的粘贴预览和取消。重新下载并核对 164 个源码文件、20 个包内文件和 11 项固定哈希，54 组本地回归通过。用虚构授权检查了导入、取消、替换和加密重启，并在 840 × 520 窗口和 175% 离屏渲染中核对进度条间距。真实站点未测。

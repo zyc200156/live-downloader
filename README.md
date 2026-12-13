@@ -1,14 +1,17 @@
 # Live Downloader · 直播下载器
 
-Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.6.1** 支持拖入文件、粘贴授权和在添加直播时直接导入。公开直播可直接解析。需要登录时，可选择本人有权使用的站点账号。
+Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1 至 6 路。**0.7.0** 提供中文离线安装包及便携版。在「偏好设置」可手动检查 yt-dlp 稳定版，录制时可安排空闲更新。
 
-[下载 Windows x64 验证包（约 114.4 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.6.1-preview.1/LiveDownloader-0.6.1-win-x64.zip) · [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.6.1-preview.1/LiveDownloader-0.6.1-win-x64.zip.sha256) · [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.6.1-preview.1)
+| 任选一份 | 下载 | 校验 |
+| --- | --- | --- |
+| 离线安装，可选安装目录和桌面快捷方式 | [安装 EXE（117.8 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-Setup-x64.exe) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-Setup-x64.exe.sha256) |
+| 便携使用，完整解压后运行 | [便携 ZIP（116.9 MiB）](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-win-x64.zip) | [SHA-256](https://github.com/zyc200156/live-downloader/releases/download/v0.7.0-preview.1/LiveDownloader-0.7.0-win-x64.zip.sha256) |
 
-[0.6.1 复测步骤 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839) · [0.6.0 本机验收通过](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) · [安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9) · [使用与构建](docs/windows.md) · [产品需求](docs/requirements.md) · [开发计划](docs/development.md)
+[发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.7.0-preview.1) · [安装和更新验收 #9](https://github.com/zyc200156/live-downloader/issues/9#issuecomment-7666510312) · [账号体验 #8](https://github.com/zyc200156/live-downloader/issues/8) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
 ## 快速使用
 
-1. 将 ZIP 完整解压到新目录，保留 `tools`，双击 `LiveDownloader.exe`。验证版未签名，已带 .NET 运行时、yt-dlp、FFmpeg 和 ffprobe。
+1. 运行安装包，或将 ZIP 完整解压到新目录、双击 `LiveDownloader.exe`。验证版未签名，已带 .NET 运行时、yt-dlp、FFmpeg 和 ffprobe，无需另装依赖。升级前请先退出旧版。
 2. 在「偏好设置」选本地目录、默认分辨率、封装格式和并发上限，按 `Ctrl+S` 保存。默认 4 路，可设 1 至 6 路。
 3. 按 `Ctrl+N`，点击「添加 3 路测试直播」即可本机试录。也可以每行粘贴一条已获授权的公开直播链接，按 `Ctrl+Enter` 确认。
 4. 每张卡片可单独选择画质。「批量筛选」按分辨率与帧率预览待录制任务，确认后只改动匹配项，其余任务保留原画质并显示原因。
