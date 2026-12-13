@@ -26,8 +26,10 @@ public partial class AccountView : UserControl
         public string ReplaceLabel => account.IsWeb ? "重新登录" : "重新导入";
         public string Storage => account.IsWeb ? "网页登录 · 仅本次" : account.Remembered ? "本机加密保存" : account.Direct ? "SESSDATA · 仅本次" : "仅本次使用";
         public bool Usable { get; } = account.Available;
-        public bool Pending => Usable && !account.IsSample;
+        internal WebSignIn SignIn { get; } = account.WebSignIn;
+        public bool Pending => Usable && !account.IsSample && SignIn == WebSignIn.Unconfirmed;
         public string Status => account.Revoked ? "授权已变化" : account.Expired ? "已过期" :
+            SignIn == WebSignIn.SignedOut ? "需重新登录" : SignIn == WebSignIn.Confirmed ? "网站已确认登录" :
             account.IsSample ? "测试有效" : "待站点验证";
         public string Deadline => account.Expires is { } time ? $"{time.ToLocalTime():yyyy-MM-dd HH:mm} 到期" :
             account.Remembered ? "未标明有效期" : $"闲置 {AccountStore.IdleMinutes} 分钟后退出";
@@ -46,7 +48,7 @@ public partial class AccountView : UserControl
 
     internal bool StatusChanged(AccountStore store) =>
         (store.HasWarning || store.Items.Any(a => a.Revoked)) != (AccountWarning.Visibility == Visibility.Visible) ||
-        AccountList.Items.OfType<Row>().Any(r => r.Usable != r.Account.Available);
+        AccountList.Items.OfType<Row>().Any(r => r.Usable != r.Account.Available || r.SignIn != r.Account.WebSignIn);
 
     private void CheckDrop(object sender, DragEventArgs e)
     {

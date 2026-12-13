@@ -51,6 +51,14 @@ internal static partial class WebSessionChecks
         return "<html><script>window.__NEPTUNE_IS_MY_WAIFU__ = " + JsonSerializer.Serialize(data) + ";</script></html>";
     }
 
+    private static string BiliPlayer()
+    {
+        using var doc = BilibiliRoomPage.Parse(Encoding.UTF8.GetBytes(BiliPage()))!;
+        return doc.RootElement.GetProperty("roomInitRes").GetRawText()
+            .Replace("\"current_qn\":250", "\"current_qn\":10000")
+            .Replace("demo-only", "source-demo");
+    }
+
     private sealed class Browser(AccountSite site, string html) : IWebRoomSession
     {
         public AccountSite Site => site;
@@ -130,6 +138,29 @@ internal static partial class WebSessionChecks
             Assert.True(Read(body).Formats == null && Read(body).Preview == null, "reject mismatched or protected pages");
         Assert.True(Read(page.Replace("\"live_status\":1", "\"live_status\":0")).State == ProbeState.Upcoming,
             "offline status");
+        var bytes = Encoding.UTF8.GetBytes(page);
+        Uri room = new(Room);
+        var endpoint = BilibiliWebRoom.Player(room, bytes);
+        Assert.True(endpoint?.Host == "api.live.bilibili.com" && endpoint.Query.Contains("room_id=12345&") &&
+            BilibiliWebRoom.Player(new("https://live.bilibili.com/123"), bytes) == endpoint &&
+            BilibiliWebRoom.Player(new("https://live.bilibili.com/111"), bytes) == null &&
+            BilibiliWebRoom.Player(room, Encoding.UTF8.GetBytes(page.Replace("\"is_locked\":false", "\"is_locked\":true"))) == null,
+            "a matching open room is required before requesting player data");
+        string player = BiliPlayer();
+        foreach (var invalid in new[] { player.Replace("\"room_id\":12345", "\"room_id\":12346"),
+            player.Replace("\"live_time\":100", "\"live_time\":101"), player.Replace("\"live_status\":1", "\"live_status\":2"),
+            player.Replace("\"drm\":false", "\"drm\":true"), player.Replace("\"encrypted\":false", "\"encrypted\":true"),
+            player.Replace("bilivideo.com", "invalid.example"), """{"code":-101}""", """{"code":0,"data":{}}""", "" })
+        {
+            var no = BilibiliWebRoom.Read(bytes, room, Encoding.UTF8.GetBytes(invalid));
+            Assert.True(no.Formats == null && no.Preview == null, "the initial room cannot override a failed player response");
+        }
+        var result = BilibiliWebRoom.Read(bytes, room, Encoding.UTF8.GetBytes(player));
+        Assert.True(result.Formats is { Count: 4 } && result.Formats[0].Quality == "原画" &&
+            result.Formats[0].Sources!.Video.Address.Query == "?session=source-demo" &&
+            BilibiliWebRoom.Read(bytes, room, Encoding.UTF8.GetBytes(player.Replace("\"current_qn\":10000",
+                "\"current_qn\":250"))).Formats is { Count: 2 }, "only delivered qualities, same broadcast and merged mirrors");
+        Assert.Passed("Bilibili player rejects stale rooms, missing playback, protected streams and false quality labels");
         var refreshed = Read(page.Replace("demo-only", "new-address"));
         var changed = Read(page.Replace(":100,", ":125,"));
         Assert.True(original.Formats!.First().Matches(refreshed.Formats!.First()) &&

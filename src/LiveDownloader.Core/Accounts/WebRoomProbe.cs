@@ -6,22 +6,27 @@ using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core.Accounts;
 
-/// <summary>The site keeps its own login. The only operation is opening a numbered room
+public enum WebSignIn { Unconfirmed, Confirmed, SignedOut }
+
+/// <summary>The site keeps its own login. The only operation is opening a supported room
 /// in the dedicated browser. There is no credential, cookie or header interface.</summary>
 public interface IWebRoomSession : IDisposable
 {
     AccountSite Site { get; }
     bool Closed { get; }
+    WebSignIn SignIn => WebSignIn.Unconfirmed;
     Task<WebRoomPage> OpenAsync(Uri address, CancellationToken token);
 }
 
-public sealed class WebRoomPage(int status, byte[]? html = null) : IDisposable
+public sealed class WebRoomPage(int status, byte[]? html = null, byte[]? player = null) : IDisposable
 {
-    internal int Status { get; } = status;
+    public int StatusCode { get; } = status;
     internal byte[]? Html { get; } = html;
+    internal byte[]? Player { get; } = player;
     public void Dispose()
     {
         if (Html != null) CryptographicOperations.ZeroMemory(Html);
+        if (Player != null) CryptographicOperations.ZeroMemory(Player);
     }
 }
 
@@ -50,11 +55,14 @@ internal static class WebRoomProbe
             {
                 using var page = await browser.OpenAsync(room, token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
-                if (account.Read()?.Web != browser || page.Status is 401 or 403 or >= 300 and < 400) return Denied;
-                if (page.Status == 429) return new(ProbeState.Failed, "网站限制了本次访问，请稍后再试。");
-                if (page.Status != 200 || page.Html is not { Length: > 0 and <= 8 * 1024 * 1024 } bytes) return Failed;
+                if (account.WebSignIn == WebSignIn.SignedOut) return new(ProbeState.LoginRequired, SiteAccount.SignInAgain);
+                if (account.Read()?.Web != browser || page.StatusCode is 401 or 403 or >= 300 and < 400) return Denied;
+                if (page.StatusCode == 429) return new(ProbeState.Failed, "网站限制了本次访问，请稍后再试。");
+                if (page.StatusCode == 503) return new(ProbeState.Failed, "暂时无法确认网页登录状态，请稍后重新解析或重新登录。");
+                if (page.StatusCode == 502) return new(ProbeState.NoFormats, "已确认登录，网站暂未返回有效的直播画质。请稍后重新解析。");
+                if (page.StatusCode != 200 || page.Html is not { Length: > 0 and <= 8 * 1024 * 1024 } bytes) return Failed;
                 var info = account.Site == AccountSite.Bilibili
-                    ? BilibiliWebRoom.Read(bytes, room)
+                    ? BilibiliWebRoom.Read(bytes, room, page.Player)
                     : DouyinPage.Read(Encoding.UTF8.GetString(bytes), DouyinLink.Number(room)!, true, token);
                 if (attempt == 0 && account.Site == AccountSite.Douyin && DouyinFormats.Missing(info))
                 {

@@ -17,7 +17,9 @@ public sealed class SiteAccount
     public bool IsSample => Site == AccountSite.Sample;
     public bool Revoked => Volatile.Read(ref _data) is null or { Web.Closed: true };
     public bool Expired => _expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-    public bool Available => !Revoked && !Expired;
+    public const string SignInAgain = "网页登录已失效，请在账号管理中重新登录，再为任务选择账号。";
+    public WebSignIn WebSignIn => Volatile.Read(ref _data)?.Web?.SignIn ?? WebSignIn.Unconfirmed;
+    public bool Available => !Revoked && !Expired && WebSignIn != WebSignIn.SignedOut;
     public DateTimeOffset? Expires => _expiry is { } e ? DateTimeOffset.FromUnixTimeSeconds(e) : null;
     public string Number => Id.ToString("N")[..6].ToUpperInvariant();
 
@@ -39,7 +41,7 @@ public sealed class SiteAccount
         (!IsWeb || WebRoomProbe.Room(Site, address) != null);
     internal SiteCookies? Read()
     {
-        if (Expired || Revoked) return null;
+        if (!Available) return null;
         if (Remembered && !Owner.IsCurrent(this))
         {
             Revoke();

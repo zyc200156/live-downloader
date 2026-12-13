@@ -17,6 +17,7 @@ public sealed class LinkInput
     {
         null => null,
         { Revoked: true } => "账号已移除或已更换，请修改链接并重新选择账号。",
+        { WebSignIn: WebSignIn.SignedOut } => SiteAccount.SignInAgain,
         { Expired: true } => "授权已过期，请在账号管理中重新导入。",
         { Site: AccountSite.Bilibili, IsWeb: true } when !Account.Accepts(Address) =>
             "使用哔哩哔哩网页登录时，请复制 live.bilibili.com 的完整 HTTPS 数字直播间链接。",

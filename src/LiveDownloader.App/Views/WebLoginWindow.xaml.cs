@@ -16,6 +16,11 @@ public partial class WebLoginWindow : Window, IWebRoomSession
     private CoreWebView2? _core;
     private volatile bool _closed;
     private string _home = "";
+    private bool _locked;
+    private ulong? _loginNavigation;
+    private string? _retry;
+    private volatile WebSignIn _signIn;
+    public WebSignIn SignIn => _signIn;
     internal bool Accepted { get; private set; }
     public AccountSite Site { get; private set; }
     bool IWebRoomSession.Closed => _closed;
@@ -46,8 +51,9 @@ public partial class WebLoginWindow : Window, IWebRoomSession
         Site = site;
         BiliButton.IsEnabled = DouyinButton.IsEnabled = false;
         Intro.Text = "正在启动独立登录窗口…";
-        _home = site == AccountSite.Bilibili ? "https://passport.bilibili.com/login" : "https://live.douyin.com/";
+        _home = site == AccountSite.Bilibili ? "https://live.bilibili.com/" : "https://live.douyin.com/";
         SiteName.Text = site == AccountSite.Bilibili ? "哔哩哔哩" : "抖音";
+        AcceptButton.Content = site == AccountSite.Bilibili ? "确认登录并使用" : "使用本次会话";
         try
         {
             var env = await CreateEnvironment(_folder);
@@ -112,17 +118,34 @@ public partial class WebLoginWindow : Window, IWebRoomSession
         settings.IsPasswordAutosaveEnabled = false;
         settings.IsStatusBarEnabled = false;
         web.IsMuted = true;
-        web.NewWindowRequested += (_, e) => e.Handled = true;
+        web.NewWindowRequested += (_, e) =>
+        {
+            e.Handled = true;
+            // A site login link may normally open a tab. Continue inside this profile only.
+            if (!_locked && !_closed && e.IsUserInitiated && LoginOrigin(Site, e.Uri) &&
+                new Uri(e.Uri).IdnHost == "passport.bilibili.com")
+            {
+                string target = e.Uri;
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (!_closed && !_locked && _core == web)
+                        try { web.Navigate(target); } catch (Exception ex) when (Expected(ex)) { }
+                });
+            }
+        };
         web.LaunchingExternalUriScheme += (_, e) => e.Cancel = true;
         web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         web.DownloadStarting += (_, e) => e.Cancel = true;
         web.BasicAuthenticationRequested += (_, e) => e.Cancel = true;
         web.ServerCertificateErrorDetected += (_, e) => e.Action = CoreWebView2ServerCertificateErrorAction.Cancel;
+        web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
+            CoreWebView2WebResourceRequestSourceKinds.All);
+        web.WebResourceRequested += OnlyRoom;
         web.NavigationStarting += Starting;
         web.NavigationCompleted += Completed;
         web.FrameNavigationStarting += (_, e) =>
         {
-            if (Accepted || !e.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && e.Uri != "about:blank")
+            if (_locked || !e.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && e.Uri != "about:blank")
                 e.Cancel = true;
         };
         web.ProcessFailed += (_, e) =>
@@ -139,7 +162,8 @@ public partial class WebLoginWindow : Window, IWebRoomSession
             !url.IsDefaultPort || url.UserInfo.Length > 0) return false;
         return site switch
         {
-            AccountSite.Bilibili => url.IdnHost is "passport.bilibili.com" or "www.bilibili.com" or "live.bilibili.com",
+            AccountSite.Bilibili => url.IdnHost is "bilibili.com" or "passport.bilibili.com" or "www.bilibili.com" or "live.bilibili.com" or
+                "account.bilibili.com" or "space.bilibili.com",
             AccountSite.Douyin => url.IdnHost is "live.douyin.com" or "www.douyin.com" or "sso.douyin.com",
             _ => false
         };
@@ -147,7 +171,7 @@ public partial class WebLoginWindow : Window, IWebRoomSession
 
     private void Starting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
-        if (Accepted)
+        if (_locked)
         {
             if (e.Uri != "about:blank" && (e.Uri != _expected || e.IsRedirected)) e.Cancel = true;
             return;
@@ -155,9 +179,12 @@ public partial class WebLoginWindow : Window, IWebRoomSession
         if (!LoginOrigin(Site, e.Uri))
         {
             e.Cancel = true;
-            Status.Text = "已拦截其他网站或外部应用。请在当前网站内完成登录。";
+            Status.Text = "已拦截站外跳转。完成登录后可在这里确认，或重新打开直播站。";
+            if (Site == AccountSite.Bilibili && _core != null && LoginOrigin(Site, _core.Source))
+                AcceptButton.IsEnabled = true;
             return;
         }
+        _loginNavigation = e.NavigationId;
         AcceptButton.IsEnabled = false;
         Origin.Text = new Uri(e.Uri).GetLeftPart(UriPartial.Authority);
         Status.Text = "正在打开网站…";
@@ -165,12 +192,13 @@ public partial class WebLoginWindow : Window, IWebRoomSession
 
     private void Completed(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
-        if (_closed || Accepted || _core == null) return;
+        if (_closed || _locked || _core == null || e.NavigationId != _loginNavigation) return;
         if (e.IsSuccess && e.HttpStatusCode == 200 && LoginOrigin(Site, _core.Source))
         {
             Origin.Text = new Uri(_core.Source).GetLeftPart(UriPartial.Authority);
-            Status.Text = Site == AccountSite.Douyin ? "在网页右上角登录。确认登录后，点「使用本次会话」。" :
-                "请在网站内完成登录，再点「使用本次会话」。";
+            Status.Text = _retry ?? (Site == AccountSite.Douyin ? "在网页右上角登录。确认登录后，点「使用本次会话」。" :
+                "在网页右上角登录。等站内跳转结束，再点「确认登录并使用」。");
+            _retry = null;
             AcceptButton.IsEnabled = true;
         }
         else if (!AcceptButton.IsEnabled)
@@ -179,27 +207,63 @@ public partial class WebLoginWindow : Window, IWebRoomSession
 
     private void Reload(object sender, RoutedEventArgs e)
     {
-        if (_closed || _core == null || Accepted) return;
+        if (_closed || _core == null || _locked) return;
         try { _core.Navigate(_home); }
         catch (Exception ex) when (Expected(ex)) { Status.Text = "网页暂不可用，请取消后重试。"; }
     }
 
-    private void Accept(object sender, RoutedEventArgs e)
+    private async void Accept(object sender, RoutedEventArgs e)
     {
-        if (_core == null || _closed || !AcceptButton.IsEnabled || Accepted) return;
+        if (_core is not { } web || _closed || _locked || !AcceptButton.IsEnabled) return;
         try
         {
-            if (!LoginOrigin(Site, _core.Source)) return;
-            _core.Stop();
-            _core.Settings.IsScriptEnabled = false;
-            _core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
-                CoreWebView2WebResourceRequestSourceKinds.All);
-            _core.WebResourceRequested += OnlyRoom;
+            if (!LoginOrigin(Site, web.Source)) return;
+            _locked = true;
+            AcceptButton.IsEnabled = ReloadButton.IsEnabled = false;
+            web.Stop();
+            web.Settings.IsScriptEnabled = false;
+            if (Site == AccountSite.Bilibili)
+            {
+                Checking.Visibility = Visibility.Visible;
+                BrowserHost.Visibility = Visibility.Hidden;
+                Status.Text = "正在核对登录状态。取消后不会添加账号。";
+                Origin.Text = new Uri(_home).GetLeftPart(UriPartial.Authority);
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+                limit.CancelAfter(TimeSpan.FromSeconds(18));
+                int status;
+                try
+                {
+                    using var result = await ReadDocumentAsync(_home, true, limit.Token);
+                    status = result.StatusCode;
+                }
+                catch (Exception ex) when (ex is OperationCanceledException or System.Text.Json.JsonException) { status = 0; }
+                if (_closed) return;
+                if (status != 200 || _signIn != WebSignIn.Confirmed)
+                {
+                    _retry = status switch
+                    {
+                        401 => "网站显示尚未登录。请完成登录，等跳转结束后再确认。",
+                        429 => "网站限制了访问频率，请稍后再确认。",
+                        _ => "暂时无法确认登录。可稍后重试，或取消后导入单站点授权。"
+                    };
+                    _locked = false;
+                    web.Settings.IsScriptEnabled = true;
+                    Checking.Visibility = Visibility.Collapsed;
+                    BrowserHost.Visibility = Visibility.Visible;
+                    ReloadButton.IsEnabled = true;
+                    Reload(this, new());
+                    return;
+                }
+            }
             Accepted = true;
-            _core.Navigate("about:blank");
+            web.Navigate("about:blank");
             Hide();
         }
-        catch (Exception ex) when (Expected(ex)) { Accepted = false; Close(); }
+        catch (Exception ex) when (Expected(ex))
+        {
+            Accepted = false;
+            if (!_closed) Close();
+        }
     }
 
     private void ReleaseBrowser()

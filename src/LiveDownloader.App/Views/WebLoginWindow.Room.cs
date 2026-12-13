@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LiveDownloader.Core;
 using LiveDownloader.Core.Accounts;
 using Microsoft.Web.WebView2.Core;
 
@@ -9,13 +11,17 @@ public partial class WebLoginWindow
 {
     private readonly SemaphoreSlim _navigation = new(1, 1);
     private string? _expected;
+    private string? _fetch;
 
     private void OnlyRoom(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
-        // After handoff, deny subresources, frames, redirects and downloads. The browser
-        // alone decides which first-party session data belongs on this document GET.
+        if (!_locked) return;
+        // Once locked, allow just the specified document and any single pending site check.
+        // The browser enforces the site's normal session, CORS, CSP and redirect rules.
         if (e.ResourceContext == CoreWebView2WebResourceContext.Document && e.Request.Method == "GET" &&
             e.Request.Uri == _expected) return;
+        if (_fetch != null && e.ResourceContext is CoreWebView2WebResourceContext.Fetch or CoreWebView2WebResourceContext.XmlHttpRequest &&
+            e.Request.Method == "GET" && e.Request.Uri == _fetch) return;
         if (_core != null) e.Response = _core.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
     }
 
@@ -39,7 +45,7 @@ public partial class WebLoginWindow
         await _navigation.WaitAsync(active.Token).ConfigureAwait(false);
         try
         {
-            return await Dispatcher.InvokeAsync(() => ReadRoomAsync(address.AbsoluteUri, active.Token),
+            return await Dispatcher.InvokeAsync(() => ReadDocumentAsync(address.AbsoluteUri, false, active.Token),
                 System.Windows.Threading.DispatcherPriority.Normal, active.Token).Task.Unwrap().ConfigureAwait(false);
         }
         catch (Exception ex) when (Expected(ex)) { return new(0); }
@@ -76,7 +82,7 @@ public partial class WebLoginWindow
         })()
         """;
 
-    private async Task<WebRoomPage> ReadRoomAsync(string address, CancellationToken token)
+    private async Task<WebRoomPage> ReadDocumentAsync(string address, bool verifying, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (_core is not { } web || _closed) return new(403);
@@ -103,6 +109,12 @@ public partial class WebLoginWindow
             web.NavigateWithWebResourceRequest(request);
             int code = await navigation.Task.WaitAsync(token);
             if (code != 200 || web.Source != address) return new(code == 200 ? 403 : code);
+            if (Site == AccountSite.Bilibili)
+            {
+                var check = await CheckBilibiliAsync(web, token);
+                if (check != 200 || verifying) return new(check);
+            }
+            if (verifying) return new(403);
             // This fixed expression is only run on the verified, script-disabled room document.
             // It returns inert player data, never page inputs, browser storage or request headers.
             string json = await web.ExecuteScriptAsync(RoomState).WaitAsync(token);
@@ -110,7 +122,23 @@ public partial class WebLoginWindow
             var state = JsonSerializer.Deserialize<string>(json);
             int limit = (Site == AccountSite.Bilibili ? 2 : 8) * 1024 * 1024;
             if (string.IsNullOrWhiteSpace(state) || Encoding.UTF8.GetByteCount(state) > limit) return new(422);
-            return new(200, Encoding.UTF8.GetBytes(state));
+            byte[] html = Encoding.UTF8.GetBytes(state);
+            if (Site != AccountSite.Bilibili) return new(200, html);
+            try
+            {
+                if (BilibiliWebRoom.Player(new Uri(address), html) is not { } player) return new(200, html);
+                var response = await SiteJsonAsync(web, player, false, token);
+                if (response.Status == 200 && response.Json != null)
+                    return new(200, html, Encoding.UTF8.GetBytes(response.Json));
+                CryptographicOperations.ZeroMemory(html);
+                if (response.Status == 401) _signIn = WebSignIn.SignedOut;
+                return new(response.Status is 401 or 403 or 429 ? response.Status : 502);
+            }
+            catch
+            {
+                CryptographicOperations.ZeroMemory(html);
+                throw;
+            }
         }
         finally
         {
@@ -120,7 +148,7 @@ public partial class WebLoginWindow
                 web.NavigationStarting -= Started;
                 web.NavigationCompleted -= Finished;
                 web.Stop();
-                web.Navigate("about:blank");
+                if (!verifying) web.Navigate("about:blank");
             }
         }
     }

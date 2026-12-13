@@ -38,8 +38,11 @@ public sealed class TaskCard(int number) : NotifyBase
             string host = IsTest ? "本机测试流" : Host;
             string? author = _info.Preview?.Channel ?? _info.Channel;
             if (Input?.Account is { } account)
-                return string.IsNullOrEmpty(author) ? $"{host}   ·   账号 {account.Number}" :
-                    $"账号 {account.Number}   ·   {author}   ·   {host}";
+            {
+                string badge = account.WebSignIn == Core.Accounts.WebSignIn.Confirmed ? "已登录" : "账号";
+                return string.IsNullOrEmpty(author) ? $"{host}   ·   {badge} {account.Number}" :
+                    $"{badge} {account.Number}   ·   {author}   ·   {host}";
+            }
             return IsTest ? "本机测试流   ·   共 90 秒" : string.IsNullOrEmpty(author) ? host : $"{host}   ·   {author}";
         }
     }

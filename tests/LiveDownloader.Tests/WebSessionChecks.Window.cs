@@ -56,7 +56,9 @@ internal static partial class WebSessionChecks
         var profileNames = new HashSet<string>();
         int documents = 0;
         var site = AccountSite.Bilibili;
-        int status = 200;
+        int status = 200, checks = 0, players = 0, playerStatus = 200;
+        bool signedIn = false;
+        string playerUri = BilibiliWebRoom.Player(new Uri(Room), Encoding.UTF8.GetBytes(BiliPage()))!.AbsoluteUri;
         window.CreateWebWindow = (folder, previous) =>
         {
             var dialog = new WebLoginWindow(folder, previous)
@@ -64,8 +66,10 @@ internal static partial class WebSessionChecks
                 WindowStyle = WindowStyle.None, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual,
                 Left = -25000, Top = -25000
             };
+            CoreWebView2? controller = null;
             dialog.BrowserReady += web =>
             {
+                controller = web;
                 web.Environment.BrowserProcessExited += (_, _) => exit.TrySetResult();
                 Assert.True(web.Profile.IsInPrivateModeEnabled && profileNames.Add(web.Profile.ProfileName) &&
                     !web.Settings.AreHostObjectsAllowed && !web.Settings.IsWebMessageEnabled &&
@@ -74,17 +78,36 @@ internal static partial class WebSessionChecks
                     CoreWebView2WebResourceRequestSourceKinds.All);
                 web.WebResourceRequested += (_, e) =>
                 {
+                    if (e.Response != null) return;
                     // No external login, credentials, network or real stream is involved.
                     string body = "<!doctype html><html><body>本机网页登录测试</body></html>";
                     int code = 200;
-                    if (e.Request.Uri == Room || e.Request.Uri == Douyin)
+                    string headers = "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n";
+                    if (e.Request.Uri == "https://api.bilibili.com/x/web-interface/nav" || e.Request.Uri == playerUri)
+                    {
+                        headers = "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n" +
+                            "Access-Control-Allow-Origin: https://live.bilibili.com\r\nAccess-Control-Allow-Credentials: true\r\n";
+                        if (e.Request.Uri == playerUri)
+                        {
+                            players++;
+                            code = playerStatus;
+                            body = BiliPlayer();
+                        }
+                        else
+                        {
+                            checks++;
+                            body = signedIn ? """{"code":0,"data":{"isLogin":true,"name":"private-test-account"}}"""
+                                : """{"code":-101,"data":{"isLogin":false}}""";
+                        }
+                    }
+                    else if (e.Request.Uri == Room || e.Request.Uri == Douyin)
                     {
                         documents++;
                         code = status;
                         body = e.Request.Uri == Room ? BiliPage() : DouyinChecks.Page();
                     }
                     e.Response = web.Environment.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(body)),
-                        code, code == 200 ? "OK" : "Forbidden", "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n");
+                        code, code == 200 ? "OK" : "Forbidden", headers);
                 };
             };
             dialog.ContentRendered += async (_, _) =>
@@ -104,7 +127,29 @@ internal static partial class WebSessionChecks
                     Click(select);
                     await Until(() => accept.IsEnabled || select.IsVisible && select.IsEnabled, "local WebView2 login");
                     Assert.True(accept.IsEnabled, "initialization " + Find<TextBlock>(dialog, "Intro").Text);
+                    if (site == AccountSite.Bilibili)
+                    {
+                        Assert.True(controller?.Source == "https://live.bilibili.com/", "start inside the live website");
+                        Click(accept);
+                        await Until(() => accept.IsEnabled || dialog.Accepted, "anonymous login response");
+                        Assert.True(!dialog.Accepted && checks == 1 &&
+                            Find<TextBlock>(dialog, "Status").Text.Contains("尚未登录") && controller!.Settings.IsScriptEnabled,
+                            $"anonymous page must not be accepted ({checks}, {Find<TextBlock>(dialog, "Status").Text})");
+                        controller!.Navigate("https://passport.bilibili.com/login");
+                        await Until(() => accept.IsEnabled && Find<TextBlock>(dialog, "Origin").Text == "https://passport.bilibili.com",
+                            "passport transition");
+                        signedIn = true;
+                        controller.Navigate("https://www.bilibili.com/");
+                        await Until(() => accept.IsEnabled && Find<TextBlock>(dialog, "Origin").Text == "https://www.bilibili.com",
+                            "post-login transition");
+                        controller.Navigate("https://untrusted.example/");
+                        await Until(() => Find<TextBlock>(dialog, "Status").Text.Contains("已拦截"), "external redirect rejected");
+                        Assert.True(accept.IsEnabled && controller.Source == "https://www.bilibili.com/",
+                            "blocking an external redirect must not strand the completed login");
+                    }
                     Click(accept);
+                    await Until(() => dialog.Accepted || accept.IsEnabled || !dialog.IsVisible, "confirm website session");
+                    Assert.True(dialog.Accepted, "confirmation failed " + Find<TextBlock>(dialog, "Status").Text);
                 }
                 catch (Exception e) { problem = e; dialog.Dispose(); }
             };
@@ -123,6 +168,10 @@ internal static partial class WebSessionChecks
             var info = await probe.InspectCardAsync(input, default, default);
             Assert.True(first.IsWeb && info.State == ProbeState.Live && info.Preview?.Title == Title && documents == 1,
                 $"private Bilibili browser round trip {info.State} ({documents})");
+            Assert.True(first.WebSignIn == WebSignIn.Confirmed && checks == 3 && players == 1 &&
+                info.Formats?.First().Quality == "原画" && info.Formats.Any(f => f.Quality == "超清") &&
+                !info.ToString().Contains("private-test-account"), "confirmed live player adds the permitted quality");
+            Assert.Passed("Bilibili anonymous refusal, same-profile passport return, status check and original quality");
             site = AccountSite.Douyin;
             Find<RadioButton>(window, "ShowTasks").IsChecked = true;
             await Settle();
@@ -147,8 +196,18 @@ internal static partial class WebSessionChecks
             status = 200;
             if (tools != null)
                 await RecordAsync(Path.Combine(root, "web-media"), tools, probe, input, dy, window.Accounts);
+            playerStatus = 403;
+            Assert.True((await probe.InspectAsync(input, default)).State == ProbeState.LoginRequired &&
+                first.Available, "no anonymous page fallback after player refusal");
             window.Accounts.Remove(second);
             Assert.True(second.Revoked && first.Available, "independent browser disposal");
+            signedIn = false;
+            int beforeLoss = players;
+            var lost = await probe.InspectCardAsync(input, default, default);
+            Assert.True(lost.State == ProbeState.LoginRequired && lost.Preview == null && lost.Formats == null &&
+                first.WebSignIn == WebSignIn.SignedOut && !first.Available && input.AuthorizationError?.Contains("重新登录") == true &&
+                players == beforeLoss, "login loss prevents another playback request");
+            Assert.Passed("Bilibili player denial and login loss leave no anonymous formats or preview");
             Assert.Passed("WPF WebView2 local website login, cancellation, two InPrivate sessions, serialized refresh and 403");
         }
         finally

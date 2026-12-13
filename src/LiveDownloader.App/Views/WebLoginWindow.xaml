@@ -21,7 +21,7 @@
                             <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
                             <StackPanel>
                                 <TextBlock Text="哔哩哔哩" FontWeight="SemiBold" FontSize="16"/>
-                                <TextBlock Text="passport.bilibili.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+                                <TextBlock Text="live.bilibili.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
                             </StackPanel>
                         </DockPanel>
                     </Button>
@@ -50,10 +50,12 @@
                 <TextBlock x:Name="Origin" Margin="14,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
             </DockPanel>
             <ContentControl x:Name="BrowserHost" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <TextBlock x:Name="Checking" Grid.Row="1" Visibility="Collapsed" HorizontalAlignment="Center"
+                       VerticalAlignment="Center" FontSize="17" Text="正在向网站确认登录状态…"/>
             <DockPanel Grid.Row="2" Margin="18,14">
                 <Button x:Name="AcceptButton" DockPanel.Dock="Right" Content="使用本次会话" IsEnabled="False" Style="{StaticResource Primary}" Click="Accept"/>
                 <Button x:Name="CancelWeb" DockPanel.Dock="Right" Content="取消" Click="Cancel" Margin="0,0,10,0"/>
-                <TextBlock x:Name="Status" VerticalAlignment="Center" Margin="0,0,14,0" Style="{StaticResource Secondary}"/>
+                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,14,0" Style="{StaticResource Secondary}"/>
             </DockPanel>
         </Grid>
     </Grid>

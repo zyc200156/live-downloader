@@ -165,6 +165,8 @@ public partial class MainWindow
             AccountBox.SelectedItem = AccountBox.Items.OfType<AccountChoice>().Single(c => c.Account == account);
             LinkBox.Focus();
         }
+        else if (account.WebSignIn == WebSignIn.Confirmed)
+            NotifyUser(previous == null ? "网站已确认登录。可录画质以直播间实际返回为准。" : "网站已确认登录，请为原任务重新选择账号。");
         else NotifyUser(previous == null ? "已添加网页会话。添加直播时请选择此账号验证权限。" :
             "已更新网页会话，请为原任务重新选择账号。");
     }

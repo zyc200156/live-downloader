@@ -37,7 +37,7 @@ public sealed class YtDlpProbe(string executable, TimeSpan? timeout = null) : IS
         var card = input.Account?.IsWeb == true ? info :
             await BilibiliRoomPage.CompleteAsync(input, info, cancellation).ConfigureAwait(false);
         if (input.Account != null && input.Account.Read() == null)
-            return new(ProbeState.LoginRequired, "授权已变化或已过期，请重新选择账号。");
+            return new(ProbeState.LoginRequired, input.AuthorizationError ?? "授权已变化或已过期，请重新选择账号。");
         return card;
     }
 
