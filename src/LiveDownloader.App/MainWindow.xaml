@@ -72,7 +72,7 @@
                         <TextBlock Text="{Binding FreeSpace}" Foreground="{StaticResource Muted}" FontSize="12"/>
                         <Border Background="{StaticResource Line}" Height="1" Margin="0,22,0,18"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="v0.7.0" FontSize="12" Foreground="{StaticResource Dim}"/>
+                            <TextBlock Text="{Binding DisplayVersion}" FontSize="12" Foreground="{StaticResource Dim}"/>
                             <TextBlock Text="{Binding DataContext.Recordings.Summary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
@@ -269,24 +269,56 @@
                         </DockPanel>
                     </StackPanel>
                     <StackPanel x:Name="ImportPanel" Visibility="Collapsed">
-                        <StackPanel x:Name="FileGroup" AllowDrop="True" DragOver="CheckImportDrop" Drop="ImportDrop">
-                            <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Stroke}"
-                                    BorderThickness="1" Padding="12,16" CornerRadius="10">
-                                <StackPanel>
-                                    <TextBlock x:Name="AccountFileHint" Text="将一个授权文件拖到这里" HorizontalAlignment="Center"
-                                               FontWeight="SemiBold" FontSize="16" Foreground="{StaticResource Mint}"/>
-                                    <TextBlock x:Name="PlatformHint" HorizontalAlignment="Center" Margin="0,5,0,14"
-                                               Style="{StaticResource Secondary}"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button Click="PickAccountFile" x:Name="AccountFileButton" Style="{StaticResource Compact}"
-                                                Content="选择文件…" AutomationProperties.Name="选择授权文件" Margin="0,0,10,0"/>
-                                        <Button Click="PasteAccount" x:Name="PasteAccountButton" Style="{StaticResource Compact}"
-                                                Content="粘贴授权" ToolTip="只在点击时读取剪贴板中的授权文本"/>
+                        <StackPanel x:Name="SiteGroup" AllowDrop="True" DragOver="CheckImportDrop" Drop="ImportDrop">
+                            <UniformGrid x:Name="ImportModes" Columns="2" Margin="0,0,0,15">
+                                <RadioButton x:Name="DirectMode" Content="哔哩哔哩 · SESSDATA" Style="{StaticResource ChoiceButton}"
+                                             Checked="ChangeImportMode" Margin="0,0,5,0"/>
+                                <RadioButton x:Name="FileMode" Content="授权文本或文件" Style="{StaticResource ChoiceButton}"
+                                             Checked="ChangeImportMode" Margin="5,0,0,0"/>
+                            </UniformGrid>
+                            <StackPanel x:Name="DirectGroup">
+                                <DockPanel Margin="0,0,0,9">
+                                    <TextBlock Text="仅本次使用" DockPanel.Dock="Right" Foreground="{StaticResource Mint}" FontSize="13"/>
+                                    <TextBlock Text="本人的 SESSDATA" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <PasswordBox x:Name="SessionValue" MaxLength="4106" MinHeight="42" FontSize="15" AllowDrop="False"
+                                             AutomationProperties.Name="本人的哔哩哔哩 SESSDATA" DataObject.Pasting="CheckSessionPaste"
+                                             PasswordChanged="ClearSessionError"/>
+                                <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0"
+                                           Text="只填单个授权值，勿填密码或整段 Cookie。请注意剪贴板历史和同步。仅用于哔哩哔哩直播，确认后再在任务中选用。"/>
+                            </StackPanel>
+                            <StackPanel x:Name="FileGroup">
+                                <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Stroke}"
+                                        BorderThickness="1" Padding="12,12" CornerRadius="10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="AccountFileHint" Text="将一个授权文件拖到这里" HorizontalAlignment="Center"
+                                                   FontWeight="SemiBold" FontSize="16" Foreground="{StaticResource Mint}"/>
+                                        <TextBlock x:Name="PlatformHint" HorizontalAlignment="Center" Margin="0,5,0,14"
+                                                   Style="{StaticResource Secondary}"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Button Click="PickAccountFile" x:Name="AccountFileButton" Style="{StaticResource Compact}"
+                                                    Content="选择文件…" AutomationProperties.Name="选择授权文件" Margin="0,0,10,0"/>
+                                            <Button Click="PasteAccount" x:Name="PasteAccountButton" Style="{StaticResource Compact}"
+                                                    Content="粘贴授权" ToolTip="只在点击时读取剪贴板中的授权文本"/>
+                                        </StackPanel>
                                     </StackPanel>
+                                </Border>
+                                <TextBlock Margin="0,10,0,0" Style="{StaticResource Secondary}"
+                                           Text="仅限本人单站点的 Netscape TXT 或 Cookie JSON。注意剪贴板历史和同步。"/>
+                            </StackPanel>
+                            <Button x:Name="GuideButton" Content="如何授权和准备文件？" Click="ToggleGuide" HorizontalAlignment="Left"
+                                    Style="{StaticResource Ghost}" Foreground="{StaticResource Mint}" FontSize="13" Margin="-7,5,0,0"/>
+                            <Border x:Name="ImportGuide" Visibility="Collapsed" CornerRadius="8" Padding="13,11" Background="{StaticResource Input}">
+                                <StackPanel>
+                                    <TextBlock Text="选择授权方式" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <TextBlock Style="{StaticResource Secondary}" LineHeight="20"
+                                        Text="哔哩哔哩可使用本人已有的 SESSDATA。YouTube 请使用单站点授权文本或文件。网页登录不会自动授权给本程序，程序不读取浏览器。"/>
+                                    <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
+                                        Text="在你信任且有权使用的授权工具中选「导出 → 仅当前站点」，选 Netscape TXT 或 Cookie JSON，保存为 UTF-8，最多 256 KiB。若只能导出全部站点，请取消。"/>
+                                    <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
+                                        Text="拖入文件，核对平台再确认。授权等同登录凭据，请勿发送给他人或同步到网盘。用完请退出本机并妥善处理原文件。"/>
                                 </StackPanel>
                             </Border>
-                            <TextBlock Margin="0,10,0,0" Style="{StaticResource Secondary}"
-                                       Text="仅使用本人的单站点授权。支持 Netscape TXT 或 Cookie JSON 文件及同格式文本（UTF-8，最多 256 KiB）。请勿粘贴密码，注意剪贴板历史与同步。"/>
                         </StackPanel>
                         <StackPanel x:Name="SampleGroup" Visibility="Collapsed">
                             <TextBlock Text="测试有效期" FontWeight="SemiBold" Margin="0,0,0,8"/>
@@ -298,7 +330,7 @@
                             <TextBlock Margin="0,8,0,0" Style="{StaticResource Secondary}"
                                        Text="使用随机生成的测试数据，无需真实文件。请在「添加直播」里选中该账号，然后点击「添加测试直播」。"/>
                         </StackPanel>
-                        <CheckBox x:Name="RememberAccount" Margin="0,20,0,0" Content="在本机记住这个账号"
+                        <CheckBox x:Name="RememberAccount" Margin="0,12,0,0" Content="在本机记住这个账号"
                                   VerticalContentAlignment="Center" Foreground="{StaticResource Ink}" Cursor="Hand"
                                   AutomationProperties.Name="在本机记住这个账号">
                             <CheckBox.Template>
@@ -328,7 +360,7 @@
                     </StackPanel>
                     <StackPanel x:Name="RemoveAccountPanel" Visibility="Collapsed">
                         <TextBlock x:Name="RemoveAccountText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,9"/>
-                        <TextBlock Text="移除后，关联任务需要重新选择账号。原授权文件和已保存的录制文件都会保留。"
+                        <TextBlock Text="退出后会清除本程序保存的相应授权。关联任务需重新选账号，保留原文件和录制结果。浏览器和平台上的登录不受影响。"
                                    Style="{StaticResource Secondary}"/>
                     </StackPanel>
                     <StackPanel x:Name="TemporaryPanel" Visibility="Collapsed">

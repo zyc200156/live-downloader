@@ -10,6 +10,10 @@ public sealed class AccountImport
     public AccountSite Site => Data.Site;
     public string Platform => Site == AccountSite.YouTube ? "YouTube" : "哔哩哔哩";
 
+    private AccountImport(SiteCookies data) => Data = data;
+
+    public static AccountImport FromBilibiliSession(string value) => new(SiteCookies.BilibiliSession(value));
+
     private AccountImport(byte[] bytes)
     {
         try { Data = SiteCookies.Detect(bytes); }

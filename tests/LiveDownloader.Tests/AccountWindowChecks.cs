@@ -13,6 +13,7 @@ internal static class AccountWindowChecks
 {
     public static async Task RunAsync(string root, string? snapshots)
     {
+        await DirectSessionAsync(root, snapshots);
         var store = new PreferenceStore(Path.Combine(root, "账号窗口", "prefs.json"));
         var file = Path.Combine(root, "private-source-415.txt");
         File.WriteAllText(file, AccountChecks.FileHeader + AccountChecks.SiteRow);
@@ -37,6 +38,7 @@ internal static class AccountWindowChecks
         var detected = Find<TextBlock>(window, "AccountFileHint");
         var paste = Find<Button>(window, "PasteAccountButton");
         var quick = Find<Button>(window, "QuickImport");
+        var fileMode = Find<RadioButton>(window, "FileMode");
         var picker = Find<Button>(window, "AccountFileButton");
         var choice = Find<ComboBox>(window, "AccountBox");
         var link = Find<TextBox>(window, "LinkBox");
@@ -51,6 +53,11 @@ internal static class AccountWindowChecks
         Assert.True(page.IsVisible && list.Items.Count == 0, "accounts initially empty");
         Capture(window, snapshots, "accounts-empty");
         Click(Find<Button>(page, "ImportAccountButton"));
+        await Settle();
+        Assert.True(Find<PasswordBox>(window, "SessionValue").IsVisible && !remember.IsVisible,
+            "default is direct authorization with no persistent option");
+        Capture(window, snapshots, "accounts-direct");
+        fileMode.IsChecked = true;
         await Settle();
         Assert.True(detected.Text.Contains("拖") && remember.IsChecked == false, "detect site and opt-in storage only");
         Capture(window, snapshots, "accounts-import");
@@ -154,6 +161,7 @@ internal static class AccountWindowChecks
         Capture(window, snapshots, "accounts-edit", 1.25);
         string before = link.Text;
         Click(quick);
+        fileMode.IsChecked = true;
         Click(paste);
         Click(cancel);
         Assert.True(link.IsVisible && link.Text == before && choice.SelectedIndex == 1 && window.Accounts.Items.Count == 2,
@@ -164,6 +172,7 @@ internal static class AccountWindowChecks
         choice.SelectedIndex = 1;
         link.Text = "https://live.bilibili.com/1";
         Click(quick);
+        fileMode.IsChecked = true;
         Click(paste);
         Assert.True(remember.IsChecked == false && confirm.Content.ToString() == "导入并选用", "explicit quick import");
         Click(confirm);
@@ -244,6 +253,114 @@ internal static class AccountWindowChecks
         restarted.Close();
         await Until(() => !restarted.IsVisible, "closing restarted window");
         Assert.Passed("WPF import/cancel, mock expiry, safe rotation, add/edit/retry scope, busy guard, removal, opt-in restart");
+    }
+
+    private static async Task DirectSessionAsync(string root, string? snapshots)
+    {
+        var store = new PreferenceStore(Path.Combine(root, "直接授权窗口", "prefs.json"));
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = CreateWindow(store, new FakeProbe(async (_, token) =>
+        {
+            await hold.Task.WaitAsync(token);
+            return new StreamInfo(ProbeState.Live, "", Formats:
+                [new("720", null, 1280, 720, 30, "", "H.264", "HLS", 1, 2000)]);
+        }));
+        var page = Find<AccountView>(window, "AccountPage");
+        var show = Find<RadioButton>(window, "ShowAccounts");
+        var add = Find<Button>(page, "ImportAccountButton");
+        var signOut = Find<Button>(page, "SignOutAllButton");
+        var confirm = Find<Button>(window, "ConfirmButton");
+        var cancel = Find<Button>(window, "CancelButton");
+        var input = Find<PasswordBox>(window, "SessionValue");
+        var alert = Find<TextBlock>(window, "Validation");
+        var direct = Find<RadioButton>(window, "DirectMode");
+        var file = Find<RadioButton>(window, "FileMode");
+        var guide = Find<Button>(window, "GuideButton");
+        window.Width = 840;
+        window.Height = 520;
+        show.IsChecked = true;
+        await Settle();
+        Click(add);
+        input.Password = AccountChecks.Dummy;
+        await Settle();
+        Assert.True(input.IsVisible && !Find<CheckBox>(window, "RememberAccount").IsVisible &&
+            input.ContextMenu is { Items.Count: 3 }, "private editor is masked, session-only and has a menu");
+        Assert.True(Find<ScrollViewer>(window, "DialogBody").ScrollableHeight == 0, "direct input fits minimum window");
+        Capture(window, snapshots, "accounts-masked", 1.75);
+        Click(guide);
+        await Settle();
+        Assert.True(Find<Border>(window, "ImportGuide").IsVisible, "inline file guide");
+        Capture(window, snapshots, "accounts-guide");
+        Click(guide);
+        file.IsChecked = true;
+        Assert.True(input.Password == "", "switching method immediately clears the masked editor");
+        window.ReadAuthorizationText = () => AccountChecks.JsonFile;
+        Click(Find<Button>(window, "PasteAccountButton"));
+        direct.IsChecked = true;
+        input.Password = "pass;" + AccountChecks.Dummy;
+        Click(confirm);
+        Assert.True(alert.IsVisible && !alert.Text.Contains(AccountChecks.Dummy) && input.Password == "" &&
+            window.Accounts.Items.Count == 0, "error neither reveals the value nor reuses previous data");
+        input.Password = AccountChecks.Dummy;
+        window.PendingSince = Environment.TickCount64 - 6 * 60_000;
+        window.CheckSessionTimeouts();
+        Assert.True(input.Password == "" && alert.Text.Contains("5 分钟"), "pending value timed out");
+        input.Password = AccountChecks.Dummy;
+        Click(cancel);
+        Assert.True(input.Password == "" && window.Accounts.Items.Count == 0, "cancel destroys pending session");
+        Assert.Passed("WPF direct session editor, masked text, compact layout, guide, cancel, timeout and method isolation");
+
+        Find<RadioButton>(window, "ShowTasks").IsChecked = true;
+        await Settle();
+        Click(Find<Button>(Find<TaskView>(window, "TaskPage"), "AddButton"));
+        var link = Find<TextBox>(window, "LinkBox");
+        const string address = "https://live.bilibili.com/123";
+        link.Text = address;
+        Click(Find<Button>(window, "QuickImport"));
+        input.Password = AccountChecks.Dummy;
+        Click(confirm);
+        var active = window.Accounts.Items.Single();
+        Assert.True(active.Direct && !active.Remembered && input.Password == "" && link.Text == address &&
+            Find<ComboBox>(window, "AccountBox").SelectedIndex == 1, "direct choice in editor");
+        Click(confirm);
+        show.IsChecked = true;
+        await Settle();
+        Click(Find<Button>(page, "SampleAccountButton"));
+        Find<CheckBox>(window, "RememberAccount").IsChecked = true;
+        Click(confirm);
+        await Settle();
+        long past = Environment.TickCount64 - 31 * 60_000L;
+        active.LastUse = past;
+        window.CheckSessionTimeouts();
+        Click(signOut);
+        Assert.True(!confirm.IsVisible && active.Available && active.LastUse > past, "busy prevents automatic and bulk logout");
+        hold.SetResult();
+        await window.Board.WaitForIdleAsync();
+        Assert.True(window.Board.Cards.Single().CanRecord, "mock authorization ready");
+        Capture(window, snapshots, "accounts-session-small");
+        Click(signOut);
+        Click(cancel);
+        Assert.True(active.Available && window.Accounts.Items.Count == 2, "canceled bulk logout");
+        active.LastUse = past;
+        window.CheckSessionTimeouts();
+        Assert.True(active.Revoked && window.Board.Cards.Single().State == ProbeState.LoginRequired &&
+            !window.Board.Cards.Single().HasFormats && window.Accounts.Items.Single().Remembered, "logout invalidates idle formats");
+        Click(add);
+        input.Password = AccountChecks.Dummy;
+        Click(confirm);
+        await Settle();
+        Click(signOut);
+        await Settle();
+        Capture(window, snapshots, "accounts-signout");
+        Click(confirm);
+        Assert.True(window.Accounts.Items.Count == 0 && !Directory.EnumerateFiles(store.AccountDirectory, "*.bin").Any(),
+            "sign out clears both in-memory and remembered accounts");
+        string logs = string.Join('\n', window.Session.Snapshot().Lines.Concat(window.Session.Since(0).Select(x => x.Line)));
+        Assert.True(!logs.Contains(AccountChecks.Dummy) && !logs.Contains(active.Number) && !logs.Contains(address),
+            "direct authorization kept out of both diagnostic feeds");
+        window.Close();
+        await Until(() => !window.IsVisible, "close direct session window");
+        Assert.Passed("WPF quick direct login, busy guard, timeout invalidation, bulk confirmation, persisted removal and log privacy");
     }
 
     public static async Task RecordAsync(string root, string tools, string parser, string? snapshots)

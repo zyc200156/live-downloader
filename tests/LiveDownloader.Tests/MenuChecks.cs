@@ -38,6 +38,18 @@ internal static class MenuChecks
             Click(Find<Button>(window, "QuickImport"));
             try
             {
+                var secret = Find<PasswordBox>(window, "SessionValue");
+                Assert.True(secret.IsVisible && secret.ContextMenu is { Items.Count: 3 } &&
+                    Item(secret.ContextMenu, 2).Header as string == "粘贴", "masked Chinese menu");
+                Clipboard.SetText(AccountChecks.Dummy);
+                secret.Paste();
+                Assert.True(secret.Password == AccountChecks.Dummy, "explicit masked paste");
+                Clipboard.SetText(AccountChecks.Dummy + "\r\nextra");
+                secret.SelectAll();
+                secret.Paste();
+                Assert.True(secret.Password.Length == 0 && Find<TextBlock>(window, "Validation").IsVisible,
+                    "do not truncate multiline authorization");
+                Find<RadioButton>(window, "FileMode").IsChecked = true;
                 Clipboard.SetText(AccountChecks.JsonFile);
                 Click(Find<Button>(window, "PasteAccountButton"));
                 Assert.True(Find<TextBlock>(window, "AccountFileHint").Text.Contains("哔哩哔哩"),

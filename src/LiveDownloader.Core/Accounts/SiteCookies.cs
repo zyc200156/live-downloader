@@ -29,9 +29,28 @@ internal sealed partial class SiteCookies
     }
 
     public AccountSite Site { get; }
+    internal bool Direct { get; private set; }
     public long? LastExpiry => _rows.Any(r => r.Expires == 0) ? null : _rows.Max(r => r.Expires);
 
     private SiteCookies(AccountSite site) => Site = site;
+
+    // A value supplied by the user for live playback. Never widen the scope to all of bilibili.com.
+    internal static SiteCookies BilibiliSession(string text)
+    {
+        const string prefix = "SESSDATA=";
+        if (text.StartsWith(prefix, StringComparison.Ordinal)) text = text[prefix.Length..];
+        if (text.Length is < 16 or > 4096 || text.StartsWith(prefix, StringComparison.Ordinal) ||
+            text.Any(c => !char.IsAsciiLetterOrDigit(c) && !"-._~%+/*=".Contains(c)) ||
+            text.TrimEnd('=').Contains('='))
+            throw new InvalidDataException("请只填本人授权的 SESSDATA 单个值，勿填密码、整段 Cookie 或多行内容。");
+
+        var jar = ParseRows([
+            new("live.bilibili.com", false, "/", 0, "SESSDATA", text),
+            new("api.live.bilibili.com", false, "/", 0, "SESSDATA", text)
+        ], AccountSite.Bilibili);
+        jar.Direct = true;
+        return jar;
+    }
 
     public static SiteCookies Sample(DateTimeOffset end)
     {

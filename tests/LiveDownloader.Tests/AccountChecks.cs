@@ -17,6 +17,7 @@ internal static class AccountChecks
     {
         Validate();
         CheckImports(root);
+        CheckDirectSessions(root);
         var folder = Path.Combine(root, "账号 测试", "profile");
         var source = Path.Combine(root, "虚构授权.txt");
         string content = FileHeader + SiteRow;
@@ -98,6 +99,59 @@ internal static class AccountChecks
           "secure":true,"expirationDate":4102444800.99,"session":false},
          {"domain":"live.bilibili.com","path":"/room","name":"Local","value":"only-here","hostOnly":true,"session":true}]
         """;
+
+    private static void CheckDirectSessions(string root)
+    {
+        string directory = Path.Combine(root, "direct sessions");
+        using var store = new AccountStore(directory, new WindowsAccountProtection());
+        const string value = Dummy + "%2Ctest*1%2F";
+        foreach (var invalid in new[] { "", "abc", Dummy + "\n", Dummy + "; other=abc", "Cookie: " + Dummy,
+            "SESSDATA=SESSDATA=" + Dummy, "https://example.test/login", new string('x', 4097) })
+            Reject(() => AccountImport.FromBilibiliSession(invalid));
+
+        var import = AccountImport.FromBilibiliSession("SESSDATA=" + value);
+        Reject(() => store.Import(import, true));
+        var live = store.Import(import, false);
+        var room = new Uri("https://live.bilibili.com/123");
+        Assert.True(live.Direct && live.Available && !live.Remembered && live.Accepts(room) &&
+            !live.Accepts(new Uri("https://www.bilibili.com/123")) && !Directory.Exists(directory),
+            "direct live authorization is never remembered");
+        string? Header(string url) => live.Read()!.ForRequest(room, new Uri(url));
+        Assert.Equal("SESSDATA=" + value, Header("https://api.live.bilibili.com/room")!, "chosen value stays encoded");
+        foreach (var other in new[] { "http://live.bilibili.com/123", "https://live.bilibili.com:444/123",
+            "https://bilibili.com/", "https://live.bilibili.com.example.test/", "https://other.live.bilibili.com/",
+            "https://www.youtube.com/", "https://cdn.example.test/" })
+            Assert.True(Header(other) == null, "session scope");
+        using (var transfer = AccountTransfer.Begin(live))
+        {
+            var text = File.ReadAllText(Path.Combine(transfer.Folder, AccountTransfer.FileName));
+            Assert.True(text.Contains("api.live.bilibili.com\tFALSE\t/\tTRUE\t0\tSESSDATA\t" + value) &&
+                !text.Contains("\n.bilibili.com"), "transient authorization scoped to live hosts");
+        }
+        EmptyTransfers(store);
+        Assert.Passed("direct session format, live host scope, no persistent file, parser handoff and cleanup");
+
+        var idle = store.Import(AccountImport.FromText(FileHeader + SiteRow), false);
+        var saved = store.Import(AccountImport.FromText(FileHeader + SiteRow), true);
+        var sample = store.CreateSample(DateTimeOffset.UtcNow.AddMinutes(5), false);
+        long past = Environment.TickCount64 - (AccountStore.IdleMinutes + 1) * 60_000L;
+        live.LastUse = idle.LastUse = saved.LastUse = sample.LastUse = past;
+        Assert.Equal(1, store.SignOutIdle(a => a == live), "idle sign-out while another session is busy");
+        Assert.True(idle.Revoked && idle.Read() == null && live.Available && saved.Available && sample.Available,
+            "busy, saved and sample accounts remain");
+        Assert.Equal(0, store.SignOutIdle(_ => false), "full idle period starts after activity");
+        live.LastUse = past;
+        Assert.Equal(1, store.SignOutIdle(_ => false), "direct authorization expires once idle");
+        Assert.True(live.Revoked && live.Read() == null && !store.Items.Contains(live), "expired session removed");
+        store.Load();
+        var existing = store.Items.Single();
+        Reject(() => store.Import(import, false, existing));
+        var replacement = store.Import(AccountImport.FromText(JsonFile), true);
+        store.Import(AccountImport.FromBilibiliSession(value), false, replacement);
+        store.Load();
+        Assert.True(store.Items.Single().Number == existing.Number, "switch to session removes previous encrypted copy");
+        Assert.Passed("idle sign-out, busy lease, remembered opt-in, rotation and restart");
+    }
 
     private static void CheckImports(string root)
     {

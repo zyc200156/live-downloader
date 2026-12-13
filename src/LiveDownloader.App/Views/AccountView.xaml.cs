@@ -8,7 +8,7 @@ namespace LiveDownloader.App.Views;
 public partial class AccountView : UserControl
 {
     internal event Action<SiteAccount?, bool>? ImportRequested;
-    internal event Action<SiteAccount>? RemoveRequested;
+    internal event Action<SiteAccount?>? RemoveRequested;
     internal event Action<string[]>? FilesDropped;
 
     public AccountView() => InitializeComponent();
@@ -17,12 +17,13 @@ public partial class AccountView : UserControl
     {
         public SiteAccount Account => account;
         public string Label => $"{account}  ·  {account.Number}";
-        public string Storage => account.Remembered ? "本机加密保存" : "仅本次使用";
+        public string Storage => account.Remembered ? "本机加密保存" : account.Direct ? "SESSDATA · 仅本次" : "仅本次使用";
         public bool Usable { get; } = account.Available;
         public bool Pending => Usable && !account.IsSample;
         public string Status => account.Revoked ? "授权已变化" : account.Expired ? "已过期" :
             account.IsSample ? "测试有效" : "待站点验证";
-        public string Deadline => account.Expires is { } time ? $"{time.ToLocalTime():yyyy-MM-dd HH:mm} 到期" : "未标明有效期";
+        public string Deadline => account.Expires is { } time ? $"{time.ToLocalTime():yyyy-MM-dd HH:mm} 到期" :
+            account.Remembered ? "未标明有效期" : $"闲置 {AccountStore.IdleMinutes} 分钟后退出";
     }
 
     internal void Refresh(AccountStore store)
@@ -31,6 +32,7 @@ public partial class AccountView : UserControl
         AccountWarning.Visibility = store.HasWarning || rows.Any(r => r.Account.Revoked) ? Visibility.Visible : Visibility.Collapsed;
         EmptyAccounts.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         AccountCount.Text = $"站点账号  ·  {rows.Length}";
+        SignOutAllButton.Visibility = rows.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
         AccountList.ItemsSource = rows;
         ExpiryNote.Visibility = rows.Any(r => !r.Account.IsSample) ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -84,6 +86,7 @@ public partial class AccountView : UserControl
     {
         if (sender is Button { DataContext: Row row }) ImportRequested?.Invoke(row.Account, row.Account.IsSample);
     }
+    private void SignOutAll(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke(null);
     private void Remove(object sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: Row row }) RemoveRequested?.Invoke(row.Account);

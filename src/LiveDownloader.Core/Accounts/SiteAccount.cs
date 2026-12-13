@@ -10,6 +10,8 @@ public sealed class SiteAccount
     internal byte[]? Revision { get; }
     public AccountSite Site { get; }
     public bool Remembered => Revision != null;
+    public bool Direct { get; }
+    internal long LastUse { get; set; } = Environment.TickCount64;
     public bool IsSample => Site == AccountSite.Sample;
     public bool Revoked => Volatile.Read(ref _data) == null;
     public bool Expired => _expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -24,10 +26,12 @@ public sealed class SiteAccount
         _data = jar;
         _expiry = jar.LastExpiry;
         Site = jar.Site;
+        Direct = jar.Direct;
         Revision = revision;
     }
 
-    public bool Accepts(Uri address) => SiteCookies.ValidEntry(Site, address);
+    public bool Accepts(Uri address) => SiteCookies.ValidEntry(Site, address) &&
+        (!Direct || address.IdnHost == "live.bilibili.com");
     internal SiteCookies? Read()
     {
         if (Expired || Revoked) return null;

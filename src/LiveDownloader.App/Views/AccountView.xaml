@@ -17,7 +17,7 @@
             <TextBlock Text="账号管理" Style="{StaticResource Title}"/>
         </DockPanel>
         <TextBlock Grid.Row="1" Style="{StaticResource Secondary}" Margin="0,9,0,20"
-                   Text="把授权文件拖到此页，或点「导入账号」。添加直播时也可直接导入。"/>
+                   Text="可在这里导入，也可在添加直播时导入并选用。只使用本人有权使用的授权。"/>
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <Border Background="#172C29" BorderBrush="#2C4842" BorderThickness="1" CornerRadius="11" Padding="17,15">
@@ -25,23 +25,27 @@
                         <ui:Icon Data="{StaticResource icon-shield-check}" Foreground="{StaticResource Mint}" Margin="0,0,13,0"
                                  Width="24" Height="24" VerticalAlignment="Top"/>
                         <StackPanel>
-                            <TextBlock Text="默认仅本次使用" FontWeight="SemiBold"/>
+                            <TextBlock Text="临时授权闲置 30 分钟后自动退出" FontWeight="SemiBold"/>
                             <TextBlock Margin="0,5,0,0" TextWrapping="Wrap" Foreground="#B4CBC5" FontSize="13" LineHeight="21"
-                                       Text="勾选记住后，授权由当前 Windows 用户加密保存。解析时会生成临时副本，结束后清理。请妥善保管原文件。"/>
+                                       Text="解析或录制时保留授权。勾选记住后，由当前 Windows 用户加密保存，需手动退出。退出本机不会注销网站或浏览器。"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
                 <TextBlock x:Name="AccountWarning" TextWrapping="Wrap" Margin="0,15,0,0" Visibility="Collapsed" Foreground="{StaticResource Warn}"
                            Text="部分本机授权无法读取或清理。请关闭其他窗口，检查本机权限后重启。"/>
-                <TextBlock x:Name="AccountCount" Text="站点账号" Margin="1,23,0,11" Foreground="{StaticResource Muted}"
-                           FontWeight="SemiBold" FontSize="13"/>
+                <DockPanel Margin="1,14,0,9">
+                    <Button DockPanel.Dock="Right" x:Name="SignOutAllButton" Click="SignOutAll" Style="{StaticResource Ghost}"
+                            Content="全部退出本机" FontSize="13" Foreground="{StaticResource Muted}"/>
+                    <TextBlock x:Name="AccountCount" Text="站点账号" VerticalAlignment="Center"
+                               Foreground="{StaticResource Muted}" FontWeight="SemiBold" FontSize="13"/>
+                </DockPanel>
                 <Border x:Name="EmptyAccounts" Style="{StaticResource Panel}" Padding="20,32">
                     <StackPanel HorizontalAlignment="Center">
                         <Border Width="48" Height="48" CornerRadius="24" Background="{StaticResource Active}">
                             <ui:Icon Data="{StaticResource icon-key-round}" Foreground="{StaticResource Mint}" Width="23" Height="23"/>
                         </Border>
-                        <TextBlock Text="拖入一个 TXT 或 JSON 文件" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" Margin="0,14,0,6"/>
-                        <TextBlock Text="自动识别哔哩哔哩或 YouTube。没有文件也可创建测试账号试录。" TextAlignment="Center"
+                        <TextBlock Text="哔哩哔哩可直接填 SESSDATA" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" Margin="0,14,0,6"/>
+                        <TextBlock Text="也可导入授权文本或拖入单站点文件。没有授权可用测试账号试录。" TextAlignment="Center"
                                    Style="{StaticResource Secondary}"/>
                     </StackPanel>
                 </Border>
@@ -86,17 +90,16 @@
                                             <TextBlock Text="重新导入"/>
                                         </StackPanel>
                                     </Button>
-                                    <Button Grid.Column="4" x:Name="RemoveAccountButton" Click="Remove" AutomationProperties.Name="移除账号" ToolTip="移除账号"
-                                            Style="{StaticResource Ghost}" Margin="8,0,0,0" Foreground="{StaticResource Danger}">
-                                        <ui:Icon Data="{StaticResource icon-trash-2}"/>
-                                    </Button>
+                                    <Button Grid.Column="4" x:Name="RemoveAccountButton" Click="Remove" Content="退出"
+                                            AutomationProperties.Name="退出本机并移除授权" ToolTip="退出本机并移除授权"
+                                            Style="{StaticResource Ghost}" Margin="8,0,0,0" Foreground="{StaticResource Danger}"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock x:Name="ExpiryNote" Margin="1,6,0,0" Style="{StaticResource Secondary}"
-                           Text="到期时间取自文件中最后失效的一条记录。登录可能提前失效，请以站点实际响应为准。"/>
+                           Text="文件到期时间取最后失效的一条记录。登录有效性以站点实际响应为准。"/>
             </StackPanel>
         </ScrollViewer>
         <Border x:Name="DropHint" Visibility="Collapsed" Grid.RowSpan="3" CornerRadius="12" IsHitTestVisible="False"

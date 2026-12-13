@@ -171,4 +171,42 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="ChoiceButton" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Choice" Padding="11,9" BorderThickness="1" CornerRadius="8"
+                            BorderBrush="{StaticResource Stroke}" Background="{StaticResource Input}">
+                        <DockPanel>
+                            <Grid Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse Stroke="{TemplateBinding Foreground}" StrokeThickness="1.25"/>
+                                <Ellipse x:Name="Mark" Visibility="Hidden" Fill="{StaticResource Mint}" Margin="3.5"/>
+                            </Grid>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Choice" Property="Background" Value="{StaticResource Active}"/>
+                            <Setter TargetName="Choice" Property="BorderBrush" Value="#378872"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Choice" Property="BorderBrush" Value="{StaticResource Mint}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Choice" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Choice" Property="Opacity" Value="0.46"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

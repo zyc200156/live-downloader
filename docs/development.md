@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [产品需求](requirements.md) · [评审方案](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7651595205) · [评审结论](https://github.com/zyc200156/live-downloader/issues/1#issuecomment-7652586258)
 
-[界面原型](../design/README.md)、[0.2.0 解析与设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)、[0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)、[0.4.0 多路与筛选](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903)和 [0.5.0 日志与恢复](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)已通过人工验证。[中文右键菜单 #5](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)也已通过单独复测。[0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)，账号登录与退出体验仍在 #8 跟进。当前为[安装与更新 #9](https://github.com/zyc200156/live-downloader/issues/9)，参见[安装、组件校验和回退](installation.md)。参见[使用与测试](windows.md)。
+[界面原型](../design/README.md)、[0.2.0 解析与设置](https://github.com/zyc200156/live-downloader/issues/2#issuecomment-7653753996)、[0.3.0 单路录制](https://github.com/zyc200156/live-downloader/issues/3#issuecomment-7655589731)、[0.4.0 多路与筛选](https://github.com/zyc200156/live-downloader/issues/6#issuecomment-7656826903)和 [0.5.0 日志与恢复](https://github.com/zyc200156/live-downloader/issues/7#issuecomment-7657839909)已通过人工验证。[中文右键菜单 #5](https://github.com/zyc200156/live-downloader/issues/5#issuecomment-7657838760)也已通过单独复测。[0.6.0 账号管理 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665479424) 已通过本机人工验证，真实站点未测。[0.6.1 复测包](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7665895839)的检查项和进度条位置[已确认合适](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7666080632)，[账号授权与退出 #8](authorization.md) 和[安装与更新 #9](installation.md) 分开复测，详见[使用与测试](windows.md)。[抖音直播间 #10](https://github.com/zyc200156/live-downloader/issues/10) 独立开发。
 
 | 阶段 | 交付内容 | 验收重点 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 | 2 · 单路录制 | 起点、限时、录到下播、停止确认、封装和历史 | 用授权测试流检查起点、时长、音画同步及可播放性。切换目录不影响在录任务。 |
 | 3 · 多路与筛选 | 并发上限、批量匹配、全部取消 | 至少三路并行。验证超限、无匹配、取消确认、停止单路和停止全部的影响范围。 |
 | 4 · 日志与恢复 | 命令行日志、两类导出、断线重试和片段恢复 | 检查筛选和脱敏。模拟断网、链接失效、磁盘满和异常退出，核对文件和错误状态。 |
-| 5 · 账号 | 仅本次使用、本机记住、过期与移除 | 用专用测试账号验证授权范围、凭据保护和临时文件清理。 |
+| 5 · 账号 | 直接授权、文件导入、本机记住、过期与退出 | 用专用测试账号验证授权范围、凭据保护和临时文件清理。 |
 | 6 · 安装与发布 | 离线安装器、组件更新、快捷方式、升级和卸载 | 在干净的 Windows 11 x64 系统验证自选路径、空闲更新、取消等待、校验失败回退及录制文件保留。 |
 
 每个阶段都在 Windows 11 x64 检查常用缩放比例，并复测 2560 × 1600、175% 缩放。解析或录制期间应可操作界面。多路阶段记录测试机配置、各路码率、CPU、内存和写盘速度，复核停止后进程和文件句柄能否释放。

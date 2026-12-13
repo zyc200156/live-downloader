@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.App.Views;
+using LiveDownloader.Core;
 using LiveDownloader.Core.Accounts;
 
 namespace LiveDownloader.App;
@@ -39,6 +40,7 @@ public partial class MainWindow
             // A surviving parser or another window may still have had the lease at startup.
             if (++seconds % 5 == 0 && Accounts.CleanupPending && _sweep.IsCompleted)
                 _sweep = Task.Run(Accounts.CleanTransfers);
+            CheckSessionTimeouts();
             if (AccountPage.StatusChanged(Accounts))
             {
                 AccountPage.Refresh(Accounts);
@@ -48,6 +50,32 @@ public partial class MainWindow
             Board.InvalidateAccounts();
         };
         Loaded += (_, _) => _expiry.Start();
+    }
+
+    private bool AccountBusy(SiteAccount account) =>
+        Board.Cards.Any(c => c.Input?.Account == account && (c.IsBusy || c.IsRecording)) ||
+        _check != null && _candidates.Any(c => c.Input.Account == account);
+
+    internal void CheckSessionTimeouts()
+    {
+        if (PendingSince is long start && Environment.TickCount64 - start >= 5 * 60_000L)
+        {
+            ClearImport();
+            RememberAccount.IsChecked = false;
+            ShowError("已清空闲置 5 分钟的待导入授权，请重新输入或选择。");
+        }
+        if (Accounts.SignOutIdle(AccountBusy) == 0) return;
+        Session.ForTask().AccountChanged(true);
+        AccountPage.Refresh(Accounts);
+        Board.InvalidateAccounts();
+        if (_changing?.Revoked == true && Overlay.IsVisible) CloseOverlay();
+        if (LinkPanel.IsVisible || _importForEditor)
+        {
+            var previous = AccountBox.SelectedItem as AccountChoice;
+            FillChoices(_edited);
+            AccountBox.SelectedItem = AccountBox.Items.OfType<AccountChoice>().FirstOrDefault(c => c == previous);
+        }
+        if (!Overlay.IsVisible) NotifyUser("已自动退出闲置或过期的临时账号");
     }
 
     private void FillChoices(TaskCard? card)
@@ -83,9 +111,9 @@ public partial class MainWindow
     private bool CanChange(SiteAccount? account)
     {
         if (account == null) return true;
-        if (Board.Cards.Any(c => c.Input?.Account == account && (c.IsBusy || c.IsRecording)))
+        if (AccountBusy(account))
         {
-            NotifyUser("该账号正在使用。请先停止相关解析或录制。");
+            NotifyUser("该账号正在使用。请先等待相关解析、复核或录制结束。");
             return false;
         }
         return true;
@@ -108,23 +136,29 @@ public partial class MainWindow
         _changing = account;
         RememberAccount.IsChecked = false;
         SampleTerm.SelectedIndex = 0;
-        RememberHint.Text = account?.Remembered == true
-            ? "不勾选将删除上次保存的授权，仅在本次使用新授权。勾选后由当前 Windows 用户加密保存。"
-            : "默认仅本次使用。勾选后由当前 Windows 用户加密保存。解析时会创建临时副本，结束后清理。";
         OpenOverlay(ImportPanel);
-        ClearImport();
-        FileGroup.Visibility = sample ? Visibility.Collapsed : Visibility.Visible;
+        SiteGroup.Visibility = sample ? Visibility.Collapsed : Visibility.Visible;
         SampleGroup.Visibility = sample ? Visibility.Visible : Visibility.Collapsed;
+        bool allowSession = account == null || account.Site == AccountSite.Bilibili;
+        ImportModes.Visibility = allowSession ? Visibility.Visible : Visibility.Collapsed;
+        bool preferFile = !allowSession || account is { Direct: false } ||
+            forEditor && LinkInput.Lines(LinkBox.Text).FirstOrDefault() is { } line &&
+            LinkInput.TryCreate(line, out var input) && input.Host is "youtube.com" or "www.youtube.com" or "m.youtube.com";
+        (preferFile ? FileMode : DirectMode).IsChecked = true;
+        UpdateImportMode();
         DialogTitle.Text = account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";
         ConfirmButton.Content = account != null ? "重新导入" : sample ? "创建账号" : forEditor ? "导入并选用" : "导入账号";
         if (forEditor) CancelButton.Content = "返回";
         if (sample) SampleTerm.Focus();
+        else if (DirectMode.IsChecked == true) SessionValue.Focus();
         else AccountFileButton.Focus();
     }
 
     private void ClearImport()
     {
         _pendingImport = null;
+        SessionValue.Clear();
+        PendingSince = null;
         AccountFileHint.Text = "将一个授权文件拖到这里";
         PlatformHint.Text = _changing == null ? "自动识别哔哩哔哩或 YouTube" : $"本次只替换 {_changing} 授权";
         Validation.Visibility = Visibility.Collapsed;
@@ -137,7 +171,8 @@ public partial class MainWindow
     {
         if (_closing) return;
         if (!Overlay.IsVisible) ShowImport(null, false);
-        if (!FileGroup.IsVisible) return;
+        if (!SiteGroup.IsVisible) return;
+        FileMode.IsChecked = true;
         if (paths.Length != 1)
         {
             ClearImport();
@@ -168,6 +203,7 @@ public partial class MainWindow
                 return;
             }
             _pendingImport = value;
+            PendingSince = Environment.TickCount64;
             AccountFileHint.Text = $"已识别  ·  {value.Platform}";
             PlatformHint.Text = "请确认平台。登录状态以站点响应为准。";
             ConfirmButton.Focus();
@@ -184,7 +220,7 @@ public partial class MainWindow
     private void ReturnToEditor(SiteAccount? imported)
     {
         _importForEditor = false;
-        _pendingImport = null;
+        ClearImport();
         RememberAccount.IsChecked = false;
         ShowLinkPanel();
         if (imported != null)
@@ -196,13 +232,15 @@ public partial class MainWindow
         LinkBox.Focus();
     }
 
-    private void ShowRemoval(SiteAccount account)
+    private void ShowRemoval(SiteAccount? account)
     {
-        if (Overlay.IsVisible || _closing || !CanChange(account)) return;
+        if (Overlay.IsVisible || _closing || !CanChange(account) ||
+            account == null && Accounts.Items.Any(a => !CanChange(a))) return;
         _changing = account;
-        DialogTitle.Text = "移除账号";
-        ConfirmButton.Content = "确认移除";
-        RemoveAccountText.Text = $"确定移除 {account}  ·  {account.Number} 的本机授权？";
+        DialogTitle.Text = account == null ? "全部退出本机" : "退出本机";
+        ConfirmButton.Content = "确认退出";
+        RemoveAccountText.Text = account == null ? "确定清除列表中所有账号的本机授权？" :
+            $"确定移除 {account}  ·  {account.Number} 的本机授权？";
         OpenOverlay(RemoveAccountPanel);
         ShortcutHint.Visibility = Visibility.Hidden;
         CancelButton.Focus();
@@ -215,11 +253,22 @@ public partial class MainWindow
             bool sample = SampleGroup.Visibility == Visibility.Visible;
             SiteAccount? imported = null;
             bool remember = RememberAccount.IsChecked == true;
-            if (remove) Accounts.Remove(_changing!);
+            if (remove)
+            {
+                if (_changing != null) Accounts.Remove(_changing);
+                else SignOutAll();
+            }
             else if (sample)
             {
                 int minutes = SampleTerm.SelectedIndex switch { 1 => 1, 2 => -1, _ => 30 };
                 Accounts.CreateSample(DateTimeOffset.UtcNow.AddMinutes(minutes), remember, _changing);
+            }
+            else if (DirectMode.IsChecked == true)
+            {
+                AccountImport value;
+                try { value = AccountImport.FromBilibiliSession(SessionValue.Password); }
+                finally { SessionValue.Clear(); }
+                imported = Accounts.Import(value, false, _changing);
             }
             else if (_pendingImport != null) imported = Accounts.Import(_pendingImport, remember, _changing);
             else { ShowError("请先选择文件、拖入文件或粘贴授权文本。"); return; }
@@ -231,7 +280,7 @@ public partial class MainWindow
                 ReturnToEditor(imported);
                 return;
             }
-            string message = remove ? "已移除本机授权，原文件未改动" :
+            string message = remove ? "已退出本机，原文件未改动" :
                 _changing != null ? "已替换授权，请为原任务重新选择账号" :
                 sample ? "已创建测试账号" : "已导入，登录有效性以站点响应为准";
             CloseOverlay();
@@ -248,7 +297,7 @@ public partial class MainWindow
 
     private void ResetAccountDialog()
     {
-        _pendingImport = null;
+        ClearImport();
         _importForEditor = false;
         _changing = null;
         AccountBox.ItemsSource = null;

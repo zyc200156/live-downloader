@@ -10,6 +10,7 @@ public interface IAccountProtection
 
 public sealed class AccountStore(string directory, IAccountProtection protection) : IDisposable
 {
+    public const int IdleMinutes = 30;
     private const int ProtectedLimit = SiteCookies.MaxBytes * 2;
     private readonly List<SiteAccount> _items = [];
     private string FileName(Guid id) => Path.Combine(directory, $"{id:N}.bin");
@@ -61,6 +62,8 @@ public sealed class AccountStore(string directory, IAccountProtection protection
     public SiteAccount Import(AccountImport import, bool remember, SiteAccount? previous = null)
     {
         import.CheckExpiry();
+        if (remember && import.Data.Direct)
+            throw new InvalidOperationException("直接授权仅限本次使用。");
         if (previous != null && import.Site != previous.Site)
             throw new InvalidDataException("授权与原账号的平台不匹配。");
         return Add(import.Data, remember, previous);
@@ -122,6 +125,24 @@ public sealed class AccountStore(string directory, IAccountProtection protection
             _items[_items.IndexOf(previous)] = account;
         }
         return account;
+    }
+
+    // Called from the dispatcher. Ongoing work keeps its account until it goes idle.
+    public int SignOutIdle(Func<SiteAccount, bool> occupied)
+    {
+        int count = 0;
+        long now = Environment.TickCount64;
+        foreach (var account in _items.ToArray())
+        {
+            if (account.Remembered || account.IsSample) continue;
+            if (occupied(account)) account.LastUse = now;
+            else if (account.Expired || now - account.LastUse >= IdleMinutes * 60_000L)
+            {
+                Remove(account);
+                count++;
+            }
+        }
+        return count;
     }
 
     public void Remove(SiteAccount account)

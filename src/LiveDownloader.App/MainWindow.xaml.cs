@@ -15,6 +15,7 @@ namespace LiveDownloader.App;
 
 public partial class MainWindow : Window
 {
+    public string DisplayVersion => "v" + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
     public SettingsViewModel Settings { get; }
     public RecordingCenter Recordings { get; }
     public TaskBoard Board { get; }

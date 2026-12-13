@@ -48,6 +48,27 @@
         <MenuItem Header="粘贴" Command="{x:Static ApplicationCommands.Paste}" InputGestureText="Ctrl+V"
                   Tag="{DynamicResource icon-clipboard}"/>
     </ContextMenu>
+    <Style TargetType="PasswordBox">
+        <Setter Property="ContextMenu" Value="{DynamicResource TextEditMenu}"/>
+        <Setter Property="Foreground" Value="#F1F4F8"/>
+        <Setter Property="CaretBrush" Value="#5DE5BD"/>
+        <Setter Property="SelectionBrush" Value="#38987E"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border x:Name="InputBorder" BorderThickness="1" CornerRadius="8" Padding="12,10"
+                            Background="#14181E" BorderBrush="#3A424F">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="InputBorder" Property="BorderBrush" Value="#5DE5BD"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="TextBox">
         <Setter Property="ContextMenu" Value="{DynamicResource TextEditMenu}"/>
         <Setter Property="Background" Value="#14181E"/>
