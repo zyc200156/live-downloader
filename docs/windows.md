@@ -16,7 +16,7 @@
 
 ![包含中断片段时的清除确认框](images/history-confirm.png)
 
-[反馈 #12](https://github.com/zyc200156/live-downloader/issues/12) 时，请只用自制的测试记录验证，保留自己的重要历史。可在清除前打开样例目录，重启后检查列表和原文件是否符合预期。
+首次试用时，建议只清除自制的测试记录，保留重要历史。可在清除前打开样例目录，重启后检查列表和原文件是否符合预期。
 
 ## 直播间资料与画质
 
@@ -119,7 +119,7 @@
 
 ### 0.9.0 授权录制、房间资料与历史管理
 
-[账号与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7669331402) · [抖音房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7669331886) · [清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7669332452)
+[0.9.0 便携版实测](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7670467988)已确认哔哩哔哩授权导入、房间资料、超清与原画能用。HLS 短片首尾有停顿。[抖音房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7670468561)和[清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7670466964)已通过人工验证。
 
 [发布包](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.0-preview.1) · [源码](https://github.com/zyc200156/live-downloader/tree/acacefb77eb0021f36521a7b928335eac6c68dcd) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49087989032)。GitHub 通过 96 组检查。重新下载 EXE、ZIP 和两份校验文件，验证 210 个源码文件、21 个包内文件、12 项组件哈希和程序版本。下载的源码与发布组件在本机通过 92 组检查。
 

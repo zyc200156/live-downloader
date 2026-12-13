@@ -9,7 +9,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 
 [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.0-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-**本版复测**　[账号与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7669331402) · [抖音房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7669331886) · [清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7669332452)
+**实测反馈**　[抖音房间资料](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7670468561)和[清除历史](https://github.com/zyc200156/live-downloader/issues/12#issuecomment-7670466964)已通过。哔哩哔哩授权可录超清和原画，短片有 [HLS 首尾停顿](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7670467988)反馈。[文件命名](https://github.com/zyc200156/live-downloader/issues/13)与[抖音解析稳定性](https://github.com/zyc200156/live-downloader/issues/14)正在处理。
 
 ## 快速使用
 

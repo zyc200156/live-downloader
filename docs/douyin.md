@@ -38,7 +38,7 @@
 
 ## 0.8.2 复测
 
-[实站复测已通过](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109)，公开和授权解析均可用。新增的直播间信息展示需求在 [#11](https://github.com/zyc200156/live-downloader/issues/11) 跟踪。
+[实站复测已通过](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7668548109)，公开和授权解析均可用。[房间资料 #11](https://github.com/zyc200156/live-downloader/issues/11#issuecomment-7670468561) 已在 0.9.0 便携版通过人工验证。间隔一段时间后解析失效的问题在 [#14](https://github.com/zyc200156/live-downloader/issues/14) 跟踪。
 
 [0.8.0 的反馈](https://github.com/zyc200156/live-downloader/issues/10#issuecomment-7667614860)确认离线测试通过，授权任务却显示「无可用格式」。这条旧提示不能判断账号是否有效。复测时在仍开播且允许录制的同一房间中检查画质。若需比较模式，点任务的铅笔图标，明确选择「仅公开内容」或本人授权。程序不会在授权任务失败时自行切换模式。
 
