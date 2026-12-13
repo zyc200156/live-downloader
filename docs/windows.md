@@ -135,7 +135,7 @@
 
 | 复测项 | 开发验证 | 便携版人工反馈 |
 | --- | --- | --- |
-| [HLS 短片 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7671520014) | 自制 AVC、HEVC 分片从两个关键帧之间开始，视频比音频先结束。与 0.9.0 对照，首尾音画差从约 1.07 和 0.93 秒降至约 0.07 和 0.006 秒。只剩约 8 秒有效画面时，成片约 8 秒。 | [原画、HLS、AVC、MKV，10 秒，PotPlayer](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672019964)。[首尾画面是否停住待确认](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672093335)。 |
+| [HLS 短片 #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7671520014) | 自制 AVC、HEVC 分片从两个关键帧之间开始，视频比音频先结束。与 0.9.0 对照，首尾音画差从约 1.07 和 0.93 秒降至约 0.07 和 0.006 秒。只剩约 8 秒有效画面时，成片约 8 秒。 | [验证通过](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672147322)。[哔哩哔哩原画 HLS，AVC、MKV，10 秒，PotPlayer](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672019964)。 |
 | [录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7671520859) | 预览、单次选择、默认设置、历史与片段恢复。六路同名任务从不同位置开录，分别保存并重读历史。 | [验证通过](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7672020742)。哔哩哔哩单路可切换匿名和标题，成片文件名与预览一致，历史可打开，重启保留开关。 |
 | [抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7671521376) | 同一公开房间在约 6、17、37 分钟后均识别到原有的 8 个规格，与首次相比地址均有更新。用本机样例测试临时缺项、拒绝访问、清单失效、服务要求等待和换场。 | [验证通过](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7672021503)。未列出模式、间隔或分项结果。 |
 
