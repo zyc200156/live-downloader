@@ -1,0 +1,71 @@
+name: Verify Bilibili recording, room previews and history cleanup
+on:
+  push:
+    branches: [preview-issues-8-11-12]
+permissions:
+  contents: write
+concurrency:
+  group: windows-preview-issues-8-11-12
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.repository == 'zyc200156/live-downloader'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+          cache: false
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+      - name: Compile FFmpeg, run Windows tests and verify install, upgrade and uninstall
+        run: ./build/Publish.ps1 -TestClipboard -TestInstaller
+      - name: Publish installer, portable ZIP and both checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = '.artifacts/LiveDownloader-0.9.0-Setup-x64.exe'
+          $zip = '.artifacts/LiveDownloader-0.9.0-win-x64.zip'
+          $tag = 'v0.9.0-preview.1'
+          foreach ($file in $setup, $zip) {
+              $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+              if ((Get-Content "$file.sha256" -Raw).Trim() -cne "$hash  $(Split-Path $file -Leaf)") {
+                  throw "Invalid package checksum for $file"
+              }
+          }
+          $installHash = (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
+          $body = @"
+          Windows 11 x64 账号录制、房间资料与历史管理验证版，任选下方一种方式。程序未签名，自带 .NET 运行时、yt-dlp、FFmpeg、ffprobe、测试信号和许可文件。
+
+          - **LiveDownloader-0.9.0-Setup-x64.exe** 可离线安装。为当前用户选择空目录，可选桌面快捷方式。升级或卸载前请先退出程序。保留录像、历史、偏好和已记住的加密授权。
+          - **LiveDownloader-0.9.0-win-x64.zip** 为便携版。完整解压到新的可写文件夹，运行 LiveDownloader.exe。
+
+          本版合并三项改动。安装版和便携版任选其一，均可复测全部项目。
+
+          - [账号与哔哩哔哩 #8](https://github.com/zyc200156/live-downloader/issues/8) 明确 TXT 跳过数量，区分原画和超清。公开和授权使用一致的直播间来源。遇到拒绝会提示失败阶段和 HTTP 状态码。真实授权录制仍需本人复测。
+          - [抖音直播间 #11](https://github.com/zyc200156/live-downloader/issues/11) 页面提供时显示标题、主播名和封面。哔哩哔哩也支持任务卡显示。授权录制的文件名和历史保留匿名标题。
+          - [清除历史 #12](https://github.com/zyc200156/live-downloader/issues/12) 支持单条、多选与全选。确认后移除历史，保留录像和片段。请先恢复需要的中断片段，清除后会失去该条记录的恢复入口。
+
+          [账号与画质](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/authorization.md) · [抖音使用说明](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/douyin.md) · [录制历史](https://github.com/zyc200156/live-downloader/blob/$env:GITHUB_SHA/docs/windows.md#清除录制历史)
+
+          仅处理获准访问和录制的直播。无需真实账号即可试用本机样例。未接入网页登录，不读取浏览器。请勿提交授权文件、Cookie、账号或私密链接。
+
+          **SHA-256**
+
+          - 安装 EXE  $installHash
+          - 便携 ZIP  $zipHash
+          "@
+          gh release create $tag $setup "$setup.sha256" $zip "$zip.sha256" --target $env:GITHUB_SHA --prerelease --latest=false --title 'Live Downloader 0.9.0 · 授权录制、房间资料与历史管理' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create preview release.' }
