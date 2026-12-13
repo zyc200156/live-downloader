@@ -5,6 +5,8 @@ namespace LiveDownloader.Core;
 
 public static class PublicNetwork
 {
+    public static string UserAgent { get; } = "LiveDownloader/" + typeof(PublicNetwork).Assembly.GetName().Version!.ToString(2);
+
     // Resolve and connect to the checked address without a second DNS lookup.
     public static async ValueTask<Stream> ConnectPublicAsync(SocketsHttpConnectionContext context, CancellationToken token)
     {

@@ -56,13 +56,13 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             {
                 // Use the same query-free room page for public and authorized reads.
                 // Only send it to the site's HTTPS media hosts, checked again on redirects.
-                message.Headers.UserAgent.ParseAdd(track.UserAgent ?? "LiveDownloader/0.9");
+                message.Headers.UserAgent.ParseAdd(track.UserAgent ?? PublicNetwork.UserAgent);
                 if (BilibiliLive.IsMediaHost(url) && room.AbsoluteUri == input.Address.GetLeftPart(UriPartial.Path))
                     message.Headers.Referrer = room;
             }
             else if (input.Account == null)
             {
-                message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? "LiveDownloader/0.8");
+                message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? PublicNetwork.UserAgent);
                 if (track.Referrer is { } referer && LinkInput.TryCreate(referer, out var refLink))
                     message.Headers.Referrer = new Uri(refLink.Address.GetLeftPart(UriPartial.Path));
                 if (track.Origin is { } origin && LinkInput.TryCreate(origin, out var page))
@@ -71,7 +71,7 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
             else
             {
                 // Do not forward arbitrary metadata supplied by a signed-in page to its CDNs.
-                message.Headers.UserAgent.ParseAdd("LiveDownloader/0.8");
+                message.Headers.UserAgent.ParseAdd(PublicNetwork.UserAgent);
                 string origin = input.Address.GetLeftPart(UriPartial.Authority);
                 message.Headers.Referrer = new Uri(origin);
                 message.Headers.TryAddWithoutValidation("Origin", origin);

@@ -28,7 +28,7 @@ internal static class BilibiliRoomPage
         {
             // A fresh GET to the public room page. No query, referrer, session, redirects or script execution.
             using var request = new HttpRequestMessage(HttpMethod.Get, $"https://live.bilibili.com/{id}");
-            request.Headers.UserAgent.ParseAdd("LiveDownloader/0.9");
+            request.Headers.UserAgent.ParseAdd(PublicNetwork.UserAgent);
             using var response = await (client ?? Public).SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                 timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > Limit ||

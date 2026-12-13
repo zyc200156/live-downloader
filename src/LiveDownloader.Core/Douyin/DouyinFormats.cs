@@ -51,7 +51,7 @@ internal static class DouyinFormats
             formats.Add(new(id, null, specs.Width, specs.Height, specs.Fps, name,
                 specs.Video, container, rank, specs.Bitrate)
             {
-                Sources = new(new MediaTrack(url!, hls, "LiveDownloader/0.8", DouyinLink.Origin + "/", DouyinLink.Origin), null),
+                Sources = new(new MediaTrack(url!, hls, PublicNetwork.UserAgent, DouyinLink.Origin + "/", DouyinLink.Origin), null),
                 AudioCodec = specs.Audio
             });
         }

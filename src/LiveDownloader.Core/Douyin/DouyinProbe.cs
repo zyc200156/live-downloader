@@ -50,7 +50,7 @@ internal sealed class DouyinProbe(HttpClient http)
             {
                 token.ThrowIfCancellationRequested();
                 using var request = new HttpRequestMessage(HttpMethod.Get, page);
-                request.Headers.UserAgent.ParseAdd("LiveDownloader/0.8");
+                request.Headers.UserAgent.ParseAdd(PublicNetwork.UserAgent);
                 request.Headers.Accept.ParseAdd("text/html, application/json");
                 if (input.Account is { } account)
                 {
