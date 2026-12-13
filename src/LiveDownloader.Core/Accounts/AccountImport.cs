@@ -9,12 +9,8 @@ public sealed class AccountImport
     internal SiteCookies Data { get; }
     public AccountSite Site => Data.Site;
     public AccountFileReview? Review { get; }
-    public string Platform => Site switch
-    {
-        AccountSite.YouTube => "YouTube",
-        AccountSite.Douyin => "抖音",
-        _ => "哔哩哔哩"
-    };
+    public string Platform => WebsiteDomains.Label(Data.SiteKey);
+    public bool Matches(SiteAccount account) => account.Site == Site && Data.SiteKey == account.SiteKey;
 
     private AccountImport(SiteCookies data) => Data = data;
 

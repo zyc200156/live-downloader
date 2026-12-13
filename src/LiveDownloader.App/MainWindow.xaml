@@ -324,7 +324,7 @@
                                 <StackPanel>
                                     <TextBlock Text="选择授权方式" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                     <TextBlock Style="{StaticResource Secondary}" LineHeight="20"
-                                        Text="哔哩哔哩可使用本人已有的 SESSDATA。抖音和 YouTube 请使用单站点授权文本或文件。网页登录不会自动授权给本程序，程序不读取浏览器。"/>
+                                        Text="授权文本或文件按域名识别单个站点。导入后请用对应的 HTTPS 直播间链接验证，是否可录取决于平台和当前权限。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"
                                         Text="同为 TXT，只有 Netscape 格式带站点和路径。Header 文本无法判断站点。使用本人单站点的原始文件，UTF-8，最多 256 KiB、256 条。"/>
                                     <TextBlock Style="{StaticResource Secondary}" Margin="0,9,0,0" LineHeight="20"

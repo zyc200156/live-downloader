@@ -67,7 +67,7 @@ public sealed class AccountStore(string directory, IAccountProtection protection
             throw new InvalidDataException("部分记录不兼容。请先核对预览，确认是否只导入兼容记录。");
         if (remember && import.Data.Direct)
             throw new InvalidOperationException("直接授权仅限本次使用。");
-        if (previous != null && import.Site != previous.Site)
+        if (previous != null && !import.Matches(previous))
             throw new InvalidDataException("授权与原账号的平台不匹配。");
         return Add(import.Data, remember, previous);
     }
@@ -77,7 +77,7 @@ public sealed class AccountStore(string directory, IAccountProtection protection
 
     private SiteAccount Add(SiteCookies jar, bool remember, SiteAccount? previous)
     {
-        if (previous != null && (!_items.Contains(previous) || previous.Site != jar.Site))
+        if (previous != null && (!_items.Contains(previous) || previous.Site != jar.Site || previous.SiteKey != jar.SiteKey))
             throw new InvalidOperationException();
         Guid id = previous?.Id ?? Guid.NewGuid();
         byte[]? revision = null;

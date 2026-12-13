@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" Version="[2.7.0]" />
+    <EmbeddedResource Include="Accounts/Suffixes/public_suffix_list.dat" LogicalName="public_suffix_list.dat" />
     <EmbeddedResource Include="Updates/yt-dlp-public.asc" LogicalName="yt-dlp-public.asc" />
     <EmbeddedResource Include="yt-dlp.json" LogicalName="yt-dlp.json" />
     <InternalsVisibleTo Include="LiveDownloader.Tests" />

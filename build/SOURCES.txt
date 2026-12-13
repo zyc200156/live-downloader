@@ -39,3 +39,7 @@ https://www.nuget.org/packages/Tools.InnoSetup/7.1.1
 Lucide 图标，部分路径已适配 WPF
 https://github.com/lucide-icons/lucide
 见 LICENSE-lucide.txt。
+
+Public Suffix List，MPL 2.0。离线嵌入未经修改的域名后缀数据，源码及对应版本
+https://github.com/publicsuffix/list/blob/79cdcf4501bbcdc632b0d563041d6a1612edfd06/public_suffix_list.dat
+见 public-suffix-list-MPL-2.0.txt。

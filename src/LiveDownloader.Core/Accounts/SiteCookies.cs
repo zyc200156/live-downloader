@@ -4,7 +4,7 @@ using System.Text;
 namespace LiveDownloader.Core.Accounts;
 
 // Numeric values are persisted in the encrypted account file.
-public enum AccountSite { Bilibili = 0, YouTube = 1, Sample = 2, Douyin = 3 }
+public enum AccountSite { Bilibili = 0, YouTube = 1, Sample = 2, Douyin = 3, Website = 4 }
 
 /// <summary>Rebuild every row and apply the same site, scope and lifetime checks to all formats.</summary>
 internal sealed partial class SiteCookies
@@ -34,7 +34,13 @@ internal sealed partial class SiteCookies
     internal bool Direct { get; private set; }
     public long? LastExpiry => _rows.Any(r => r.Expires == 0) ? null : _rows.Max(r => r.Expires);
 
-    private SiteCookies(AccountSite site) => Site = site;
+    internal string SiteKey { get; }
+
+    private SiteCookies(AccountSite site, string? key = null)
+    {
+        Site = site;
+        SiteKey = key ?? Domain(site);
+    }
 
     // A value supplied by the user for live playback. Never widen the scope to all of bilibili.com.
     internal static SiteCookies BilibiliSession(string text)
@@ -72,7 +78,7 @@ internal sealed partial class SiteCookies
         _ => throw new InvalidDataException()
     };
 
-    public static bool ValidEntry(AccountSite site, Uri uri)
+    public static bool ValidEntry(AccountSite site, Uri uri, string? siteKey = null)
     {
         if (!uri.IsAbsoluteUri || uri.UserInfo.Length != 0) return false;
         if (site == AccountSite.Sample)
@@ -85,6 +91,7 @@ internal sealed partial class SiteCookies
             AccountSite.Bilibili => uri.IdnHost is "live.bilibili.com" or "www.bilibili.com" or "bilibili.com",
             AccountSite.YouTube => uri.IdnHost is "youtube.com" or "www.youtube.com" or "m.youtube.com",
             AccountSite.Douyin => Douyin.DouyinLink.Number(uri) != null,
+            AccountSite.Website => siteKey != null && WebsiteDomains.Registrable(uri.IdnHost) == siteKey,
             _ => false
         };
     }
@@ -120,13 +127,14 @@ internal sealed partial class SiteCookies
 
     public string? ForRequest(Uri original, Uri request)
     {
-        if (!ValidEntry(Site, original) || request.UserInfo.Length != 0) return null;
+        if (!ValidEntry(Site, original, SiteKey) || !request.IsAbsoluteUri || request.UserInfo.Length != 0) return null;
         if (Site == AccountSite.Sample)
         {
             if (request.Scheme != original.Scheme || request.Authority != original.Authority ||
                 !request.AbsolutePath.StartsWith("/" + original.Segments[1], StringComparison.Ordinal)) return null;
         }
         else if (request.Scheme != "https" || !request.IsDefaultPort) return null;
+        if (Site == AccountSite.Website && WebsiteDomains.Registrable(request.IdnHost) != SiteKey) return null;
         if (Site == AccountSite.Douyin && (Douyin.DouyinLink.Number(request) == null ||
             Douyin.DouyinLink.Number(request) != Douyin.DouyinLink.Number(original))) return null;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

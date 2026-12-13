@@ -73,42 +73,41 @@ internal sealed partial class SiteCookies
         return true;
     }
 
-    private static AccountSite CheckSite(string domain, AccountSite? expected, int line)
+    private static (AccountSite Site, string Key) CheckSite(string domain, AccountSite? expected, string? key, int line)
     {
-        if (domain.Length is 0 or > 253 || domain.Split('.').Any(part =>
-                part.Length is 0 or > 63 || part.StartsWith('-') || part.EndsWith('-') ||
-                !part.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
-            throw Problem(line, "06", "的站点格式无效。");
-        bool Matches(AccountSite site) => domain == Domain(site) ||
-            domain.EndsWith("." + Domain(site), StringComparison.Ordinal);
-
-        if (expected != null)
+        if (expected == AccountSite.Sample && domain == Domain(AccountSite.Sample)) return (AccountSite.Sample, domain);
+        var root = WebsiteDomains.Registrable(domain)
+            ?? throw Problem(line, "06", "需要可识别的独立站点域名，不能使用公共后缀、IP 或本地地址。");
+        var actual = root switch
         {
-            if (Matches(expected.Value)) return expected.Value;
-            const string mixed = "包含其他站点的数据。请只导入同一平台的授权。";
+            "bilibili.com" => AccountSite.Bilibili,
+            "youtube.com" => AccountSite.YouTube,
+            "douyin.com" => AccountSite.Douyin,
+            _ => AccountSite.Website
+        };
+        if (expected != null && expected != actual || key != null && key != root)
+        {
+            const string mixed = "包含其他站点的数据。请只导入同一站点的授权。";
             throw line == 0 ? new InvalidDataException(mixed) : Problem(line, "07", mixed);
         }
-        if (Matches(AccountSite.Bilibili)) return AccountSite.Bilibili;
-        if (Matches(AccountSite.YouTube)) return AccountSite.YouTube;
-        if (Matches(AccountSite.Douyin)) return AccountSite.Douyin;
-        const string unsupported = "仅支持哔哩哔哩、抖音或 YouTube 的单站点授权。";
-        throw line == 0 ? new InvalidDataException(unsupported) : Problem(line, "06", "站点不受支持。" + unsupported);
+        return (actual, root);
     }
 
     private static SiteCookies ParseRows(IEnumerable<Row> rows, AccountSite? site, AccountFileReview? review = null)
     {
         SiteCookies? result = null;
+        string? siteKey = null;
         var seen = new Dictionary<(string, string, string), Row>();
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         int count = 0;
         foreach (var row in rows)
         {
             if (++count > MaxRows) throw Problem(row.Line, "08", "超过 256 条上限。请精简授权。");
-            string domain = row.Domain.ToLowerInvariant();
-            if (domain.StartsWith('.')) domain = domain[1..];
+            var domain = WebsiteDomains.Normalize(row.Domain.StartsWith('.') ? row.Domain[1..] : row.Domain)
+                ?? throw Problem(row.Line, "06", "的站点格式无效。");
             // Validate EVERY row, even expired, blank or incompatible entries. Never choose a site
             // by ignoring other domains. No recovery path widens a host or path.
-            site = CheckSite(domain, site, row.Line);
+            (site, siteKey) = CheckSite(domain, site, siteKey, row.Line);
             string path = row.Path, name = row.Key, value = row.Value;
             if (row.Expires is < 0 or > 253402300799 || !path.StartsWith('/') || path.Length > 1024 ||
                 path.Any(c => c is < '!' or > '~' or ';' or '\\' or '?' or '#') ||
@@ -152,7 +151,7 @@ internal sealed partial class SiteCookies
                 continue;
             }
             if (value.Length == 0) continue;
-            result ??= new SiteCookies(site.Value);
+            result ??= new SiteCookies(site.Value, siteKey);
             result._rows.Add(new(domain, row.Children, path, row.Expires, name, value));
         }
         if (result == null)

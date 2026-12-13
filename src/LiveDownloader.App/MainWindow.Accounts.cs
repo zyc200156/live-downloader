@@ -174,7 +174,7 @@ public partial class MainWindow
         SessionValue.Clear();
         PendingSince = null;
         AccountFileHint.Text = "将一个授权文件拖到这里";
-        PlatformHint.Text = _changing == null ? "自动识别哔哩哔哩、抖音或 YouTube" : $"本次只替换 {_changing} 授权";
+        PlatformHint.Text = _changing == null ? "按域名识别单个站点，导入后需用直播链接验证" : $"本次只替换 {_changing} 授权";
         Validation.Visibility = Visibility.Collapsed;
     }
 
@@ -214,7 +214,7 @@ public partial class MainWindow
         try
         {
             var value = read();
-            if (_changing != null && value.Site != _changing.Site)
+            if (_changing != null && !value.Matches(_changing))
             {
                 ShowError("授权与原账号的平台不匹配。");
                 return;

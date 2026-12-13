@@ -9,6 +9,7 @@ public sealed class SiteAccount
     internal Guid Id { get; }
     internal byte[]? Revision { get; }
     public AccountSite Site { get; }
+    internal string SiteKey { get; }
     public bool Remembered => Revision != null;
     public bool Direct { get; }
     internal long LastUse { get; set; } = Environment.TickCount64;
@@ -26,11 +27,12 @@ public sealed class SiteAccount
         _data = jar;
         _expiry = jar.LastExpiry;
         Site = jar.Site;
+        SiteKey = jar.SiteKey;
         Direct = jar.Direct;
         Revision = revision;
     }
 
-    public bool Accepts(Uri address) => SiteCookies.ValidEntry(Site, address) &&
+    public bool Accepts(Uri address) => SiteCookies.ValidEntry(Site, address, SiteKey) &&
         (!Direct || address.IdnHost == "live.bilibili.com");
     internal SiteCookies? Read()
     {
@@ -44,11 +46,5 @@ public sealed class SiteAccount
     }
     internal void Revoke() => Interlocked.Exchange(ref _data, null);
 
-    public override string ToString() => Site switch
-    {
-        AccountSite.Bilibili => "哔哩哔哩",
-        AccountSite.YouTube => "YouTube",
-        AccountSite.Douyin => "抖音",
-        _ => "本机测试"
-    };
+    public override string ToString() => WebsiteDomains.Label(SiteKey);
 }

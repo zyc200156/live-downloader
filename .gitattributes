@@ -6,6 +6,9 @@
 *.ps1 text eol=lf
 *.iss text eol=lf
 *.asc text eol=lf
+src/LiveDownloader.Core/Accounts/Suffixes/* text eol=lf
+# Preserve the upstream license byte-for-byte, including its single trailing space.
+src/LiveDownloader.Core/Accounts/Suffixes/MPL-2.0.txt whitespace=-blank-at-eol
 *.json text eol=lf
 *.sh text eol=lf
 *.manifest text eol=lf
