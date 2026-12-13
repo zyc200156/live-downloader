@@ -18,6 +18,7 @@ public sealed class SettingsViewModel : NotifyBase
     private RecordingContainer _container;
     private int _limit;
     private bool _retry;
+    private bool _roomTitle;
 
     public SettingsViewModel(PreferenceStore store)
     {
@@ -29,6 +30,7 @@ public sealed class SettingsViewModel : NotifyBase
         _container = _saved.DefaultContainer;
         _limit = _saved.RecordingLimit;
         _retry = _saved.RetryOnDisconnect;
+        _roomTitle = _saved.UseAuthorizedRoomTitle;
     }
 
     public IReadOnlyList<QualityChoice> Choices { get; } = Preferences.Heights.Select(h => new QualityChoice(h)).ToList();
@@ -37,13 +39,21 @@ public sealed class SettingsViewModel : NotifyBase
     public int DefaultHeight => _saved.DefaultHeight;
     public RecordingContainer DefaultContainer => _saved.DefaultContainer;
     public int RecordingLimit => _saved.RecordingLimit;
+    public bool UseAuthorizedRoomTitle => _saved.UseAuthorizedRoomTitle;
     public bool RetryOnDisconnect => _saved.RetryOnDisconnect;
     public IReadOnlyList<int> Limits { get; } = Enumerable.Range(1, Preferences.MaxRecordings).ToArray();
     public string EffectiveDirectory => _temporary ?? DefaultDirectory;
     public bool HasTemporary => _temporary != null;
     public string FolderKind => HasTemporary ? "临时目录" : "默认目录";
     public bool HasChanges => _directory != _saved.DirectoryPath || _choice.Height != _saved.DefaultHeight ||
-        _container != _saved.DefaultContainer || _limit != _saved.RecordingLimit || _retry != _saved.RetryOnDisconnect;
+        _container != _saved.DefaultContainer || _limit != _saved.RecordingLimit || _retry != _saved.RetryOnDisconnect ||
+        _roomTitle != _saved.UseAuthorizedRoomTitle;
+
+    public bool RoomTitleDraft
+    {
+        get => _roomTitle;
+        set { if (Set(ref _roomTitle, value)) Notify(nameof(HasChanges)); }
+    }
 
     public bool RetryDraft
     {
@@ -82,11 +92,13 @@ public sealed class SettingsViewModel : NotifyBase
         ContainerDraft = _saved.DefaultContainer;
         LimitDraft = _saved.RecordingLimit;
         RetryDraft = _saved.RetryOnDisconnect;
+        RoomTitleDraft = _saved.UseAuthorizedRoomTitle;
     }
 
     public string? Save()
     {
-        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft, LimitDraft, RetryDraft);
+        var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft, LimitDraft, RetryDraft,
+            RoomTitleDraft);
         if (!_store.TrySave(updated, out var error)) return error;
         _saved = updated;
         Notify(nameof(HasChanges));
@@ -95,6 +107,7 @@ public sealed class SettingsViewModel : NotifyBase
         Notify(nameof(DefaultContainer));
         Notify(nameof(RecordingLimit));
         Notify(nameof(RetryOnDisconnect));
+        Notify(nameof(UseAuthorizedRoomTitle));
         NotifyFolder();
         return null;
     }

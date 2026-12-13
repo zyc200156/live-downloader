@@ -130,6 +130,14 @@ internal static partial class DouyinChecks
         Capture(window, snapshots, "douyin-cover-compact");
         Click(ActionButton(tasks, card, "RecordButton"));
         await RequireStartAsync(panel, confirm, "room preview preflight");
+        var consent = Find<CheckBox>(panel, "RoomTitle");
+        var previewName = Find<TextBlock>(panel, "NamePreview");
+        Assert.True(consent.IsEnabled && consent.IsChecked == false && !previewName.Text.Contains(RoomTitle),
+            "authorized room default remains anonymous");
+        consent.IsChecked = true;
+        Assert.True(previewName.Text.Contains(RoomTitle), "Douyin room title preview on request");
+        consent.IsChecked = false;
+        Assert.True(!previewName.Text.Contains(RoomTitle), "revoke opt-in before starting");
         Click(confirm);
         await window.Recordings.Completion.WaitAsync(TimeSpan.FromSeconds(5));
         var history = new HistoryStore(settings.HistoryDirectory).Load();

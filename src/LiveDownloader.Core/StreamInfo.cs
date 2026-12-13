@@ -12,7 +12,7 @@ public sealed record StreamInfo(
     ProbeState State, string Message, string? Title = null, string? Channel = null,
     Uri? Thumbnail = null, IReadOnlyList<StreamFormat>? Formats = null)
 {
-    // Signed cover URLs and titles from an authorized room belong only on the current task.
+    // Covers stay on the current task. Copy a vetted room title only on explicit opt-in.
     [System.Text.Json.Serialization.JsonIgnore]
     public RoomPreview? Preview { get; internal init; }
 

@@ -51,22 +51,27 @@ internal static class RecoveryChecks
         LogChecks.AssertPrivate(string.Join('\n', log.Snapshot().Lines));
         Assert.Passed("stale and active checkpoints, truncated MKV and fragmented MP4 recovery, full decode, sources unchanged");
 
-        var finalEntry = mkv with { Id = Guid.NewGuid(), Outcome = RecordingOutcome.Interrupted };
-        string pending = Path.Combine(root, $"Live-{finalEntry.Id:N}.part.mkv");
-        string completed = Recorder.FinalPath(pending, finalEntry.Started, finalEntry.Title, finalEntry.Id);
-        using (var journal = new RecordingJournal(profile))
+        foreach (bool preview in new[] { false, true })
         {
-            journal.Begin(finalEntry with { FilePath = pending });
-            File.Copy(mkv.FilePath!, completed);
+            var finalEntry = mkv with { Id = Guid.NewGuid(), Outcome = RecordingOutcome.Interrupted,
+                NameTime = preview ? mkv.Started.AddMinutes(-3) : null };
+            string pending = Path.Combine(root, $"Live-{finalEntry.Id:N}.part.mkv");
+            string completed = Recorder.FinalPath(pending, finalEntry.NameTime ?? finalEntry.Started,
+                finalEntry.Title, finalEntry.Id);
+            using (var journal = new RecordingJournal(profile))
+            {
+                journal.Begin(finalEntry with { FilePath = pending });
+                File.Copy(mkv.FilePath!, completed);
+            }
+            var found = store.Load().Entries.Single(item => item.Id == finalEntry.Id);
+            Assert.True(found.Playable && found.FilePath == completed && !found.Recoverable, "verified rename survives crash");
+            Assert.True(store.TryAdd(found) && store.Load().Entries.Count(item => item.Id == found.Id) == 1,
+                "history and pending record do not cause duplicate rows");
+            Assert.True(store.TryClear(found) && store.Load().Entries.Count == 0 &&
+                !Directory.EnumerateFiles(profile).Any(), "no duplicate pending checkpoint returns at restart");
+            await origin.DecodeAsync(completed);
         }
-        var found = store.Load().Entries.Single(item => item.Id == finalEntry.Id);
-        Assert.True(found.Playable && found.FilePath == completed && !found.Recoverable, "verified rename survives crash");
-        Assert.True(store.TryAdd(found) && store.Load().Entries.Count(item => item.Id == found.Id) == 1,
-            "history and pending record do not cause duplicate rows");
-        Assert.Passed("crash between final rename and durable history, duplicate checkpoint suppression");
-        Assert.True(store.TryClear(found) && store.Load().Entries.Count == 0 &&
-            !Directory.EnumerateFiles(profile).Any(), "no duplicate pending checkpoint returns at restart");
-        await origin.DecodeAsync(completed);
+        Assert.Passed("legacy and preview filenames survive a crash after final rename, checkpoint deduplication");
         Assert.Passed("clearing MKV, MP4 and recovered history preserves fragments and fully decodable media");
 
         var invalid = mkv with { Id = Guid.NewGuid(), Outcome = RecordingOutcome.Interrupted };

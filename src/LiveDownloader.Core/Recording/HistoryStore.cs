@@ -103,10 +103,11 @@ public sealed class HistoryStore(string directory)
                 // A checkpoint can have a different path/length after a verified final rename.
                 if (attempt is not { Recoverable: true, FilePath: { } source, Message: not null } ||
                     attempt.Id != expected.Id ||
-                    attempt.Started != expected.Started || attempt.Title != expected.Title ||
+                    attempt.Started != expected.Started || attempt.NameTime != expected.NameTime ||
+                    attempt.Title != expected.Title ||
                     attempt.Quality != expected.Quality) return false;
                 if (expected.FilePath != null && source != expected.FilePath &&
-                    Recorder.FinalPath(source, attempt.Started, attempt.Title, attempt.Id) != expected.FilePath)
+                    Recorder.FinalPath(source, attempt.NameTime ?? attempt.Started, attempt.Title, attempt.Id) != expected.FilePath)
                     return false;
                 // Delete the old checkpoint first so a failed removal cannot revive it on restart.
                 File.Delete(pending.Name);

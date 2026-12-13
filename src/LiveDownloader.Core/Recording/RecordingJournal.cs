@@ -50,7 +50,7 @@ internal sealed class RecordingJournal(string directory) : IDisposable
             return entry with { Bytes = size, Message = size == 0 ? "上次退出时尚未写入媒体数据。" : entry.Message };
         }
         // A crash between final rename and history commit leaves an already-verified file.
-        string final = Recorder.FinalPath(source, entry.Started, entry.Title, entry.Id);
+        string final = Recorder.FinalPath(source, entry.NameTime ?? entry.Started, entry.Title, entry.Id);
         if (File.Exists(final) && new FileInfo(final).Length is > 0 and var bytes)
             return entry with { FilePath = final, Bytes = bytes, Outcome = RecordingOutcome.Completed,
                 Message = "上次退出前已完成文件校验，已找回成片。" };

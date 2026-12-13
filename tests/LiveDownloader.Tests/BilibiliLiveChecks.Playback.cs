@@ -81,7 +81,7 @@ internal static partial class BilibiliLiveChecks
         Assert.Passed("BiliLive media scope on redirects, exact 401/403 stage, no account fallback and safe diagnostics");
     }
 
-    private static async Task PlaybackAsync(string folder, string tools, LinkInput selected, StreamInfo info)
+    private static async Task PlaybackAsync(string folder, string tools, LinkInput selected, StreamInfo info, string? snapshots)
     {
         await using var signal = new RecordingOrigin(folder, tools) { Fragmented = true };
         await signal.PrepareAsync();
@@ -130,5 +130,7 @@ internal static partial class BilibiliLiveChecks
         Assert.True(history.Entries.Count == 2 && history.Entries.All(e => e.Title == "授权直播 #01" &&
             !e.FilePath!.Contains(Title)), "no room title in saved recordings");
         Assert.Passed("BiliLive simulated source fMP4 HLS and ultra-high FLV to real MKV, anonymous history and full decode");
+        signal.Requests.Clear();
+        await NamingAsync(folder, tools, info, media, signal, snapshots);
     }
 }

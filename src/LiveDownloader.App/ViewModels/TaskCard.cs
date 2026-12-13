@@ -55,7 +55,9 @@ public sealed class TaskCard(int number) : NotifyBase
         ProbeState.Ended => "直播已结束",
         _ => $"直播任务 {NumberText}"
     };
-    internal string RecordingTitle => Input?.Account != null && !IsTest ? $"授权直播 {NumberText}" : Title;
+    internal bool IsAuthorizedRecording => Input?.Account != null && !IsTest;
+    internal string RecordingTitle => IsAuthorizedRecording ? $"授权直播 {NumberText}" : Title;
+    internal string? RoomTitle => IsAuthorizedRecording ? RecordingName.RoomTitle(_info.Preview?.Title) : null;
     public IReadOnlyList<Uri> Covers { get; private set; } = [];
     public Uri? Thumbnail => Covers.FirstOrDefault();
     public string Message => _info.Message;

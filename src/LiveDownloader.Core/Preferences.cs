@@ -5,7 +5,7 @@ namespace LiveDownloader.Core;
 
 public sealed record Preferences(string DirectoryPath, int DefaultHeight,
     RecordingContainer DefaultContainer = RecordingContainer.Mkv, int RecordingLimit = 4,
-    bool RetryOnDisconnect = true)
+    bool RetryOnDisconnect = true, bool UseAuthorizedRoomTitle = false)
 {
     public const int MaxRecordings = 6;
     internal bool ValidLimit => RecordingLimit is >= 1 and <= MaxRecordings;

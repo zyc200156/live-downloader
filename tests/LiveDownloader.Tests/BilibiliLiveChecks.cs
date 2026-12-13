@@ -168,7 +168,7 @@ internal static partial class BilibiliLiveChecks
         await CardAsync(folder, filled, snapshots);
         if (tools != null)
         {
-            await PlaybackAsync(folder, tools, selected, signed);
+            await PlaybackAsync(folder, tools, selected, signed, snapshots);
             await HlsBoundaryChecks.RunAsync(Path.Combine(folder, "moving"), tools);
         }
     }

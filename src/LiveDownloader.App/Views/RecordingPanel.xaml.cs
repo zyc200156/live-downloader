@@ -10,11 +10,38 @@ namespace LiveDownloader.App.Views;
 public partial class RecordingPanel : UserControl
 {
     private string _folder = "";
+    private RecordingCandidate[] _candidates = [];
+    private RecordingContainer Container => Mp4.IsChecked == true ? RecordingContainer.Mp4 : RecordingContainer.Mkv;
 
-    public RecordingPanel() => InitializeComponent();
-
-    public void Reset(RecordingCandidate[] candidates, int waiting, string folder, bool batch)
+    public RecordingPanel()
     {
+        InitializeComponent();
+        Mkv.Checked += UpdatePreview;
+        Mp4.Checked += UpdatePreview;
+        RoomTitle.Checked += UpdatePreview;
+        RoomTitle.Unchecked += UpdatePreview;
+    }
+
+    internal void Clear()
+    {
+        _candidates = [];
+        BatchItems.ItemsSource = null;
+        DataContext = null;
+        NamePreview.Text = "";
+        RoomTitle.IsChecked = false;
+    }
+
+    private void UpdatePreview(object? sender = null, RoutedEventArgs? e = null)
+    {
+        if (_candidates.Length == 0) return;
+        foreach (var candidate in _candidates) candidate.Preview(RoomTitle.IsChecked == true, Container);
+        NamePreview.Text = SingleSummary.Visibility == Visibility.Visible ? _candidates[0].FileName : "";
+    }
+
+    public void Reset(RecordingCandidate[] candidates, int waiting, string folder, bool batch,
+        bool useRoomTitle = false)
+    {
+        _candidates = candidates;
         DataContext = candidates[0].Card;
         SingleSummary.Visibility = batch ? Visibility.Collapsed : Visibility.Visible;
         BatchSummary.Visibility = batch ? Visibility.Visible : Visibility.Collapsed;
@@ -30,6 +57,14 @@ public partial class RecordingPanel : UserControl
         Minutes.Text = "30";
         Explanation.Text = "正在复核直播状态、画质和可回看范围…";
         Compatibility.Text = "";
+        var authorized = candidates.Where(c => c.Card.IsAuthorizedRecording).ToArray();
+        NamingOptions.Visibility = authorized.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RoomTitle.IsEnabled = authorized.Any(c => c.Card.RoomTitle != null);
+        RoomTitle.IsChecked = useRoomTitle && RoomTitle.IsEnabled;
+        NameHint.Text = !RoomTitle.IsEnabled ? "未取得可用标题，授权录像使用任务编号。" :
+            authorized.Any(c => c.Card.RoomTitle == null) ? "标题会写入文件名和历史。缺少标题的任务使用编号。" :
+            "勾选后标题会写入文件名和历史。可在偏好设置中默认开启。";
+        UpdatePreview();
     }
 
     public void SetOptions(RecordingCandidate[] candidates, RecordingContainer preferred, bool batch)
@@ -41,6 +76,7 @@ public partial class RecordingPanel : UserControl
         Explanation.Text = !batch ? candidates[0].Options!.Explanation :
             valid.Length == 0 ? "本次没有可录制的任务，请重新解析。" :
             Beginning.IsEnabled ? "本次开录的任务均可从头开始。" : "部分任务无法确认开播片段，只能统一从当前开始。";
+        UpdatePreview();
         Compatibility.Text = valid.Length == 0 || Mp4.IsEnabled ? "" : "无法确认 MP4 兼容性，请使用 MKV。";
     }
 
@@ -69,9 +105,9 @@ public partial class RecordingPanel : UserControl
             length = new TimeSpan(h, m, s);
         }
         bool rewind = Beginning.IsChecked == true;
-        return new(candidate.Input, candidate.Card.RecordingTitle, candidate.Format, _folder,
-            Mp4.IsChecked == true ? RecordingContainer.Mp4 : RecordingContainer.Mkv,
-            rewind ? StartPoint.Beginning : StartPoint.Current, length, rewind ? options.BeginningId : null);
+        return new(candidate.Input, candidate.RecordingTitle, candidate.Format, _folder, Container,
+            rewind ? StartPoint.Beginning : StartPoint.Current, length, rewind ? options.BeginningId : null)
+            { Name = candidate.Name };
     }
 
     private static bool Valid(string value, int max, out int number) =>

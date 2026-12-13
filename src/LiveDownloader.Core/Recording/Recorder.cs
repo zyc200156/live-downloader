@@ -53,7 +53,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
     private async Task<RecordingResult> RunAsync(RecordingRequest request,
         IProgress<RecordingProgress> progress, CancellationToken stop)
     {
-        Guid id = Guid.NewGuid();
+        Guid id = request.Name?.Id ?? Guid.NewGuid();
         DateTimeOffset started = DateTimeOffset.Now;
         TimeSpan duration = TimeSpan.Zero;
         string? saved = null;
@@ -62,7 +62,8 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
             long size = 0;
             try { if (saved != null) size = new FileInfo(saved).Length; }
             catch (Exception e) when (e is UnauthorizedAccessException or IOException) { }
-            return new(id, started, request.Title, request.Format.Label, saved, outcome, duration, size, message);
+            return new(id, started, request.Title, request.Format.Label, saved, outcome, duration, size, message)
+                { NameTime = request.Name?.Time };
         }
 
         try
@@ -93,7 +94,8 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
             if (File.Exists(temporary)) throw new RecordingException("文件名已被占用，请重试。");
             started = DateTimeOffset.Now;
             request.Checkpoint?.Invoke(new(id, started, request.Title, request.Format.Label, temporary,
-                RecordingOutcome.Interrupted, TimeSpan.Zero, 0, "上次程序退出时未完成收尾，可尝试恢复已录下的片段。"));
+                RecordingOutcome.Interrupted, TimeSpan.Zero, 0, "上次程序退出时未完成收尾，可尝试恢复已录下的片段。")
+                { NameTime = request.Name?.Time });
             var session = new MuxSession(source, stream, request, progress);
             string? issue;
             try { issue = await session.RunAsync(tools, partial, stop).ConfigureAwait(false); }
@@ -121,7 +123,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
             if (request.Limit is { } max && duration > max + TimeSpan.FromSeconds(2))
                 throw new RecordingException("成片超过指定时长，请检查保留的片段。");
 
-            string final = FinalPath(temporary, started, request.Title, id);
+            string final = FinalPath(temporary, request.Name?.Time ?? started, request.Title, id);
             File.Move(temporary, final, overwrite: false);
             saved = final;
             if (stop.IsCancellationRequested)
@@ -141,16 +143,7 @@ public sealed class Recorder(IStreamProbe probe, string toolsDirectory) : IRecor
     }
 
     internal static string FinalPath(string part, DateTimeOffset started, string title, Guid id) =>
-        Path.Combine(Path.GetDirectoryName(part)!,
-            $"{started:yyyyMMdd-HHmmss}_{SafeTitle(title)}_{id.ToString("N")[..8]}{Path.GetExtension(part)}");
-
-    private static string SafeTitle(string title)
-    {
-        var clean = new string(title.Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c))
-            .Take(48).ToArray()).Trim().TrimEnd('.');
-        if (clean.Length > 0 && char.IsHighSurrogate(clean[^1])) clean = clean[..^1];
-        return clean.Length == 0 ? "Live" : clean;
-    }
+        Path.Combine(Path.GetDirectoryName(part)!, RecordingName.Format(started, title, id, Path.GetExtension(part)));
 }
 
 internal static class RecordingErrors

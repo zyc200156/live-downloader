@@ -1,5 +1,6 @@
 using LiveDownloader.App.ViewModels;
 using LiveDownloader.Core;
+using LiveDownloader.Core.Recording;
 
 namespace LiveDownloader.Tests;
 
@@ -11,6 +12,7 @@ internal static class CoreChecks
         Formats();
         States();
         Storage(root);
+        RecordingNames(root);
     }
 
     private static void Inputs()
@@ -100,6 +102,31 @@ internal static class CoreChecks
         var safe = ProbeReader.Read("""{"title":"https://example.test/?token=SECRET","channel":"Cookie: example"}""", "", 0);
         Assert.True(safe.Title == null && safe.Channel == null, "untrusted metadata echoed");
         Assert.Passed("live, upcoming, VOD, login, no formats, error mapping and redaction");
+    }
+
+    private static void RecordingNames(string root)
+    {
+        var legacy = Path.Combine(root, "legacy-settings.json");
+        File.WriteAllText(legacy, System.Text.Json.JsonSerializer.Serialize(new
+        {
+            DirectoryPath = root, DefaultHeight = 720, DefaultContainer = 1, RecordingLimit = 2, RetryOnDisconnect = false
+        }));
+        Assert.Equal(new Preferences(root, 720, RecordingContainer.Mp4, 2, false),
+            new PreferenceStore(legacy).Load(out _), "upgrade retains settings and does not opt in");
+        foreach (string? invalid in new[] { null, "", " .", "<>:/\\?*|", "token=demo", "https://example.test/",
+            "SessionID=test", "Cookie: test", "SESSDATA=example", @"C:\data" })
+            Assert.True(RecordingName.RoomTitle(invalid) == null, "unusable or sensitive title");
+        var identity = new RecordingName();
+        string preview = identity.Preview("../演出:秋季<一>?\t 🎵", RecordingContainer.Mkv);
+        Assert.True(preview.Contains("演出秋季一 🎵") && preview == Path.GetFileName(preview) &&
+            preview.IndexOfAny(Path.GetInvalidFileNameChars()) == -1, "safe basename");
+        string emoji = new string('声', 47) + "🎵第2场";
+        string mkv = identity.Preview(emoji, RecordingContainer.Mkv);
+        Assert.True(!mkv.Any(char.IsSurrogate) && mkv.Length < 80 &&
+            Path.ChangeExtension(mkv, ".mp4") == identity.Preview(emoji, RecordingContainer.Mp4) &&
+            new RecordingName().Preview(emoji, RecordingContainer.Mkv) != mkv,
+            "short Unicode name, unique suffix and stable extension change");
+        Assert.Passed("legacy naming preference, secret and path rejection, Unicode truncation and same-title uniqueness");
     }
 
     private static void Storage(string root)

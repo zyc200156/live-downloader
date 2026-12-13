@@ -12,6 +12,7 @@ public sealed record RecordingRequest(
     LinkInput Input, string Title, StreamFormat Format, string DirectoryPath,
     RecordingContainer Container, StartPoint Start, TimeSpan? Limit, string? BeginningId = null)
 {
+    public RecordingName? Name { get; init; }
     public LogChannel Log { get; init; }
     public bool RetryOnDisconnect { get; init; } = true;
     internal Action<RecordingResult>? Checkpoint { get; init; }
@@ -30,6 +31,8 @@ public sealed record RecordingResult(
     Guid Id, DateTimeOffset Started, string Title, string Quality, string? FilePath,
     RecordingOutcome Outcome, TimeSpan Duration, long Bytes, string Message)
 {
+    // Absent in old journals, whose filenames always used Started.
+    public DateTimeOffset? NameTime { get; init; }
     public bool ReachedEnd { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]

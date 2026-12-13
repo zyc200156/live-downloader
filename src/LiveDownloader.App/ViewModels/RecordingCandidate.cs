@@ -7,6 +7,16 @@ namespace LiveDownloader.App.ViewModels;
 public sealed class RecordingCandidate(TaskCard card) : NotifyBase
 {
     private RecordingOptions? _options;
+    private string _fileName = "";
+    internal RecordingName Name { get; } = new();
+    internal string RecordingTitle { get; private set; } = card.RecordingTitle;
+    public string FileName => _fileName;
+
+    internal void Preview(bool useRoomTitle, RecordingContainer container)
+    {
+        RecordingTitle = useRoomTitle && Card.RoomTitle is { } room ? room : Card.RecordingTitle;
+        Set(ref _fileName, Failed ? "" : Name.Preview(RecordingTitle, container), nameof(FileName));
+    }
     public TaskCard Card { get; } = card;
     public LinkInput Input { get; } = card.Input!;
     public StreamFormat Format { get; } = card.Selected!;

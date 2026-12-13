@@ -47,7 +47,8 @@ public partial class MainWindow
         _candidates = pending.Take(Recordings.Available).Select(c => new RecordingCandidate(c)).ToArray();
         DialogTitle.Text = batch ? "批量录制选项" : "录制选项";
         ConfirmButton.Content = "正在复核…";
-        RecordPanel.Reset(_candidates, pending.Count - _candidates.Length, Settings.EffectiveDirectory, batch);
+        RecordPanel.Reset(_candidates, pending.Count - _candidates.Length, Settings.EffectiveDirectory, batch,
+            Settings.UseAuthorizedRoomTitle);
         OpenOverlay(RecordPanel);
         ConfirmButton.IsEnabled = false;
         CancelButton.Focus();
@@ -129,8 +130,8 @@ public partial class MainWindow
         _stopTargets = [];
         _exitOnStop = _stopAll = false;
         StopItems.ItemsSource = null;
-        RecordPanel.BatchItems.ItemsSource = null;
-        RecordPanel.DataContext = FilterPanel.DataContext = null;
+        RecordPanel.Clear();
+        FilterPanel.DataContext = null;
         StopPanel.Visibility = RecordPanel.Visibility = FilterPanel.Visibility = Visibility.Collapsed;
     }
 

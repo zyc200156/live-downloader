@@ -3,6 +3,32 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:rec="clr-namespace:LiveDownloader.Core.Recording;assembly=LiveDownloader.Core"
     xmlns:ui="clr-namespace:LiveDownloader.App.Controls">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="SettingSwitch" TargetType="CheckBox">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="SwitchLabel" Text="已关闭" Foreground="{StaticResource Muted}"
+                           Margin="0,0,11,0" VerticalAlignment="Center" FontSize="13"/>
+                <Border x:Name="Track" Width="46" Height="26" Background="{StaticResource Stroke}"
+                        Padding="3" BorderThickness="1" BorderBrush="Transparent" CornerRadius="13">
+                    <Ellipse x:Name="Thumb" Width="18" Height="18" HorizontalAlignment="Left" Fill="{StaticResource Ink}"/>
+                </Border>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="SwitchLabel" Property="Text" Value="已开启"/>
+                    <Setter TargetName="Track" Property="Background" Value="{StaticResource Mint}"/>
+                    <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                    <Setter TargetName="Thumb" Property="Fill" Value="#0B2922"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid Margin="0,0,0,24">
@@ -125,34 +151,20 @@
                                            Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
                             </StackPanel>
                             <CheckBox Grid.Column="1" x:Name="RetrySwitch" VerticalAlignment="Center" Cursor="Hand"
-                                      AutomationProperties.Name="断线自动重试" IsChecked="{Binding RetryDraft, Mode=TwoWay}">
-                                <CheckBox.Template>
-                                    <ControlTemplate TargetType="CheckBox">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="SwitchLabel" Text="已关闭" Foreground="{StaticResource Muted}"
-                                                       Margin="0,0,11,0" VerticalAlignment="Center" FontSize="13"/>
-                                            <Border x:Name="Track" Width="46" Height="26" Background="{StaticResource Stroke}"
-                                                    Padding="3" BorderThickness="1" BorderBrush="Transparent" CornerRadius="13">
-                                                <Ellipse x:Name="Thumb" Width="18" Height="18" HorizontalAlignment="Left" Fill="{StaticResource Ink}"/>
-                                            </Border>
-                                        </StackPanel>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="SwitchLabel" Property="Text" Value="已开启"/>
-                                                <Setter TargetName="Track" Property="Background" Value="{StaticResource Mint}"/>
-                                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
-                                                <Setter TargetName="Thumb" Property="Fill" Value="#0B2922"/>
-                                            </Trigger>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
-                                            </Trigger>
-                                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </CheckBox.Template>
-                            </CheckBox>
+                                      AutomationProperties.Name="断线自动重试" IsChecked="{Binding RetryDraft, Mode=TwoWay}"
+                                      Template="{StaticResource SettingSwitch}"/>
+                        </Grid>
+                        <Border Height="1" Background="{StaticResource Line}"/>
+                        <Grid Margin="0,19">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Text="授权录像用直播间标题命名" FontWeight="SemiBold"/>
+                                <TextBlock Text="标题会出现在文件名和录制历史中。开录前可单独更改，缺少标题时使用任务编号。"
+                                           Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" x:Name="RoomTitleSwitch" VerticalAlignment="Center" Cursor="Hand"
+                                      AutomationProperties.Name="授权录像用直播间标题命名" IsChecked="{Binding RoomTitleDraft, Mode=TwoWay}"
+                                      Template="{StaticResource SettingSwitch}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
