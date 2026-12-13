@@ -80,26 +80,52 @@ $preferencesHash = (Get-FileHash -LiteralPath $preferences).Hash
 Set-Content -LiteralPath "$target/Readme.txt" -Value 'superseded'
 Invoke-SetupProbe $setup '/TASKS="desktopicon"'
 Assert-InstalledFiles
-$shell = New-Object -ComObject WScript.Shell
+# WScript.Shell can replace non-ANSI characters in TargetPath with question marks.
+$shell = New-Object -ComObject Shell.Application
 foreach ($path in $desktop, $start) {
-    if (!(Test-Path -LiteralPath $path) -or $shell.CreateShortcut($path).TargetPath -ne $exe) {
-        throw 'Shortcut not linked to installed executable.'
-    }
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing shortcut: $path" }
+    $folder = $shell.NameSpace((Split-Path $path -Parent))
+    $actual = $folder.ParseName((Split-Path $path -Leaf)).GetLink.Path
+    if ($actual -ne $exe) { throw "Unexpected shortcut destination for ${path}: $actual" }
 }
 Invoke-SetupProbe $setup '/TASKS="desktopicon"'
 Assert-InstalledFiles
 Write-Host 'PASS offline install, populated folder refusal, shortcuts, version upgrade and repair'
 
+# Process.MainWindowHandle skips hidden windows. Match the actual WPF window by PID and title.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class InstallerWindow {
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+    static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr window, out uint id);
+    [DllImport("user32.dll")]
+    static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    public static IntPtr Find(int processId) {
+        var handle = IntPtr.Zero;
+        while ((handle = FindWindowEx(IntPtr.Zero, handle, null, "Live Downloader")) != IntPtr.Zero)
+            if (GetWindowThreadProcessId(handle, out uint id) != 0 && id == processId) return handle;
+        return IntPtr.Zero;
+    }
+    public static bool Close(int processId) {
+        var window = Find(processId);
+        return window != IntPtr.Zero && PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero);
+    }
+}
+'@
 # Launch the installed EXE, protect open tasks and exit through the actual window.
 $app = Start-Process -FilePath $exe -WorkingDirectory $target -WindowStyle Hidden -PassThru
 try {
     for ($i = 0; $i -lt 180; $i++) {
         $app.Refresh()
         if ($app.HasExited) { throw 'App exited early.' }
-        if ($app.MainWindowHandle -ne 0) { break }
+        if ([InstallerWindow]::Find($app.Id) -ne 0) { break }
         Start-Sleep -Milliseconds 200
     }
-    if ($app.MainWindowHandle -eq 0) { throw 'No application window.' }
+    if ([InstallerWindow]::Find($app.Id) -eq 0) { throw 'No application window.' }
     $mutex = [Threading.Mutex]::OpenExisting('LiveDownloader.zyc200156.Running')
     $mutex.Dispose()
     Invoke-SetupProbe $setup '' $false
@@ -107,7 +133,7 @@ try {
 }
 finally {
     if (!$app.HasExited) {
-        $null = $app.CloseMainWindow()
+        if (![InstallerWindow]::Close($app.Id)) { throw 'Could not close the installed application window.' }
         if (!$app.WaitForExit(30000)) { throw 'Graceful close failed.' }
     }
 }
