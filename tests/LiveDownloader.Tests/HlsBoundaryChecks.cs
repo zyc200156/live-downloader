@@ -76,9 +76,22 @@ internal static class HlsBoundaryChecks
         await signal.DecodeAsync(stopped.FilePath!);
         Assert.True(Math.Abs(stopped.Duration.TotalSeconds - 8) < 0.15, $"manual stop: {stopped.Duration}");
         Assert.Passed("fMP4 EVENT starts at the opening keyframe and supports manual stop after playback begins");
+
+        signal.IsEvent = signal.KeepLive = false;
+        signal.InitialCount = 6;
+        await signal.PrepareMovingFragmentsAsync(earlyVideoEnd: false, reordered: true);
+        foreach (var container in new[] { RecordingContainer.Mkv, RecordingContainer.Mp4 })
+        {
+            signal.Requests.Clear();
+            var result = await service.RecordAsync(request with { Container = container }, progress, timeout.Token);
+            Assert.True(result.Outcome == RecordingOutcome.Completed && Math.Abs(result.Duration.TotalSeconds - 10) < 0.15,
+                $"{container} with B-frames, {result.Duration}, {result.Message}");
+            await CheckFramesAsync(tools, folder, result.FilePath!, 10, reordered: true);
+        }
+        Assert.Passed("fMP4 HLS at 30 fps keeps the first keyframe when the audio start falls between video ticks");
     }
 
-    private static async Task CheckFramesAsync(string tools, string folder, string file, int seconds)
+    private static async Task CheckFramesAsync(string tools, string folder, string file, int seconds, bool reordered = false)
     {
         using var probe = MediaTools.Launch(Path.GetFullPath(Path.Combine(tools, "ffprobe.exe")), folder,
             ["-v", "error", "-protocol_whitelist", "file", "-format_whitelist", "matroska,webm,mov",
@@ -95,6 +108,15 @@ internal static class HlsBoundaryChecks
             double.Parse(frame.GetProperty(field).GetString()!, CultureInfo.InvariantCulture);
         var video = frames.Where(f => f.Text("media_type") == "video").ToArray();
         var audio = frames.Where(f => f.Text("media_type") == "audio").ToArray();
+        if (reordered)
+        {
+            Assert.True(video.Length >= 294 && video[0].GetProperty("key_frame").GetInt32() == 1 &&
+                Time(video[0]) < 0.1 && Math.Abs(Time(video[0]) - Time(audio[0])) < 0.1 &&
+                Math.Abs(Time(video[^1]) + 1 / 30d - seconds) < 0.15 &&
+                Math.Abs(Time(audio[^1]) + Time(audio[^1], "duration_time") - seconds) < 0.1,
+                $"first GOP and final frames present, {video.Length} video frames");
+            return;
+        }
         Assert.True(video.Length == seconds * 25 && video[0].GetProperty("key_frame").GetInt32() == 1,
             $"first frame decodable, {video.Length} frames in {seconds} seconds");
         for (int i = 0; i < video.Length; i++)

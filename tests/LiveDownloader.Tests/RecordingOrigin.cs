@@ -68,15 +68,18 @@ internal sealed class RecordingOrigin : IAsyncDisposable
             "-hls_segment_filename", "d%03d.ts", "delayed.m3u8"]);
     }
 
-    public async Task PrepareMovingFragmentsAsync(bool earlyVideoEnd)
+    public async Task PrepareMovingFragmentsAsync(bool earlyVideoEnd, bool reordered = false)
     {
         // One-second fragments, a keyframe every two seconds. Segment 5 needs the
         // next keyframe. In the early-end case only audio remains after 14 s.
         Fragmented = true;
         _totalCount = earlyVideoEnd ? 14 : 18;
-        await RunAsync(["-f", "lavfi", "-i", $"testsrc2=size=320x180:rate=25:duration={_totalCount}",
+        // With B-frames, start the AAC clock between adjacent 1/15360 s video ticks.
+        int fps = reordered ? 30 : 25;
+        await RunAsync(["-f", "lavfi", "-i", $"testsrc2=size=320x180:rate={fps}:duration={_totalCount}",
+            "-itsoffset", reordered ? "-0.016" : "0",
             "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=18",
-            "-c:v", "mpeg4", "-q:v", "6", "-sc_threshold", "1000000000", "-g", "50", "-bf", "0",
+            "-c:v", "mpeg4", "-q:v", "6", "-sc_threshold", "1000000000", "-g", $"{fps * 2}", "-bf", reordered ? "2" : "0",
             "-c:a", "aac", "-b:a", "96k", "-f", "hls", "-hls_time", "1", "-hls_flags", "split_by_time",
             "-hls_list_size", "0", "-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4",
             "-hls_segment_filename", "m%03d.m4s", "moving.m3u8"]);

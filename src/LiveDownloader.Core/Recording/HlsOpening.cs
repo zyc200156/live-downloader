@@ -61,7 +61,7 @@ internal sealed class HlsOpening(MediaTools tools, string directory, LogChannel 
             "-v", "error", "-protocol_whitelist", "pipe", "-format_whitelist", "mov",
             "-analyzeduration", "3000000", "-probesize", "4194304", "-fflags", "+genpts",
             "-select_streams", "v:0", "-read_intervals", "%+#512", "-show_entries",
-            "format=start_time:packet=dts_time,flags", "-of", "json", "-i", "pipe:0"
+            "format=start_time:stream=time_base:packet=dts_time,flags", "-of", "json", "-i", "pipe:0"
         ];
         log.Command(Tool.FFprobe, args);
         using var process = MediaTools.Launch(tools.FFprobe, directory, args, input: true);
@@ -91,8 +91,10 @@ internal sealed class HlsOpening(MediaTools tools, string directory, LogChannel 
 
     private static double? OffsetSeconds(JsonElement report)
     {
-        static double? Seconds(string? value) => double.TryParse(value, NumberStyles.Float,
-            CultureInfo.InvariantCulture, out double seconds) && double.IsFinite(seconds) ? seconds : null;
+        const decimal MaxSeconds = long.MaxValue / 1_000_000m; // FFmpeg's signed microsecond timeline.
+        static decimal? Seconds(string? value) => decimal.TryParse(value,
+            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out decimal seconds)
+            && seconds is >= -MaxSeconds and <= MaxSeconds ? seconds : null;
         if (!report.TryGetProperty("format", out var format) || Seconds(format.Text("start_time")) is not { } start ||
             !report.TryGetProperty("packets", out var packets) || packets.ValueKind != JsonValueKind.Array)
             return null;
@@ -101,11 +103,26 @@ internal sealed class HlsOpening(MediaTools tools, string directory, LogChannel 
             if (packet.Text("flags")?.StartsWith('K') != true) continue;
             if (Seconds(packet.Text("dts_time")) is not { } dts) return null;
             // Output -ss with stream copy compares decode timestamps. PTS can be several
-            // frames later and discard the very keyframe we need. Allow for rounding.
-            double lead = dts - start;
-            return lead is > 0.1 and <= 15 ? lead - 0.000002 : 0;
+            // frames later and discard the very keyframe we need. Allow one
+            // microsecond for each printed timestamp.
+            decimal lead = dts - VideoStart(report, start);
+            return lead is > 0.1m and <= 15m ? (double)(lead - 0.000002m) : 0;
         }
         return null;
+    }
+
+    private static decimal VideoStart(JsonElement report, decimal start)
+    {
+        // The first AAC timestamp may fall between video ticks. FFmpeg rounds
+        // the input shift on the video clock before comparing -ss in microseconds.
+        // Match that rounding (including ties), keeping the earlier seek point.
+        if (!report.TryGetProperty("streams", out var streams) || streams.ValueKind != JsonValueKind.Array ||
+            streams.GetArrayLength() == 0 || streams[0].Text("time_base")?.Split('/') is not [var num, var den] ||
+            !int.TryParse(num, NumberStyles.None, CultureInfo.InvariantCulture, out int numerator) || numerator <= 0 ||
+            !int.TryParse(den, NumberStyles.None, CultureInfo.InvariantCulture, out int denominator) || denominator <= 0)
+            return start;
+        decimal ticks = Math.Round(start * denominator / numerator, MidpointRounding.AwayFromZero);
+        return Math.Max(start, ticks * numerator / denominator);
     }
 
     public override async ValueTask DisposeAsync()
