@@ -46,10 +46,30 @@ internal static class UpdateWindowChecks
         Assert.True(updates.Description.Contains("网络"), "safe network error");
         Capture(window, snapshots, "update-failed");
         source.Offline = false;
-        Click(confirm);
-        await Until(() => updates.Phase == UpdatePhase.Available, "retry release query");
-        Assert.True(updates.ConfirmText == "立即更新" && source.Downloads == 0, "no install without confirmation");
+        // A different window can be reading the executable as the offer arrives. The first
+        // button caption is not proof that a download did or didn't happen.
+        using (parser.EnterUse())
+        {
+            Click(confirm);
+            await Until(() => updates.Phase == UpdatePhase.Available, "retry release query");
+            Assert.Equal("空闲时更新", updates.ConfirmText, "offer detects a concurrent reader");
+            Assert.Equal(0, source.Downloads, "checking while busy must not download");
+        }
+        await Until(() => updates.ConfirmText == "立即更新", "button refreshed after releasing the reader");
+        Assert.Equal("立即更新", confirm.Content, "idle offer button");
+        Assert.Equal(0, source.Downloads, "becoming idle must not accept an offer");
         Capture(window, snapshots, "update-available", 1.75);
+        // Acquire a new lease between displaying the idle offer and pressing its button.
+        // A changed action needs a second, explicit confirmation.
+        using (parser.EnterUse())
+        {
+            Click(confirm);
+            Assert.Equal(UpdatePhase.Available, updates.Phase, "changed offer still needs confirmation");
+            Assert.Equal("空闲时更新", confirm.Content, "busy action replaces the stale offer");
+            Assert.Equal(0, source.Downloads, "stale confirmation must not download");
+        }
+        await Until(() => updates.ConfirmText == "立即更新", "idle action returns without scheduling");
+        Assert.Passed("WPF reader enters and leaves while update is offered, no download or scheduling on a stale confirmation");
         Click(cancel);
         Assert.True(!confirm.IsVisible && source.Downloads == 0, "deferring doesn't install");
         window.Board.Add("https://example.test/hold");
@@ -115,7 +135,9 @@ internal static class UpdateWindowChecks
         source.Release = new StableRelease("2099.01.01", sample.Size);
         source.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Click(check);
-        await Until(() => updates.Phase == UpdatePhase.Available, "next update");
+        await Until(() => updates.Phase == UpdatePhase.Available && updates.ConfirmText == "立即更新",
+            "next update available while idle");
+        Assert.Equal(1, source.Downloads, "new offer alone must not trigger a download");
         Click(confirm);
         await Until(() => updates.Installing && updates.Percent == 42, "manual apply now");
         window.Close();
