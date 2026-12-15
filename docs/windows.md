@@ -130,6 +130,14 @@
 
 ## 验证记录
 
+### 0.10.1 登录跳转、站点确认和新入口
+
+[发布包](https://github.com/zyc200156/live-downloader/releases/tag/v0.10.1-preview.1) · [源码](https://github.com/zyc200156/live-downloader/tree/bc15a1fd94b11a5cffed692b343df91d6b18e7c3) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49554304966) · [复测 #15](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7737578049)
+
+- **复核**　Windows 构建通过 125 组检查，含安装、升级、卸载与剪贴板。重新下载 EXE、ZIP 和两份 SHA-256，核对 243 个源码文件、24 个包内文件和 15 项固定哈希。下载源码与发布组件在本机通过 121 组。
+- **模拟测试**　覆盖哔哩哔哩扫码回跳、会话失效、同场画质和拒绝访问，快手及 TwitCasting 的主播与直播卡片，以及 YouTube 站点选择和 Firefox 文件的容器与分区检查。四个独立网页会话与单站点导入共录制七段自制信号，MKV 全部解码通过。
+- **实站范围**　独立窗口分别打开哔哩哔哩、快手和 TwitCasting，均能识别未登录。真实账号登录、可见画质和录制等待人工复测。
+
 ### 0.10.0 网页登录与多站点授权
 
 [发布包](https://github.com/zyc200156/live-downloader/releases/tag/v0.10.0-preview.1) · [源码](https://github.com/zyc200156/live-downloader/tree/a3e11cdbe691f8a0e16c8fce97f0e10832bab80b) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49119219641) · [复测 #15](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7674125776)
@@ -291,7 +299,7 @@ dotnet run --project tests/LiveDownloader.Tests -c Release -- --tool .build-cach
 | [历史清除](../tests/LiveDownloader.Tests/HistoryClearChecks.cs) | 单条和多选、取消、101 条跨屏全选、占用与重启。[并发录制测试](../tests/LiveDownloader.Tests/HistoryRecordingChecks.cs)在确认期间完成两路录制，检查账号、历史与原文件。追加 `--history-only` 可单独运行。 |
 | [组件更新](../tests/LiveDownloader.Tests/UpdateChecks.cs) | 签名、文件哈希、真实程序自检、双窗口互斥、取消、回退和重启。[窗口测试](../tests/LiveDownloader.Tests/UpdateWindowChecks.cs)覆盖检查、空闲等待和进度。追加 `--updates-only` 可单独运行。 |
 | [核心与任务队列](../tests/LiveDownloader.Tests) | 输入校验、错误脱敏、设置损坏、目录失效、格式选择、并发解析、重复、取消、重试和过期结果 |
-| [网页登录](../tests/LiveDownloader.Tests/WebSessionChecks.Window.cs) | `--web-only` 使用本地模拟页面和 WebView2，覆盖双会话、取消、权限拒绝、组件缺失。附带 `--media-tools` 运行五次合成音视频录制和解码。 |
+| [网页登录](../tests/LiveDownloader.Tests/WebSessionChecks.Window.cs) | `--web-only` 使用本地模拟页面和 WebView2，覆盖四个独立会话、登录跳转、取消、权限拒绝和组件缺失。附带 `--media-tools` 运行七次合成音视频录制和解码。 |
 | [多站点](../tests/LiveDownloader.Tests/WebsiteChecks.cs) | `--sites-only` 核对公共后缀、国际化域名、授权范围、重启、卡片与退出。 |
 | [账号核心](../tests/LiveDownloader.Tests/AccountChecks.cs) | 文件和域名校验、加密与重启、跨窗口替换、并行授权、录制解码、临时副本清理。[窗口测试](../tests/LiveDownloader.Tests/AccountWindowChecks.cs)覆盖添加、编辑、过期、移除和历史。追加 `--accounts-only` 可单独运行。 |
 | [录制链路](../tests/LiveDownloader.Tests/RecordingChecks.cs) | [分片首尾逐帧核对](../tests/LiveDownloader.Tests/HlsBoundaryChecks.cs)、自制 HLS、HTTP-FLV、独立音轨、TS、分片 MP4、起点首帧比对、限时、下播、手动停止、断流、过期起点和完整解码 |
