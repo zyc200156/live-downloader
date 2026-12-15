@@ -31,6 +31,8 @@ public sealed class SettingsViewModel : NotifyBase
         _limit = _saved.RecordingLimit;
         _retry = _saved.RetryOnDisconnect;
         _roomTitle = _saved.UseAuthorizedRoomTitle;
+        Duration.Reset(_saved.DefaultDuration);
+        Duration.PropertyChanged += (_, _) => Notify(nameof(HasChanges));
     }
 
     public IReadOnlyList<QualityChoice> Choices { get; } = Preferences.Heights.Select(h => new QualityChoice(h)).ToList();
@@ -38,6 +40,8 @@ public sealed class SettingsViewModel : NotifyBase
     public string DefaultDirectory => _saved.DirectoryPath;
     public int DefaultHeight => _saved.DefaultHeight;
     public RecordingContainer DefaultContainer => _saved.DefaultContainer;
+    public DurationDraft Duration { get; } = new();
+    public TimeSpan? DefaultDuration => _saved.DefaultDuration;
     public int RecordingLimit => _saved.RecordingLimit;
     public bool UseAuthorizedRoomTitle => _saved.UseAuthorizedRoomTitle;
     public bool RetryOnDisconnect => _saved.RetryOnDisconnect;
@@ -47,7 +51,7 @@ public sealed class SettingsViewModel : NotifyBase
     public string FolderKind => HasTemporary ? "临时目录" : "默认目录";
     public bool HasChanges => _directory != _saved.DirectoryPath || _choice.Height != _saved.DefaultHeight ||
         _container != _saved.DefaultContainer || _limit != _saved.RecordingLimit || _retry != _saved.RetryOnDisconnect ||
-        _roomTitle != _saved.UseAuthorizedRoomTitle;
+        _roomTitle != _saved.UseAuthorizedRoomTitle || !Duration.TryRead(out var limit) || limit != DefaultDuration;
 
     public bool RoomTitleDraft
     {
@@ -93,18 +97,21 @@ public sealed class SettingsViewModel : NotifyBase
         LimitDraft = _saved.RecordingLimit;
         RetryDraft = _saved.RetryOnDisconnect;
         RoomTitleDraft = _saved.UseAuthorizedRoomTitle;
+        Duration.Reset(DefaultDuration);
     }
 
     public string? Save()
     {
+        if (!Duration.TryRead(out var duration)) return DurationDraft.Error;
         var updated = new Preferences(DirectoryDraft, QualityDraft.Height, ContainerDraft, LimitDraft, RetryDraft,
-            RoomTitleDraft);
+            RoomTitleDraft, duration);
         if (!_store.TrySave(updated, out var error)) return error;
         _saved = updated;
         Notify(nameof(HasChanges));
         Notify(nameof(DefaultDirectory));
         Notify(nameof(DefaultHeight));
         Notify(nameof(DefaultContainer));
+        Notify(nameof(DefaultDuration));
         Notify(nameof(RecordingLimit));
         Notify(nameof(RetryOnDisconnect));
         Notify(nameof(UseAuthorizedRoomTitle));

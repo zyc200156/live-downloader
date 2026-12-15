@@ -5,10 +5,13 @@ namespace LiveDownloader.Core;
 
 public sealed record Preferences(string DirectoryPath, int DefaultHeight,
     RecordingContainer DefaultContainer = RecordingContainer.Mkv, int RecordingLimit = 4,
-    bool RetryOnDisconnect = true, bool UseAuthorizedRoomTitle = false)
+    bool RetryOnDisconnect = true, bool UseAuthorizedRoomTitle = false, TimeSpan? DefaultDuration = null)
 {
     public const int MaxRecordings = 6;
     internal bool ValidLimit => RecordingLimit is >= 1 and <= MaxRecordings;
+    internal bool ValidDuration => DefaultDuration is not { } limit ||
+        limit >= TimeSpan.FromSeconds(1) && limit <= RecordingRequest.MaxDuration &&
+        limit.Ticks % TimeSpan.TicksPerSecond == 0;
     public static readonly IReadOnlyList<int> Heights = [0, 2160, 1440, 1080, 720, 480, 360];
 
     public static Preferences Defaults()
@@ -55,7 +58,7 @@ public sealed class PreferenceStore(string file)
             using var stream = File.OpenRead(file);
             if (stream.Length > 65536) throw new InvalidDataException();
             var saved = JsonSerializer.Deserialize<Preferences>(stream);
-            if (saved is null || !saved.ValidLimit || !Preferences.Heights.Contains(saved.DefaultHeight) ||
+            if (saved is null || !saved.ValidLimit || !saved.ValidDuration || !Preferences.Heights.Contains(saved.DefaultHeight) ||
                 !Enum.IsDefined(saved.DefaultContainer))
                 throw new InvalidDataException();
             if (Preferences.IsLocalDirectory(saved.DirectoryPath))
@@ -81,6 +84,11 @@ public sealed class PreferenceStore(string file)
         if (!value.ValidLimit)
         {
             warning = $"并发上限应为 1 至 {Preferences.MaxRecordings} 路。";
+            return false;
+        }
+        if (!value.ValidDuration)
+        {
+            warning = "默认录制时长应为 1 秒至 99 小时 59 分 59 秒的整秒数。";
             return false;
         }
         if (!Enum.IsDefined(value.DefaultContainer))

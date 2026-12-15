@@ -65,6 +65,14 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                     BilibiliLive.Number(input.Address) == id))
                     message.Headers.Referrer = room;
             }
+            else if (input.Account is { IsWeb: true, Site: AccountSite.HuyaWeb or AccountSite.DouyuWeb } channel)
+            {
+                if (!WebRooms.ChannelMedia(channel.Site, url) || WebRooms.Canonical(channel.Site, input.Address) is not { } page)
+                    throw new RecordingException("网页直播间与媒体站点不匹配。");
+                message.Headers.UserAgent.ParseAdd(WebRooms.WebViewAgent(track.UserAgent) ?? PublicNetwork.UserAgent);
+                message.Headers.Referrer = new Uri(page.GetLeftPart(UriPartial.Authority));
+                message.Headers.TryAddWithoutValidation("Origin", page.GetLeftPart(UriPartial.Authority));
+            }
             else if (input.Account == null)
             {
                 message.Headers.TryAddWithoutValidation("User-Agent", track.UserAgent ?? PublicNetwork.UserAgent);
@@ -118,14 +126,19 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                         throw new RecordingException("抖音播放清单已失效，请返回任务卡重新解析。")
                             { ExpiredPlaylist = true };
                 }
+                if (input.Account?.IsWeb == true && status == HttpStatusCode.TooManyRequests)
+                    throw new RecordingException("网站限制了媒体访问频率（HTTP 429），已停止自动重试。请稍后重新解析。");
                 if ((int)status is 408 or 429 or 500 or 502 or 503 or 504)
                     throw new HttpRequestException("暂时无法读取直播。", null, status);
                 Log.Write(LogLevel.ERROR, $"媒体请求失败  ·  HTTP {(int)status}");
                 if (track.BilibiliPage != null && status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 {
-                    string mode = input.Account == null ? "公开" : "授权";
+                    string mode = input.Account == null ? "公开" : input.Account.IsWeb ? "网页登录" : "授权";
                     string stage = playlist ? "HLS 清单" : track.IsHls ? "HLS 分片" : "FLV 媒体";
-                    throw new RecordingException($"{mode} · {stage}访问被拒绝（HTTP {(int)status}）。请核对站点权限和链接有效期后重新解析。");
+                    string hint = input.Account?.IsWeb == true
+                        ? "已停止。请核对网页账号的播放权限和链接有效期，再重新解析。"
+                        : "请核对站点权限和链接有效期后重新解析。";
+                    throw new RecordingException($"{mode} · {stage}访问被拒绝（HTTP {(int)status}）。{hint}");
                 }
                 throw new RecordingException(status switch
                 {

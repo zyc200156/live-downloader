@@ -48,7 +48,7 @@ internal static class MultiWindowChecks
     public static async Task RunAsync(string root, string? snapshots)
     {
         var store = new PreferenceStore(Path.Combine(root, "multi", "preferences.json"));
-        Assert.True(store.TrySave(new(root, 0, RecordingLimit: 3), out _), "test profile");
+        Assert.True(store.TrySave(new(root, 0, RecordingLimit: 3, DefaultDuration: new TimeSpan(26, 5, 7)), out _), "test profile");
         var service = new ControlledRecorder();
         var probe = new FakeProbe((input, _) => Task.FromResult(new StreamInfo(ProbeState.Live, "",
             "现场测试 " + input.Address.AbsolutePath[1..], "本地频道", Formats:
@@ -71,8 +71,18 @@ internal static class MultiWindowChecks
         await Settle();
         var start = Find<Button>(view, "StartAllButton");
         var stop = Find<Button>(view, "StopAllButton");
+        void CheckDefault() => Assert.True(Find<RadioButton>(panel, "Timed").IsChecked == true &&
+            Find<TextBox>(panel, "Hours").Text == "26" && Find<TextBox>(panel, "Minutes").Text == "5" &&
+            Find<TextBox>(panel, "Seconds").Text == "7", "recording defaults apply before review");
+        Click(ActionButton(view, cards[0], "RecordButton"));
+        await RequireStartAsync(panel, confirm, "timed single");
+        CheckDefault();
+        Find<RadioButton>(panel, "UntilEnd").IsChecked = true;
+        Click(cancel);
         service.DelayChecks = true;
         Click(start);
+        CheckDefault();
+        Find<TextBox>(panel, "Hours").Text = "2";
         Assert.True(!confirm.IsEnabled, "no start until all checks complete");
         Click(cancel);
         service.DelayChecks = false;
@@ -90,9 +100,13 @@ internal static class MultiWindowChecks
         Assert.Equal("开始 2 路", confirm.Content, "one unavailable");
         Assert.True(!Find<RadioButton>(panel, "Beginning").IsEnabled && !Find<RadioButton>(panel, "Mp4").IsEnabled,
             "shared options must be compatible with all candidates");
+        CheckDefault();
         Capture(window, snapshots, "mixed-preflight");
         Click(confirm);
         await Until(() => service.Started.Count == 2, "eligible starts");
+        Assert.True(service.Started.Values.All(request => request.Limit == new TimeSpan(26, 5, 7)),
+            "both accepted candidates use the saved duration");
+        Assert.Passed("single and batch recording duration, temporary override isolation and accepted candidates");
         Assert.True(cards[0].IsRecording && cards[2].IsRecording && cards[1].CanRecord && cards[3].CanRecord,
             "never substitute a different candidate");
         Assert.True(!center.Start(cards[0], service.Started["/1"]), "cannot double-start one card");

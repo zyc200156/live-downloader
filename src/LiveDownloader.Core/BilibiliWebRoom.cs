@@ -32,13 +32,13 @@ public static class BilibiliWebRoom
     // which quality to return. No query text or URL from the input can reach the request.
     public static Uri? Player(Uri page, ReadOnlySpan<byte> html)
     {
-        Read(html, page, null, out string? room);
+        Read(html, page, null, null, out string? room);
         return room == null ? null : new Uri("https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo" +
             $"?room_id={room}&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web");
     }
 
-    internal static StreamInfo Read(ReadOnlySpan<byte> html, Uri page, byte[]? player = null) =>
-        Read(html, page, player, out _);
+    internal static StreamInfo Read(ReadOnlySpan<byte> html, Uri page, byte[]? player = null, string? browserAgent = null) =>
+        Read(html, page, player, Accounts.WebRooms.WebViewAgent(browserAgent), out _);
 
     private static bool Open(JsonElement data) =>
         data.Field("is_locked").ValueKind == JsonValueKind.False &&
@@ -46,7 +46,8 @@ public static class BilibiliWebRoom
         data.Field("encrypted").ValueKind == JsonValueKind.False && !Protected(data) &&
         !Protected(data.Field("playurl_info")) && !Protected(data.Field("playurl_info").Field("playurl"));
 
-    private static StreamInfo Read(ReadOnlySpan<byte> html, Uri page, byte[]? player, out string? roomNumber)
+    private static StreamInfo Read(ReadOnlySpan<byte> html, Uri page, byte[]? player, string? browserAgent,
+        out string? roomNumber)
     {
         roomNumber = null;
         if (html.Length > 2 * 1024 * 1024 || BilibiliLive.Number(page) is not { } id) return Missing;
@@ -73,7 +74,7 @@ public static class BilibiliWebRoom
         var identity = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             number + "/" + room.Field("live_start_time").GetRawText())));
         var play = data.Field("playurl_info").Field("playurl");
-        var available = ReadFormats(play, identity, page).ToList();
+        var available = ReadFormats(play, identity, page, browserAgent).ToList();
         if (player != null)
         {
             if (player.Length is 0 or > 1024 * 1024) return Missing;
@@ -83,7 +84,7 @@ public static class BilibiliWebRoom
             if (result.Number("code") != 0 || !Open(current)) return Restricted;
             if (!BilibiliRoomPage.SameRoom(current, "room_id", number) || current.Number("live_status") != 1 ||
                 current.Number("live_time") != data.Number("live_time")) return Missing;
-            var actual = ReadFormats(current.Field("playurl_info").Field("playurl"), identity, page).ToList();
+            var actual = ReadFormats(current.Field("playurl_info").Field("playurl"), identity, page, browserAgent).ToList();
             // An empty, protected or mismatched player response must never fall back to the initial page.
             if (actual.Count == 0) return Missing;
             available.InsertRange(0, actual);
@@ -95,7 +96,8 @@ public static class BilibiliWebRoom
         return formats.Count == 0 ? Missing : new(ProbeState.Live, "", Formats: formats) { Preview = preview };
     }
 
-    private static IEnumerable<StreamFormat> ReadFormats(JsonElement play, string identity, Uri page)
+    private static IEnumerable<StreamFormat> ReadFormats(JsonElement play, string identity, Uri page,
+        string? browserAgent)
     {
         foreach (var stream in Children(play.Field("stream")))
         foreach (var format in Children(stream.Field("format")))
@@ -127,7 +129,7 @@ public static class BilibiliWebRoom
                     VariantHint = Size("height") != null ? quality : "",
                     AudioCodec = item.Field("audio_codecs").Text("base")?.StartsWith("mp4a.", StringComparison.Ordinal) == true
                         ? "AAC" : "",
-                    Sources = new(new MediaTrack(address, hls, null, null, null) { BilibiliPage = page }, null)
+                    Sources = new(new MediaTrack(address, hls, browserAgent, null, null) { BilibiliPage = page }, null)
                 };
             }
         }

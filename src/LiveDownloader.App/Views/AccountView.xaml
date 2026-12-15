@@ -21,7 +21,7 @@
             <TextBlock Text="账号管理" Style="{StaticResource Title}"/>
         </DockPanel>
         <TextBlock Grid.Row="1" Style="{StaticResource Secondary}" Margin="0,9,0,20"
-                   Text="哔哩哔哩、抖音、快手和 TwitCasting 可网页登录。其他网站可导入单站点授权。"/>
+                   TextWrapping="Wrap" Text="可在独立窗口登录哔哩哔哩、抖音、快手和 TwitCasting，也可试用虎牙、斗鱼扫码。其他网站可导入单站点授权。"/>
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <Border Background="#172C29" BorderBrush="#2C4842" BorderThickness="1" CornerRadius="11" Padding="17,15">

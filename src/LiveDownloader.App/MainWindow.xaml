@@ -115,7 +115,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Button x:Name="OpenDirectory" Style="{StaticResource Ghost}" HorizontalAlignment="Stretch"
+                            <Button x:Name="OpenDirectory" Style="{StaticResource Ghost}" HorizontalAlignment="Right" MaxWidth="460"
                                     HorizontalContentAlignment="Right" Click="OpenFolder" AutomationProperties.Name="打开当前目录"
                                     ToolTip="{Binding EffectiveDirectory}" Margin="0,0,8,0">
                                 <DockPanel LastChildFill="True">

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using LiveDownloader.App.ViewModels;
@@ -39,7 +38,7 @@ public partial class RecordingPanel : UserControl
     }
 
     public void Reset(RecordingCandidate[] candidates, int waiting, string folder, bool batch,
-        bool useRoomTitle = false)
+        bool useRoomTitle = false, TimeSpan? defaultDuration = null)
     {
         _candidates = candidates;
         DataContext = candidates[0].Card;
@@ -51,10 +50,10 @@ public partial class RecordingPanel : UserControl
         _folder = folder;
         PathLabel.Text = folder;
         PathLabel.ToolTip = folder;
-        Current.IsChecked = UntilEnd.IsChecked = Mkv.IsChecked = true;
+        Current.IsChecked = Mkv.IsChecked = true;
+        (defaultDuration.HasValue ? Timed : UntilEnd).IsChecked = true;
         Beginning.IsEnabled = Mp4.IsEnabled = false;
-        Hours.Text = Seconds.Text = "0";
-        Minutes.Text = "30";
+        (Hours.Text, Minutes.Text, Seconds.Text) = DurationDraft.Parts(defaultDuration);
         Explanation.Text = "正在复核直播状态、画质和可回看范围…";
         Compatibility.Text = "";
         var authorized = candidates.Where(c => c.Card.IsAuthorizedRecording).ToArray();
@@ -93,24 +92,14 @@ public partial class RecordingPanel : UserControl
             error = "保存目录不可用，请重新选择。";
             return null;
         }
-        TimeSpan? length = null;
-        if (Timed.IsChecked == true)
+        if (!DurationDraft.TryRead(Timed.IsChecked == true, Hours.Text, Minutes.Text, Seconds.Text, out var length))
         {
-            if (!Valid(Hours.Text, 99, out var h) || !Valid(Minutes.Text, 59, out var m) ||
-                !Valid(Seconds.Text, 59, out var s) || h + m + s == 0)
-            {
-                error = "请输入 1 秒至 99 小时 59 分 59 秒的时长。分和秒应为 0 至 59 的整数。";
-                return null;
-            }
-            length = new TimeSpan(h, m, s);
+            error = DurationDraft.Error;
+            return null;
         }
         bool rewind = Beginning.IsChecked == true;
         return new(candidate.Input, candidate.RecordingTitle, candidate.Format, _folder, Container,
             rewind ? StartPoint.Beginning : StartPoint.Current, length, rewind ? options.BeginningId : null)
             { Name = candidate.Name };
     }
-
-    private static bool Valid(string value, int max, out int number) =>
-        int.TryParse(value.Trim().Length == 0 ? "0" : value.Trim(), NumberStyles.None,
-            CultureInfo.InvariantCulture, out number) && number >= 0 && number <= max;
 }

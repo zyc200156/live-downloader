@@ -48,7 +48,7 @@ public partial class MainWindow
         DialogTitle.Text = batch ? "批量录制选项" : "录制选项";
         ConfirmButton.Content = "正在复核…";
         RecordPanel.Reset(_candidates, pending.Count - _candidates.Length, Settings.EffectiveDirectory, batch,
-            Settings.UseAuthorizedRoomTitle);
+            Settings.UseAuthorizedRoomTitle, Settings.DefaultDuration);
         OpenOverlay(RecordPanel);
         ConfirmButton.IsEnabled = false;
         CancelButton.Focus();

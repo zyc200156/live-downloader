@@ -21,6 +21,10 @@ public sealed class LinkInput
         { Expired: true } => "授权已过期，请在账号管理中重新导入。",
         { Site: AccountSite.Bilibili, IsWeb: true } when !Account.Accepts(Address) =>
             "使用哔哩哔哩网页登录时，请复制 live.bilibili.com 的完整 HTTPS 数字直播间链接。",
+        { Site: AccountSite.HuyaWeb } when !Account.Accepts(Address) =>
+            "请使用 https://www.huya.com/数字房间号 形式的虎牙直播间链接。",
+        { Site: AccountSite.DouyuWeb } when !Account.Accepts(Address) =>
+            "请使用 https://www.douyu.com/数字房间号 形式的斗鱼直播间链接。",
         { Site: AccountSite.KuaishouWeb } when !Account.Accepts(Address) =>
             "请使用 https://live.kuaishou.com/u/主播标识 形式的快手直播间链接。",
         { Site: AccountSite.TwitCastingWeb } when !Account.Accepts(Address) =>

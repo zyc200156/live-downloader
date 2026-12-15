@@ -19,7 +19,7 @@ internal static partial class WebSessionChecks
 
     private sealed class Website
     {
-        public bool SignedIn, Blocked, Changed, Limited;
+        public bool SignedIn, Blocked, Changed, Limited, Wrong, Offline, Denied, Ambiguous;
         public int Players;
         public string Html(AccountSite site, bool room)
         {
@@ -62,6 +62,17 @@ internal static partial class WebSessionChecks
 
         public bool Respond(AccountSite site, string uri, ref string body, ref string headers)
         {
+            if (site is AccountSite.HuyaWeb or AccountSite.DouyuWeb)
+            {
+                if (WebRooms.ChannelMedia(site, new Uri(uri)))
+                {
+                    Players++;
+                    headers = "Content-Type: video/x-flv\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n";
+                    body = "simulated media";
+                }
+                else body = ChannelHtml(site, uri is Huya or Douyu, this);
+                return true;
+            }
             if (site is not (AccountSite.KuaishouWeb or AccountSite.TwitCastingWeb)) return false;
             if (uri == TcPlayer)
             {
@@ -88,7 +99,13 @@ internal static partial class WebSessionChecks
         Assert.True(!dialog.Accepted && Find<TextBlock>(dialog, "Status").Text.Contains("尚未登录") &&
             web.Settings.IsScriptEnabled, "guest cannot be added after a redirect");
         fixture.SignedIn = true;
-        string target = dialog.Site == AccountSite.KuaishouWeb ? "https://www.kuaishou.com" : "https://www.twitcasting.tv";
+        string target = dialog.Site switch
+        {
+            AccountSite.HuyaWeb => "https://passport.huya.com",
+            AccountSite.DouyuWeb => "https://passport.douyu.com",
+            AccountSite.KuaishouWeb => "https://www.kuaishou.com",
+            _ => "https://www.twitcasting.tv"
+        };
         web.Navigate(target + "/");
         await Until(() => accept.IsEnabled && Find<TextBlock>(dialog, "Origin").Text == target, "return from native sign-in");
     }
@@ -129,6 +146,61 @@ internal static partial class WebSessionChecks
             fixture.Limited = false;
         }
         Assert.Passed($"{site} guest refusal, site login, channel identity, cards, quality, protection and scoped media");
+    }
+
+    private static async Task SelectTargetAsync(WebLoginWindow dialog, string? snapshots)
+    {
+        var box = Find<ComboBox>(dialog, "TargetBox");
+        Assert.True(box.IsVisible && box.SelectedIndex == 0 && box.Items.Count == 3,
+            "only recognized public website names, one choice per site");
+        double fullHeight = dialog.Height;
+        var entries = box.Items.OfType<LoginTarget>().ToArray();
+        Assert.True(entries.All(e => !e.ToString().Contains("private") && !e.Label.Contains("12345")),
+            "suggestions contain no room details");
+        box.SelectedItem = entries.Single(e => e.Domain == "bilibili.com");
+        await Settle();
+        Assert.True(dialog.Height <= 499 && dialog.Height <= fullHeight + 1 && !Find<TextBlock>(dialog, "Intro").Text.Contains("虎牙") &&
+            Find<Button>(dialog, "BiliButton").IsVisible &&
+            !Find<Button>(dialog, "DouyinButton").IsVisible && !Find<Button>(dialog, "YouTubeButton").IsVisible,
+            "limit login and authorization to the selected site");
+        CaptureElement(Find<Grid>(dialog, "Choose"), snapshots, "website-suggestion", 1.25,
+            (System.Windows.Media.Brush)dialog.FindResource("Canvas"));
+        box.SelectedIndex = 0;
+        await Settle();
+        Assert.True(Math.Abs(dialog.Height - fullHeight) < 1.1 && Find<Button>(dialog, "DouyinButton").IsVisible &&
+            Find<Button>(dialog, "YouTubeButton").IsVisible,
+            "all websites can be restored");
+        box.SelectedItem = entries.Single(e => e.Domain == "twitch.tv");
+        await Settle();
+        Assert.True(dialog.Height <= dialog.MinHeight + 1 && !Find<Button>(dialog, "BiliButton").IsVisible &&
+            Find<Button>(dialog, "FileButton").IsVisible,
+            $"file-only target never offers an unrelated web login ({dialog.Height:F1}/{dialog.MinHeight:F1}, {Find<Button>(dialog, "BiliButton").IsVisible}, {Find<Button>(dialog, "FileButton").IsVisible})");
+    }
+
+    private static async Task CheckTargetAsync(MainWindow window, TextBox linkBox, Action open)
+    {
+        var invalid = LoginTarget.Suggest([null, new Uri("http://live.bilibili.com/10"),
+            new Uri("https://live.bilibili.com.example.org/1"), new Uri("https://www.twitch.tv:8443/name"),
+            new Uri("https://example.org/"), new Uri("https://user@www.twitch.tv/room")]);
+        Assert.Equal(0, invalid.Count, "never suggest unrelated domains or insecure links");
+        string links = Room + "?source=private\n" + Room + "\nhttps://www.twitch.tv/private";
+        linkBox.Text = links;
+        var previous = Find<ComboBox>(window, "AccountBox").SelectedIndex;
+        int count = window.Accounts.Items.Count;
+        await Settle();
+        open();
+        await Settle();
+        window.ReadAuthorizationText = () => FirefoxFile;
+        Click(Find<Button>(window, "PasteAccountButton"));
+        Assert.True(Find<TextBlock>(window, "Validation").Text.Contains("只接受 Twitch"), "wrong account refused");
+        window.ReadAuthorizationText = () => FirefoxFile.Replace("youtube.com", "twitch.tv");
+        Click(Find<Button>(window, "PasteAccountButton"));
+        Assert.True(Find<TextBlock>(window, "AccountFileHint").Text.Contains("Twitch"), "matching file accepted");
+        Click(Find<Button>(window, "CancelButton"));
+        await Settle();
+        Assert.True(linkBox.IsVisible && linkBox.Text == links && previous == Find<ComboBox>(window, "AccountBox").SelectedIndex &&
+            window.Accounts.Items.Count == count, "cancel returns to the same links and account without importing");
+        Assert.Passed("website chooser by entered links, domain isolation, switching and cancellation");
     }
 
     private const string FirefoxFile = """

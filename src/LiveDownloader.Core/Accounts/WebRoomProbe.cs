@@ -18,11 +18,13 @@ public interface IWebRoomSession : IDisposable
     Task<WebRoomPage> OpenAsync(Uri address, CancellationToken token);
 }
 
-public sealed class WebRoomPage(int status, byte[]? html = null, byte[]? player = null) : IDisposable
+public sealed class WebRoomPage(int status, byte[]? html = null, byte[]? player = null,
+    string? browserAgent = null) : IDisposable
 {
     public int StatusCode { get; } = status;
     internal byte[]? Html { get; } = html;
     internal byte[]? Player { get; } = player;
+    internal string? BrowserAgent { get; } = browserAgent;
     public void Dispose()
     {
         if (Html != null) CryptographicOperations.ZeroMemory(Html);
@@ -50,17 +52,20 @@ internal static class WebRoomProbe
                 token.ThrowIfCancellationRequested();
                 if (account.WebSignIn == WebSignIn.SignedOut) return new(ProbeState.LoginRequired, SiteAccount.SignInAgain);
                 if (account.Read()?.Web != browser || page.StatusCode is 401 or 403 or >= 300 and < 400) return Denied;
-                if (page.StatusCode == 429) return new(ProbeState.Failed, "网站限制了本次访问，请稍后再试。");
+                if (page.StatusCode == 429) return new(ProbeState.Failed, "网站限制了访问频率（HTTP 429），请稍后再试。");
                 if (page.StatusCode == 503) return new(ProbeState.Failed, "暂时无法确认网页登录状态，请稍后重新解析或重新登录。");
+                if (page.StatusCode == 422 && account.Site is AccountSite.HuyaWeb or AccountSite.DouyuWeb)
+                    return new(ProbeState.NoFormats, "网页没有直接播放可核对的本场 FLV。请检查直播状态和权限，或选择其他受支持的直播间。");
                 if (page.StatusCode == 502) return new(ProbeState.NoFormats, "已确认登录，网站暂未返回有效的直播画质。请稍后重新解析。");
                 if (page.StatusCode != 200 || page.Html is not { Length: > 0 and <= 8 * 1024 * 1024 } bytes) return Failed;
                 if (account.Site != AccountSite.Douyin && browser.SignIn != WebSignIn.Confirmed) return Denied;
                 var info = account.Site switch
                 {
-                    AccountSite.Bilibili => BilibiliWebRoom.Read(bytes, room, page.Player),
+                    AccountSite.Bilibili => BilibiliWebRoom.Read(bytes, room, page.Player, page.BrowserAgent),
                     AccountSite.Douyin => DouyinPage.Read(Encoding.UTF8.GetString(bytes), DouyinLink.Number(room)!, true, token),
                     AccountSite.KuaishouWeb => WebsitePlayer.Kuaishou(room, bytes),
                     AccountSite.TwitCastingWeb => WebsitePlayer.TwitCasting(room, bytes, page.Player),
+                    AccountSite.HuyaWeb or AccountSite.DouyuWeb => WebsitePlayer.Channel(account.Site, room, bytes, page.Player, page.BrowserAgent),
                     _ => Denied
                 };
                 if (attempt == 0 && account.Site == AccountSite.Douyin && DouyinFormats.Missing(info))

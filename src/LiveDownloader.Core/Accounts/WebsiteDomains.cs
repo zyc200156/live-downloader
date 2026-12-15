@@ -58,7 +58,9 @@ internal static class WebsiteDomains
         return null;
     }
 
-    public static string Label(string domain) => domain switch
+    public static string Label(string domain) => KnownLabel(domain) ?? domain;
+
+    internal static string? KnownLabel(string domain) => domain switch
     {
         "bilibili.com" => "哔哩哔哩",
         "douyin.com" => "抖音",
@@ -73,6 +75,6 @@ internal static class WebsiteDomains
         "nicovideo.jp" => "Niconico · nicovideo.jp",
         "weibo.com" => "微博 · weibo.com",
         "kick.com" => "Kick · kick.com",
-        _ => domain
+        _ => null
     };
 }

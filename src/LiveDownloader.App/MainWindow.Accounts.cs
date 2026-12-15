@@ -24,7 +24,8 @@ public partial class MainWindow
     private Task _sweep = Task.CompletedTask;
     private SiteAccount? _changing;
     private AccountImport? _pendingImport;
-    private bool _importForEditor, _youTubeOnly;
+    private bool _importForEditor;
+    private LoginTarget? _importTarget;
     internal Func<string> ReadAuthorizationText { get; set; } = () => Clipboard.GetText(TextDataFormat.UnicodeText);
 
     private void InitializeAccounts()
@@ -141,11 +142,18 @@ public partial class MainWindow
     {
         if (_closing || (editor ? !LinkPanel.IsVisible : Overlay.IsVisible) || !CanChange(previous)) return;
         var dialog = CreateWebWindow(_webFolder, previous?.Site);
+        if (previous == null)
+        {
+            IEnumerable<Uri?> addresses = editor
+                ? LinkInput.Lines(LinkBox.Text).Take(LinkInput.MaxBatch).Select(line => LinkInput.TryCreate(line, out var link) ? link.Address : null)
+                : Board.Cards.Select(card => card.Input?.Address);
+            dialog.Suggest(LoginTarget.Suggest(addresses), editor);
+        }
         dialog.Owner = this;
         dialog.ShowDialog();
         if (!_closing && previous == null && dialog.ImportRequested)
         {
-            BeginImport(null, false, editor, fileOnly: true, youTubeOnly: dialog.YouTubeOnly);
+            BeginImport(null, false, editor, fileOnly: true, target: dialog.ImportTarget);
             return;
         }
         if (!dialog.Accepted || _closing || previous != null && !Accounts.Items.Contains(previous))
@@ -182,10 +190,10 @@ public partial class MainWindow
     }
 
     private void BeginImport(SiteAccount? account, bool sample, bool forEditor,
-        bool fileOnly = false, bool youTubeOnly = false)
+        bool fileOnly = false, LoginTarget? target = null)
     {
         _importForEditor = forEditor;
-        _youTubeOnly = youTubeOnly;
+        _importTarget = target;
         _changing = account;
         SampleTerm.SelectedIndex = 0;
         OpenOverlay(ImportPanel);
@@ -198,7 +206,7 @@ public partial class MainWindow
             LinkInput.TryCreate(line, out var input) && input.Host is not ("live.bilibili.com" or "bilibili.com" or "www.bilibili.com");
         (preferFile ? FileMode : DirectMode).IsChecked = true;
         UpdateImportMode();
-        DialogTitle.Text = youTubeOnly ? "导入 YouTube 授权" : fileOnly ? "导入单站点授权" :
+        DialogTitle.Text = target != null ? $"导入 {target.Label} 授权" : fileOnly ? "导入单站点授权" :
             account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";
         ConfirmButton.Content = account != null ? "重新导入" : sample ? "创建账号" : forEditor ? "导入并选用" : "导入账号";
         if (forEditor) CancelButton.Content = "返回";
@@ -224,7 +232,7 @@ public partial class MainWindow
         SessionValue.Clear();
         PendingSince = null;
         AccountFileHint.Text = "将一个授权文件拖到这里";
-        PlatformHint.Text = _youTubeOnly ? "只接受 youtube.com 的单站点授权，导入后请用直播链接验证" :
+        PlatformHint.Text = _importTarget != null ? $"只接受 {_importTarget.Domain} 的单站点授权，导入后请用直播链接验证" :
             _changing == null ? "按域名识别单个站点，导入后需用直播链接验证" : $"本次只替换 {_changing} 授权";
         Validation.Visibility = Visibility.Collapsed;
     }
@@ -265,9 +273,9 @@ public partial class MainWindow
         try
         {
             var value = read();
-            if (_youTubeOnly && value.Site != AccountSite.YouTube)
+            if (_importTarget != null && !_importTarget.Accepts(value))
             {
-                ShowError("此入口只接受 YouTube 的单站点授权。请检查文件或改用其他站点入口。");
+                ShowError($"此入口只接受 {_importTarget.Label} 的单站点授权。请检查文件或改用其他站点入口。");
                 return;
             }
             if (_changing != null && !value.Matches(_changing))
@@ -321,7 +329,8 @@ public partial class MainWindow
 
     private void ReturnToEditor(SiteAccount? imported)
     {
-        _importForEditor = _youTubeOnly = false;
+        _importForEditor = false;
+        _importTarget = null;
         ClearImport();
         ShowLinkPanel();
         if (imported != null)
@@ -403,7 +412,8 @@ public partial class MainWindow
     private void ResetAccountDialog()
     {
         ClearImport();
-        _importForEditor = _youTubeOnly = false;
+        _importForEditor = false;
+        _importTarget = null;
         _changing = null;
         AccountBox.ItemsSource = null;
     }

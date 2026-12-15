@@ -54,6 +54,8 @@ internal static partial class WebSessionChecks
         string? importButton = null;
         var fixtures = new Dictionary<AccountSite, Website>
         {
+            [AccountSite.HuyaWeb] = new(),
+            [AccountSite.DouyuWeb] = new(),
             [AccountSite.KuaishouWeb] = new(),
             [AccountSite.TwitCastingWeb] = new()
         };
@@ -64,6 +66,7 @@ internal static partial class WebSessionChecks
         var site = AccountSite.Bilibili;
         int status = 200, checks = 0, players = 0, playerStatus = 200;
         bool signedIn = false;
+        string browserAgent = "";
         string playerUri = BilibiliWebRoom.Player(new Uri(Room), Encoding.UTF8.GetBytes(BiliPage()))!.AbsoluteUri;
         window.CreateWebWindow = (folder, previous) =>
         {
@@ -76,6 +79,7 @@ internal static partial class WebSessionChecks
             dialog.BrowserReady += web =>
             {
                 controller = web;
+                if (dialog.Site == AccountSite.Bilibili) browserAgent = web.Settings.UserAgent;
                 web.Environment.BrowserProcessExited += (_, _) => exit.TrySetResult();
                 Assert.True(web.Profile.IsInPrivateModeEnabled && profileNames.Add(web.Profile.ProfileName) &&
                     !web.Settings.AreHostObjectsAllowed && !web.Settings.IsWebMessageEnabled &&
@@ -90,7 +94,11 @@ internal static partial class WebSessionChecks
                     int code = 200;
                     string headers = "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n";
                     if (fixtures.TryGetValue(dialog.Site, out var website))
+                    {
                         website.Respond(dialog.Site, e.Request.Uri, ref body, ref headers);
+                        if (WebRooms.ChannelMedia(dialog.Site, new Uri(e.Request.Uri)))
+                            code = website.Denied ? 403 : website.Limited ? 429 : 200;
+                    }
                     else if (e.Request.Uri == "https://api.bilibili.com/x/web-interface/nav" || e.Request.Uri == playerUri)
                     {
                         headers = "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n" +
@@ -115,7 +123,7 @@ internal static partial class WebSessionChecks
                         body = e.Request.Uri == Room ? BiliPage() : DouyinChecks.Page();
                     }
                     e.Response = web.Environment.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(body)),
-                        code, code == 200 ? "OK" : "Forbidden", headers);
+                        code, code == 200 ? "OK" : code == 429 ? "Too Many Requests" : "Forbidden", headers);
                 };
             };
             dialog.ContentRendered += async (_, _) =>
@@ -125,12 +133,36 @@ internal static partial class WebSessionChecks
                     await Settle();
                     if (importButton != null)
                     {
+                        if (importButton == "suggested")
+                        {
+                            await SelectTargetAsync(dialog, snapshots);
+                            Click(Find<Button>(dialog, "FileButton"));
+                            return;
+                        }
                         Click(Find<Button>(dialog, importButton));
                         return;
                     }
                     if (cancel)
                     {
+                        var box = Find<ComboBox>(dialog, "TargetBox");
+                        var names = box.Items.OfType<LoginTarget>().ToList();
+                        Assert.True(box.SelectedIndex == 0 && box.IsVisible && names.Count == 11 &&
+                            names.DistinctBy(x => x.Domain).Count() == names.Count &&
+                            names.Count(x => x.Web != null) == 6 && names.All(x => x.Label != x.Domain) &&
+                            Find<TextBlock>(dialog, "SuggestedBy").Text == "常用网站", "public list before a room is added");
                         CaptureElement(Find<Grid>(dialog, "Choose"), snapshots, "web-login-choices", 1.25,
+                            (Brush)window.FindResource("Canvas"));
+                        box.SelectedItem = names.Single(x => x.Domain == "huya.com");
+                        await Settle();
+                        Assert.True(Find<Button>(dialog, "HuyaButton").IsVisible &&
+                            !Find<Button>(dialog, "BiliButton").IsVisible && Find<Button>(dialog, "FileButton").IsVisible,
+                            "common website narrows down both methods");
+                        box.SelectedItem = LoginTarget.YouTube;
+                        await Settle();
+                        Assert.True(!Find<Button>(dialog, "HuyaButton").IsVisible && Find<Button>(dialog, "FileButton").IsVisible &&
+                            Find<TextBlock>(dialog, "FileDescription").Text.Contains("youtube.com"),
+                            "file-only selection before adding a room");
+                        CaptureElement(Find<Grid>(dialog, "Choose"), snapshots, "website-file-only", 1.25,
                             (Brush)window.FindResource("Canvas"));
                         Click(Find<Button>(dialog, "CancelChooser"));
                         return;
@@ -138,8 +170,12 @@ internal static partial class WebSessionChecks
                     var select = Find<Button>(dialog, site switch
                     {
                         AccountSite.Bilibili => "BiliButton", AccountSite.Douyin => "DouyinButton",
+                        AccountSite.HuyaWeb => "HuyaButton", AccountSite.DouyuWeb => "DouyuButton",
                         AccountSite.KuaishouWeb => "KuaishouButton", _ => "TwitCastingButton"
                     });
+                    if (site == AccountSite.Douyin)
+                        Assert.True(Find<ComboBox>(dialog, "TargetBox").SelectedItem is LoginTarget { Web: AccountSite.Douyin } &&
+                            !Find<Button>(dialog, "BiliButton").IsVisible, "the editor suggests just the valid room site");
                     var accept = Find<Button>(dialog, "AcceptButton");
                     Click(select);
                     await Until(() => accept.IsEnabled || select.IsVisible && select.IsEnabled, "local WebView2 login");
@@ -197,12 +233,25 @@ internal static partial class WebSessionChecks
             Assert.True(first.WebSignIn == WebSignIn.Confirmed && checks == 3 && players == 1 &&
                 info.Formats?.First().Quality == "原画" && info.Formats.Any(f => f.Quality == "超清") &&
                 !info.ToString().Contains("private-test-account"), "confirmed live player adds the permitted quality");
+            Assert.True(!string.IsNullOrEmpty(browserAgent) && info.Formats!.All(f =>
+                f.Sources!.Video.UserAgent == browserAgent && f.Sources.Video.BilibiliPage?.AbsoluteUri == Room),
+                "browser and its fresh tracks have the same runtime identifier");
+            await CheckBiliDenialAsync(input, info, browserAgent);
+            foreach (var invalid in new[] { "", "custom", " " + browserAgent, browserAgent + " extra", browserAgent + "\r\nHeader: value" })
+                Assert.True(WebRooms.WebViewAgent(invalid) == null, "unexpected or extended agents are never relayed");
             Assert.Passed("Bilibili anonymous refusal, same-profile passport return, status check and original quality");
             site = AccountSite.Douyin;
             Find<RadioButton>(window, "ShowTasks").IsChecked = true;
             await Settle();
             Click(Find<Button>(Find<TaskView>(window, "TaskPage"), "AddButton"));
             var linkBox = Find<TextBox>(window, "LinkBox");
+            await CheckTargetAsync(window, linkBox, () =>
+            {
+                importButton = "suggested";
+                Click(Find<Button>(window, "QuickWeb"));
+                importButton = null;
+                if (problem != null) throw problem;
+            });
             linkBox.Text = Douyin;
             await Settle();
             Click(Find<Button>(window, "QuickWeb"));
@@ -228,17 +277,22 @@ internal static partial class WebSessionChecks
                 Click(open);
                 if (problem != null) throw problem;
                 var task = Link(url + "?ref=discard#demo").WithAccount(window.Accounts.Items.Last());
-                await CheckSiteAsync(probe, fixtures[platform], task, platform == AccountSite.KuaishouWeb);
+                if (platform is AccountSite.HuyaWeb or AccountSite.DouyuWeb)
+                    await CheckChannelAsync(probe, task, fixtures[platform]);
+                else await CheckSiteAsync(probe, fixtures[platform], task, platform == AccountSite.KuaishouWeb);
                 return task;
             }
             var ks = await AddSite(AccountSite.KuaishouWeb, Ks);
             var tc = await AddSite(AccountSite.TwitCastingWeb, Tc);
-            Assert.True(profileNames.Count == 4, "four independent website profiles");
+            var hy = await AddSite(AccountSite.HuyaWeb, Huya);
+            var douyu = await AddSite(AccountSite.DouyuWeb, Douyu);
+            Assert.True(profileNames.Count == 6, "six independent website profiles");
+            window.Height = 840;
             await Settle();
             CaptureElement(page, snapshots, "web-login-status", 1, (Brush)window.FindResource("Canvas"));
             if (tools != null)
-                await RecordAsync(Path.Combine(root, "web-media"), tools, probe, input, dy, ks, tc, window.Accounts);
-            foreach (var task in new[] { ks, tc })
+                await RecordAsync(Path.Combine(root, "web-media"), tools, probe, input, dy, ks, tc, hy, douyu, window.Accounts, browserAgent);
+            foreach (var task in new[] { ks, tc, hy, douyu })
             {
                 var fixture = fixtures[task.Account!.Site];
                 int count = fixture.Players;
@@ -259,7 +313,7 @@ internal static partial class WebSessionChecks
                 first.WebSignIn == WebSignIn.SignedOut && !first.Available && input.AuthorizationError?.Contains("重新登录") == true &&
                 players == beforeLoss, "login loss prevents another playback request");
             Assert.Passed("Bilibili player denial and login loss leave no anonymous formats or preview");
-            Assert.Passed("WPF WebView2 local website login, cancellation, four InPrivate sessions, serialized refresh and 403");
+            Assert.Passed("WPF WebView2 local website login, cancellation, six InPrivate sessions, serialized refresh and 403");
         }
         finally
         {

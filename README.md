@@ -9,7 +9,7 @@ Windows 11 x64 桌面程序，支持批量解析、选择画质和同时录制 1
 
 [发布说明](https://github.com/zyc200156/live-downloader/releases/tag/v0.10.1-preview.1) · [安装与组件更新](docs/installation.md) · [使用与构建](docs/windows.md) · [需求](docs/requirements.md) · [开发计划](docs/development.md)
 
-[本轮复测 #15](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7737578049) 重点核对哔哩哔哩扫码后的跳转、登录状态和画质。见[操作和卡片截图](docs/authorization.md#网页登录)。
+[0.10.1 复测反馈](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7739033907)中，哔哩哔哩网页登录后可选原画，录制仍报 HTTP 403。**源码 0.10.2 待复测**，调整了网页登录的媒体请求，增加[按链接选择网站](docs/authorization.md#按链接选择网站)、虎牙与斗鱼扫码试用，以及[默认录制时长](docs/windows.md#默认录制时长和目录按钮)。上方下载仍为上一版。
 
 **0.9.1 便携版实测**　[哔哩哔哩原画 HLS #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672147322)、[授权录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7672020742)和[抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7672021503)均已通过人工验证。详见[验证记录](docs/windows.md#验证记录)。
 

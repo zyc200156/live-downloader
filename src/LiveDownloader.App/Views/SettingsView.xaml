@@ -4,6 +4,7 @@
     xmlns:rec="clr-namespace:LiveDownloader.Core.Recording;assembly=LiveDownloader.Core"
     xmlns:ui="clr-namespace:LiveDownloader.App.Controls">
     <UserControl.Resources>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource ChoiceButton}"/>
         <ControlTemplate x:Key="SettingSwitch" TargetType="CheckBox">
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="SwitchLabel" Text="已关闭" Foreground="{StaticResource Muted}"
@@ -125,6 +126,40 @@
                                 <ComboBoxItem Content="MKV" Tag="{x:Static rec:RecordingContainer.Mkv}"/>
                                 <ComboBoxItem Content="MP4" Tag="{x:Static rec:RecordingContainer.Mp4}"/>
                             </ComboBox>
+                        </Grid>
+                        <Border Height="1" Background="{StaticResource Line}"/>
+                        <Grid x:Name="DurationSetting" Margin="0,19" DataContext="{Binding Duration}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="248"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
+                                <TextBlock Text="默认录制时长" FontWeight="SemiBold"/>
+                                <TextBlock Text="单路和批量录制均使用此设置，开录前可临时更改。"
+                                           Style="{StaticResource Secondary}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <UniformGrid Columns="2">
+                                    <RadioButton x:Name="DefaultUntilEnd" IsChecked="{Binding UntilEnd, Mode=TwoWay}"
+                                                 Content="录到下播" Margin="0,0,4,0"/>
+                                    <RadioButton x:Name="DefaultTimed" IsChecked="{Binding Timed, Mode=TwoWay}"
+                                                 Content="指定时长" Margin="4,0,0,0"/>
+                                </UniformGrid>
+                                <UniformGrid Columns="3" Margin="0,10,0,0" Visibility="{Binding Timed, Converter={StaticResource Visible}}">
+                                    <DockPanel Margin="0,0,10,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="时" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="DefaultHours" MaxLength="2" AutomationProperties.Name="默认小时"
+                                                 Text="{Binding Hours, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,10,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="分" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="DefaultMinutes" MaxLength="2" AutomationProperties.Name="默认分钟"
+                                                 Text="{Binding Minutes, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center"/>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="秒" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="DefaultSeconds" MaxLength="2" AutomationProperties.Name="默认秒"
+                                                 Text="{Binding Seconds, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center"/>
+                                    </DockPanel>
+                                </UniformGrid>
+                            </StackPanel>
                         </Grid>
                         <Border Height="1" Background="{StaticResource Line}"/>
                         <Grid Margin="0,19">

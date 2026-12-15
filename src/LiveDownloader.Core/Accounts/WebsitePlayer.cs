@@ -7,7 +7,7 @@ namespace LiveDownloader.Core.Accounts;
 
 /// <summary>Read the narrow, site-specific projection returned by the script-disabled room.
 /// Only a matched, live, unlocked broadcast may contribute formats or a card preview.</summary>
-internal static class WebsitePlayer
+internal static partial class WebsitePlayer
 {
     private static readonly StreamInfo Missing = new(ProbeState.NoFormats,
         "网站未返回本场直播的可用画质，请核对完整直播间链接和访问权限。");

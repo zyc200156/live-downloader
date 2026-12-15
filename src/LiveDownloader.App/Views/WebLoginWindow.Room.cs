@@ -16,6 +16,7 @@ public partial class WebLoginWindow
     private void OnlyRoom(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
         if (!_locked) return;
+        if (_channelPage != null && ChannelResource(e)) return;
         // Once locked, allow just the specified document and any single pending site check.
         // The browser enforces the site's normal session, CORS, CSP and redirect rules.
         if (e.ResourceContext == CoreWebView2WebResourceContext.Document && e.Request.Method == "GET" &&
@@ -76,6 +77,8 @@ public partial class WebLoginWindow
     {
         token.ThrowIfCancellationRequested();
         if (_core is not { } web || _closed) return new(403);
+        if (Site is AccountSite.HuyaWeb or AccountSite.DouyuWeb)
+            return await ReadChannelAsync(web, new Uri(address), verifying, token);
         var navigation = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         ulong? first = null;
         void Started(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -121,7 +124,7 @@ public partial class WebLoginWindow
                 if (BilibiliWebRoom.Player(new Uri(address), html) is not { } player) return new(200, html);
                 var response = await SiteJsonAsync(web, player, false, token);
                 if (response.Status == 200 && response.Json != null)
-                    return new(200, html, Encoding.UTF8.GetBytes(response.Json));
+                    return new(200, html, Encoding.UTF8.GetBytes(response.Json), web.Settings.UserAgent);
                 CryptographicOperations.ZeroMemory(html);
                 if (response.Status == 401) _signIn = WebSignIn.SignedOut;
                 return new(response.Status is 401 or 403 or 429 ? response.Status : 502);

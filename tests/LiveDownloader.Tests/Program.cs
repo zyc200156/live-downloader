@@ -27,6 +27,14 @@ internal static class Program
                 PresentationTraceSources.DataBindingSource.Listeners.Add(trace);
                 var snapshots = Option(args, "--snapshots");
                 if (snapshots != null) Directory.CreateDirectory(snapshots);
+                if (args.Contains("--duration-only"))
+                {
+                    await DurationChecks.RunAsync(temp.Root, snapshots);
+                    await MultiWindowChecks.RunAsync(temp.Root, snapshots);
+                    Assert.True(trace.Errors.Count == 0, string.Join(Environment.NewLine, trace.Errors.Take(5)));
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--web-only"))
                 {
                     await WebSessionChecks.RunAsync(temp.Root, snapshots, Option(args, "--media-tools"));
@@ -102,6 +110,7 @@ internal static class Program
                 await BatchChecks.RunAsync(temp.Root);
                 await ToolChecks.RunAsync(temp.Root, Option(args, "--tool"));
                 await RecordingChecks.RunAsync(temp.Root, Option(args, "--media-tools"), Option(args, "--tool"));
+                await DurationChecks.RunAsync(temp.Root, snapshots);
                 await WindowChecks.RunAsync(temp.Root, snapshots);
                 await LogWindowChecks.RunAsync(temp.Root, snapshots);
                 await MultiWindowChecks.RunAsync(temp.Root, snapshots);

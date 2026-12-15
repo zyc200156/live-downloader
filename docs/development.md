@@ -14,12 +14,14 @@
 
 [0.9.1 便携版](https://github.com/zyc200156/live-downloader/releases/tag/v0.9.1-preview.1)的[哔哩哔哩原画 HLS #8](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672147322)、[录像命名 #13](https://github.com/zyc200156/live-downloader/issues/13#issuecomment-7672020742)和[抖音刷新 #14](https://github.com/zyc200156/live-downloader/issues/14#issuecomment-7672021503)均已通过人工验证。HLS [实测组合](https://github.com/zyc200156/live-downloader/issues/8#issuecomment-7672019964)为 AVC、MKV、10 秒、PotPlayer。命名实测为哔哩哔哩单路，抖音反馈未列分项。见[验证记录](windows.md#验证记录)。
 
-[网页登录与多站点识别 #15](https://github.com/zyc200156/live-downloader/issues/15) 的[首轮反馈](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7674518244)确认抖音已测项目通过，其他站点的授权文件未测。0.10.1 针对[扫码回跳与更多登录入口](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7674807178)复测，核对登录状态、同场画质、卡片与录制。
+[网页登录与多站点识别 #15](https://github.com/zyc200156/live-downloader/issues/15) 的[首轮反馈](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7674518244)确认抖音已测项目通过，其他站点的授权文件未测。0.10.1 针对[扫码回跳与更多登录入口](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7674807178)复测。根据[第二轮反馈](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7739033907)，哔哩哔哩登录和原画显示正常，HLS 和 FLV 都收到 HTTP 403，可选项目未测。
+
+0.10.2 让哔哩哔哩的网页解析和媒体请求使用一致的浏览器标识，补充[按直播链接选择网站](authorization.md#按链接选择网站)、虎牙与斗鱼试用入口、[默认录制时长和目录按钮](windows.md#默认录制时长和目录按钮)。Firefox 仅接受用户提供的单站点文件。真实账号复测通过前保留 #15。
 
 ## 后续维护
 
 - 每次更新解析或录制组件时，复测分片首尾音画、匿名与标题切换、历史恢复和抖音同场刷新。安装包与便携包核对版本和校验值。
-- 新问题按下方 [Issue 流程](#issue-流程)单独跟进。0.10.1 为未签名验证版。支持范围见[账号授权](authorization.md)。
+- 新问题按下方 [Issue 流程](#issue-流程)单独跟进。0.10.2 为未签名验证版。支持范围见[账号授权](authorization.md)。
 
 ## 开发阶段
 
