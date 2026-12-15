@@ -25,22 +25,12 @@ public partial class WebLoginWindow
         if (_core != null) e.Response = _core.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
     }
 
-    internal static bool IsRoom(AccountSite site, Uri uri)
-    {
-        if (!uri.IsAbsoluteUri || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||
-            uri.Query.Length > 0 || uri.Fragment.Length > 0 || uri.AbsolutePath.Length is < 2 or > 21 ||
-            uri.AbsolutePath[1] == '0' || uri.AbsolutePath.AsSpan(1).ContainsAnyExceptInRange('0', '9')) return false;
-        return site switch
-        {
-            AccountSite.Bilibili => uri.IdnHost == "live.bilibili.com",
-            AccountSite.Douyin => uri.IdnHost == "live.douyin.com",
-            _ => false
-        };
-    }
+    internal static bool IsRoom(AccountSite site, Uri uri) =>
+        WebRooms.Canonical(site, uri)?.AbsoluteUri == uri.AbsoluteUri;
 
     async Task<WebRoomPage> IWebRoomSession.OpenAsync(Uri address, CancellationToken token)
     {
-        if (!Accepted || _closed || !IsRoom(Site, address)) return new(403);
+        if (!Accepted || _closed || _signIn == WebSignIn.SignedOut || !IsRoom(Site, address)) return new(403);
         using var active = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
         await _navigation.WaitAsync(active.Token).ConfigureAwait(false);
         try
@@ -109,6 +99,8 @@ public partial class WebLoginWindow
             web.NavigateWithWebResourceRequest(request);
             int code = await navigation.Task.WaitAsync(token);
             if (code != 200 || web.Source != address) return new(code == 200 ? 403 : code);
+            if (Site is AccountSite.KuaishouWeb or AccountSite.TwitCastingWeb)
+                return await ReadWebsiteAsync(web, new Uri(address), verifying, token);
             if (Site == AccountSite.Bilibili)
             {
                 var check = await CheckBilibiliAsync(web, token);

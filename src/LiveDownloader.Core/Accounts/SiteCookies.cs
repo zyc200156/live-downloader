@@ -3,8 +3,12 @@ using System.Text;
 
 namespace LiveDownloader.Core.Accounts;
 
-// Numeric values are persisted in the encrypted account file.
-public enum AccountSite { Bilibili = 0, YouTube = 1, Sample = 2, Douyin = 3, Website = 4 }
+// Values 0–4 are persisted in the encrypted account file. Web-only modes never reach disk.
+// Existing authorization files for these sites still use Website with their original domain.
+public enum AccountSite
+{
+    Bilibili = 0, YouTube = 1, Sample = 2, Douyin = 3, Website = 4, KuaishouWeb = 5, TwitCastingWeb = 6
+}
 
 /// <summary>Rebuild every row and apply the same site, scope and lifetime checks to all formats.</summary>
 internal sealed partial class SiteCookies
@@ -44,7 +48,9 @@ internal sealed partial class SiteCookies
     }
 
     internal static SiteCookies Browser(IWebRoomSession session) =>
-        session.Site is AccountSite.Bilibili or AccountSite.Douyin && !session.Closed
+        !session.Closed && (session.Site == AccountSite.Douyin ||
+            session.Site is AccountSite.Bilibili or AccountSite.KuaishouWeb or AccountSite.TwitCastingWeb &&
+            session.SignIn == WebSignIn.Confirmed)
             ? new(session.Site) { Web = session } : throw new InvalidOperationException("网页会话不可用。");
 
     // A value supplied by the user for live playback. Never widen the scope to all of bilibili.com.
@@ -80,6 +86,8 @@ internal sealed partial class SiteCookies
         AccountSite.YouTube => "youtube.com",
         AccountSite.Douyin => "douyin.com",
         AccountSite.Sample => "127.0.0.1",
+        AccountSite.KuaishouWeb => "kuaishou.com",
+        AccountSite.TwitCastingWeb => "twitcasting.tv",
         _ => throw new InvalidDataException()
     };
 
@@ -96,6 +104,7 @@ internal sealed partial class SiteCookies
             AccountSite.Bilibili => uri.IdnHost is "live.bilibili.com" or "www.bilibili.com" or "bilibili.com",
             AccountSite.YouTube => uri.IdnHost is "youtube.com" or "www.youtube.com" or "m.youtube.com",
             AccountSite.Douyin => Douyin.DouyinLink.Number(uri) != null,
+            AccountSite.KuaishouWeb or AccountSite.TwitCastingWeb => WebRooms.Canonical(site, uri) != null,
             AccountSite.Website => siteKey != null && WebsiteDomains.Registrable(uri.IdnHost) == siteKey,
             _ => false
         };

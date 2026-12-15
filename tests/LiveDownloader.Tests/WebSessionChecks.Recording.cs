@@ -31,7 +31,7 @@ internal static partial class WebSessionChecks
     }
 
     private static async Task RecordAsync(string folder, string tools, IStreamProbe browser, LinkInput bili,
-        LinkInput dy, AccountStore accounts)
+        LinkInput dy, LinkInput ks, LinkInput tc, AccountStore accounts)
     {
         await using var signal = new RecordingOrigin(folder, tools) { Fragmented = true };
         await signal.PrepareAsync();
@@ -49,7 +49,7 @@ internal static partial class WebSessionChecks
         var store = new HistoryStore(Path.Combine(folder, "history"));
         var log = new SessionLog();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(110));
-        foreach (var input in new[] { bili, dy, another })
+        foreach (var input in new[] { bili, dy, ks, tc, another })
         {
             var probe = input == another ? fallback : browser;
             var recorder = new Recorder(probe, tools) { MediaClient = transport };
@@ -69,11 +69,11 @@ internal static partial class WebSessionChecks
                 await signal.DecodeAsync(recording.FilePath!);
             }
         }
-        Assert.True(store.Load().Entries is { Count: 5 } entries && entries.All(e => e.Title == "授权直播 #01") &&
-            source.Fragments >= 9 && source.Flv == 2, "anonymous history and all five playable recordings");
+        Assert.True(store.Load().Entries is { Count: 7 } entries && entries.All(e => e.Title == "授权直播 #01") &&
+            source.Fragments >= 12 && source.Flv == 3, "anonymous history and all seven playable recordings");
         var text = string.Join("\n", log.Since(0).Select(e => e.Line));
-        foreach (var secret in new[] { Title, "自制音画", "山间日落", "demo-only", "fixture_hd", "jtvnw.net", AccountChecks.Dummy })
+        foreach (var secret in new[] { Title, "自制音画", "山间日落", "模拟电台", "快手测试画面", "private-test-account", "source-demo", "demo-only", "fixture_hd", "jtvnw.net", AccountChecks.Dummy })
             Assert.True(!text.Contains(secret), "no private fields in logs");
-        Assert.Passed("WebView2 Bilibili and Douyin HLS/FLV plus imported website HLS, five MKV decodes and private history");
+        Assert.Passed("WebView2 Bilibili, Douyin, Kuaishou, TwitCasting and imported website, seven MKV decodes and private history");
     }
 }

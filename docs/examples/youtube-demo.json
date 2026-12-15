@@ -1,0 +1,13 @@
+[
+  {
+    "domain": ".youtube.com",
+    "name": "LD_DEMO",
+    "value": "demo-only",
+    "path": "/",
+    "hostOnly": false,
+    "session": true,
+    "storeId": "firefox-default",
+    "firstPartyDomain": "",
+    "partitionKey": null
+  }
+]

@@ -24,7 +24,7 @@ public partial class MainWindow
     private Task _sweep = Task.CompletedTask;
     private SiteAccount? _changing;
     private AccountImport? _pendingImport;
-    private bool _importForEditor;
+    private bool _importForEditor, _youTubeOnly;
     internal Func<string> ReadAuthorizationText { get; set; } = () => Clipboard.GetText(TextDataFormat.UnicodeText);
 
     private void InitializeAccounts()
@@ -143,6 +143,11 @@ public partial class MainWindow
         var dialog = CreateWebWindow(_webFolder, previous?.Site);
         dialog.Owner = this;
         dialog.ShowDialog();
+        if (!_closing && previous == null && dialog.ImportRequested)
+        {
+            BeginImport(null, false, editor, fileOnly: true, youTubeOnly: dialog.YouTubeOnly);
+            return;
+        }
         if (!dialog.Accepted || _closing || previous != null && !Accounts.Items.Contains(previous))
         {
             dialog.Dispose();
@@ -176,22 +181,25 @@ public partial class MainWindow
         if (LinkPanel.IsVisible && !_closing) BeginImport(null, false, true);
     }
 
-    private void BeginImport(SiteAccount? account, bool sample, bool forEditor)
+    private void BeginImport(SiteAccount? account, bool sample, bool forEditor,
+        bool fileOnly = false, bool youTubeOnly = false)
     {
         _importForEditor = forEditor;
+        _youTubeOnly = youTubeOnly;
         _changing = account;
         SampleTerm.SelectedIndex = 0;
         OpenOverlay(ImportPanel);
         SiteGroup.Visibility = sample ? Visibility.Collapsed : Visibility.Visible;
         SampleGroup.Visibility = sample ? Visibility.Visible : Visibility.Collapsed;
-        bool allowSession = account == null || account.Site == AccountSite.Bilibili;
+        bool allowSession = !fileOnly && (account == null || account.Site == AccountSite.Bilibili);
         ImportModes.Visibility = allowSession ? Visibility.Visible : Visibility.Collapsed;
         bool preferFile = !allowSession || account is { Direct: false } ||
             forEditor && LinkInput.Lines(LinkBox.Text).FirstOrDefault() is { } line &&
             LinkInput.TryCreate(line, out var input) && input.Host is not ("live.bilibili.com" or "bilibili.com" or "www.bilibili.com");
         (preferFile ? FileMode : DirectMode).IsChecked = true;
         UpdateImportMode();
-        DialogTitle.Text = account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";
+        DialogTitle.Text = youTubeOnly ? "导入 YouTube 授权" : fileOnly ? "导入单站点授权" :
+            account != null ? $"重新导入账号  ·  {account.Number}" : sample ? "创建测试账号" : "导入账号";
         ConfirmButton.Content = account != null ? "重新导入" : sample ? "创建账号" : forEditor ? "导入并选用" : "导入账号";
         if (forEditor) CancelButton.Content = "返回";
         if (sample) SampleTerm.Focus();
@@ -216,7 +224,8 @@ public partial class MainWindow
         SessionValue.Clear();
         PendingSince = null;
         AccountFileHint.Text = "将一个授权文件拖到这里";
-        PlatformHint.Text = _changing == null ? "按域名识别单个站点，导入后需用直播链接验证" : $"本次只替换 {_changing} 授权";
+        PlatformHint.Text = _youTubeOnly ? "只接受 youtube.com 的单站点授权，导入后请用直播链接验证" :
+            _changing == null ? "按域名识别单个站点，导入后需用直播链接验证" : $"本次只替换 {_changing} 授权";
         Validation.Visibility = Visibility.Collapsed;
     }
 
@@ -256,6 +265,11 @@ public partial class MainWindow
         try
         {
             var value = read();
+            if (_youTubeOnly && value.Site != AccountSite.YouTube)
+            {
+                ShowError("此入口只接受 YouTube 的单站点授权。请检查文件或改用其他站点入口。");
+                return;
+            }
             if (_changing != null && !value.Matches(_changing))
             {
                 ShowError("授权与原账号的平台不匹配。");
@@ -307,7 +321,7 @@ public partial class MainWindow
 
     private void ReturnToEditor(SiteAccount? imported)
     {
-        _importForEditor = false;
+        _importForEditor = _youTubeOnly = false;
         ClearImport();
         ShowLinkPanel();
         if (imported != null)
@@ -389,7 +403,7 @@ public partial class MainWindow
     private void ResetAccountDialog()
     {
         ClearImport();
-        _importForEditor = false;
+        _importForEditor = _youTubeOnly = false;
         _changing = null;
         AccountBox.ItemsSource = null;
     }

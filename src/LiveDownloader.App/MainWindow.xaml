@@ -312,7 +312,7 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock x:Name="FileTip" Margin="0,9,0,0" Style="{StaticResource Secondary}"
-                                           Text="单站点 Netscape TXT 或 Cookie JSON。注意剪贴板历史和同步。"/>
+                                           Text="可选 Firefox 等来源的单站点 Netscape TXT 或 Cookie JSON。不会读取浏览器配置。注意剪贴板历史和同步。" TextWrapping="Wrap"/>
                                 <StackPanel x:Name="PartialPanel" Visibility="Collapsed" Margin="0,9,0,0">
                                     <TextBlock x:Name="PartialReason" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="13"/>
                                     <CheckBox x:Name="AcceptPartial" Margin="0,7,0,0" Cursor="Hand" Foreground="{StaticResource Ink}"

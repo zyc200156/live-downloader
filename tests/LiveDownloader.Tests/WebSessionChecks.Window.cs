@@ -51,6 +51,12 @@ internal static partial class WebSessionChecks
             "no profile on runtime failure");
         Assert.Passed("missing WebView2 leaves account import available with no new profile");
         bool cancel = true;
+        string? importButton = null;
+        var fixtures = new Dictionary<AccountSite, Website>
+        {
+            [AccountSite.KuaishouWeb] = new(),
+            [AccountSite.TwitCastingWeb] = new()
+        };
         Exception? problem = null;
         var exit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var profileNames = new HashSet<string>();
@@ -83,7 +89,9 @@ internal static partial class WebSessionChecks
                     string body = "<!doctype html><html><body>本机网页登录测试</body></html>";
                     int code = 200;
                     string headers = "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n";
-                    if (e.Request.Uri == "https://api.bilibili.com/x/web-interface/nav" || e.Request.Uri == playerUri)
+                    if (fixtures.TryGetValue(dialog.Site, out var website))
+                        website.Respond(dialog.Site, e.Request.Uri, ref body, ref headers);
+                    else if (e.Request.Uri == "https://api.bilibili.com/x/web-interface/nav" || e.Request.Uri == playerUri)
                     {
                         headers = "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n" +
                             "Access-Control-Allow-Origin: https://live.bilibili.com\r\nAccess-Control-Allow-Credentials: true\r\n";
@@ -115,6 +123,11 @@ internal static partial class WebSessionChecks
                 try
                 {
                     await Settle();
+                    if (importButton != null)
+                    {
+                        Click(Find<Button>(dialog, importButton));
+                        return;
+                    }
                     if (cancel)
                     {
                         CaptureElement(Find<Grid>(dialog, "Choose"), snapshots, "web-login-choices", 1.25,
@@ -122,11 +135,17 @@ internal static partial class WebSessionChecks
                         Click(Find<Button>(dialog, "CancelChooser"));
                         return;
                     }
-                    var select = Find<Button>(dialog, site == AccountSite.Bilibili ? "BiliButton" : "DouyinButton");
+                    var select = Find<Button>(dialog, site switch
+                    {
+                        AccountSite.Bilibili => "BiliButton", AccountSite.Douyin => "DouyinButton",
+                        AccountSite.KuaishouWeb => "KuaishouButton", _ => "TwitCastingButton"
+                    });
                     var accept = Find<Button>(dialog, "AcceptButton");
                     Click(select);
                     await Until(() => accept.IsEnabled || select.IsVisible && select.IsEnabled, "local WebView2 login");
                     Assert.True(accept.IsEnabled, "initialization " + Find<TextBlock>(dialog, "Intro").Text);
+                    if (fixtures.TryGetValue(site, out var website))
+                        await LoginSiteAsync(dialog, controller!, website);
                     if (site == AccountSite.Bilibili)
                     {
                         Assert.True(controller?.Source == "https://live.bilibili.com/", "start inside the live website");
@@ -161,6 +180,13 @@ internal static partial class WebSessionChecks
             if (problem != null) throw problem;
             Assert.True(window.Accounts.Items.Count == 0, "cancel adds no account");
             cancel = false;
+            await CheckImportsAsync(window, root, snapshots, button =>
+            {
+                importButton = button;
+                Click(open);
+                importButton = null;
+                if (problem != null) throw problem;
+            });
             Click(open);
             if (problem != null) throw problem;
             var first = window.Accounts.Items.Single();
@@ -194,8 +220,33 @@ internal static partial class WebSessionChecks
             Assert.True((await probe.InspectAsync(dy, default)).State == ProbeState.LoginRequired && documents == 5,
                 "browser denial does not try a different route");
             status = 200;
+            Find<RadioButton>(window, "ShowAccounts").IsChecked = true;
+            await Settle();
+            async Task<LinkInput> AddSite(AccountSite platform, string url)
+            {
+                site = platform;
+                Click(open);
+                if (problem != null) throw problem;
+                var task = Link(url + "?ref=discard#demo").WithAccount(window.Accounts.Items.Last());
+                await CheckSiteAsync(probe, fixtures[platform], task, platform == AccountSite.KuaishouWeb);
+                return task;
+            }
+            var ks = await AddSite(AccountSite.KuaishouWeb, Ks);
+            var tc = await AddSite(AccountSite.TwitCastingWeb, Tc);
+            Assert.True(profileNames.Count == 4, "four independent website profiles");
+            await Settle();
+            CaptureElement(page, snapshots, "web-login-status", 1, (Brush)window.FindResource("Canvas"));
             if (tools != null)
-                await RecordAsync(Path.Combine(root, "web-media"), tools, probe, input, dy, window.Accounts);
+                await RecordAsync(Path.Combine(root, "web-media"), tools, probe, input, dy, ks, tc, window.Accounts);
+            foreach (var task in new[] { ks, tc })
+            {
+                var fixture = fixtures[task.Account!.Site];
+                int count = fixture.Players;
+                fixture.SignedIn = false;
+                var expired = await probe.InspectCardAsync(task, default, default);
+                Assert.True(expired.State == ProbeState.LoginRequired && !task.Account.Available &&
+                    expired.Preview == null && expired.Formats == null && count == fixture.Players, "no guest request after loss");
+            }
             playerStatus = 403;
             Assert.True((await probe.InspectAsync(input, default)).State == ProbeState.LoginRequired &&
                 first.Available, "no anonymous page fallback after player refusal");
@@ -208,7 +259,7 @@ internal static partial class WebSessionChecks
                 first.WebSignIn == WebSignIn.SignedOut && !first.Available && input.AuthorizationError?.Contains("重新登录") == true &&
                 players == beforeLoss, "login loss prevents another playback request");
             Assert.Passed("Bilibili player denial and login loss leave no anonymous formats or preview");
-            Assert.Passed("WPF WebView2 local website login, cancellation, two InPrivate sessions, serialized refresh and 403");
+            Assert.Passed("WPF WebView2 local website login, cancellation, four InPrivate sessions, serialized refresh and 403");
         }
         finally
         {

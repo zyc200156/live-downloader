@@ -38,7 +38,7 @@ public sealed class SiteAccount
 
     public bool Accepts(Uri address) => SiteCookies.ValidEntry(Site, address, SiteKey) &&
         (!Direct || address.IdnHost == "live.bilibili.com") &&
-        (!IsWeb || WebRoomProbe.Room(Site, address) != null);
+        (!IsWeb || WebRooms.Canonical(Site, address) != null);
     internal SiteCookies? Read()
     {
         if (!Available) return null;

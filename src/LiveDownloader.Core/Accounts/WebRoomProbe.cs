@@ -14,7 +14,7 @@ public interface IWebRoomSession : IDisposable
 {
     AccountSite Site { get; }
     bool Closed { get; }
-    WebSignIn SignIn => WebSignIn.Unconfirmed;
+    WebSignIn SignIn { get; }
     Task<WebRoomPage> OpenAsync(Uri address, CancellationToken token);
 }
 
@@ -37,17 +37,10 @@ internal static class WebRoomProbe
     private static readonly StreamInfo Failed = new(ProbeState.Failed,
         "未能读取直播间网页。请确认网站允许访问，或改用单站点授权文件。");
 
-    internal static Uri? Room(AccountSite site, Uri address) => site switch
-    {
-        AccountSite.Bilibili when BilibiliLive.Number(address) is { } id => new($"https://live.bilibili.com/{id}"),
-        AccountSite.Douyin when DouyinLink.Number(address) is { } id => new($"https://live.douyin.com/{id}"),
-        _ => null
-    };
-
     public static async Task<StreamInfo> InspectAsync(LinkInput input, CancellationToken token, LogChannel log)
     {
         var account = input.Account;
-        if (account?.Read()?.Web is not { } browser || Room(account.Site, input.Address) is not { } room) return Denied;
+        if (account?.Read()?.Web is not { } browser || WebRooms.Canonical(account.Site, input.Address) is not { } room) return Denied;
         log.Write(LogLevel.INFO, "网页登录  ·  正在核对直播间状态");
         try
         {
@@ -61,9 +54,15 @@ internal static class WebRoomProbe
                 if (page.StatusCode == 503) return new(ProbeState.Failed, "暂时无法确认网页登录状态，请稍后重新解析或重新登录。");
                 if (page.StatusCode == 502) return new(ProbeState.NoFormats, "已确认登录，网站暂未返回有效的直播画质。请稍后重新解析。");
                 if (page.StatusCode != 200 || page.Html is not { Length: > 0 and <= 8 * 1024 * 1024 } bytes) return Failed;
-                var info = account.Site == AccountSite.Bilibili
-                    ? BilibiliWebRoom.Read(bytes, room, page.Player)
-                    : DouyinPage.Read(Encoding.UTF8.GetString(bytes), DouyinLink.Number(room)!, true, token);
+                if (account.Site != AccountSite.Douyin && browser.SignIn != WebSignIn.Confirmed) return Denied;
+                var info = account.Site switch
+                {
+                    AccountSite.Bilibili => BilibiliWebRoom.Read(bytes, room, page.Player),
+                    AccountSite.Douyin => DouyinPage.Read(Encoding.UTF8.GetString(bytes), DouyinLink.Number(room)!, true, token),
+                    AccountSite.KuaishouWeb => WebsitePlayer.Kuaishou(room, bytes),
+                    AccountSite.TwitCastingWeb => WebsitePlayer.TwitCasting(room, bytes, page.Player),
+                    _ => Denied
+                };
                 if (attempt == 0 && account.Site == AccountSite.Douyin && DouyinFormats.Missing(info))
                 {
                     await Task.Delay(TimeSpan.FromSeconds(1), token).ConfigureAwait(false);

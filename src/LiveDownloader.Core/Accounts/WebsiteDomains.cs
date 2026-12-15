@@ -69,6 +69,7 @@ internal static class WebsiteDomains
         "douyu.com" => "斗鱼 · douyu.com",
         "huya.com" => "虎牙 · huya.com",
         "kuaishou.com" => "快手 · kuaishou.com",
+        "twitcasting.tv" => "TwitCasting",
         "nicovideo.jp" => "Niconico · nicovideo.jp",
         "weibo.com" => "微博 · weibo.com",
         "kick.com" => "Kick · kick.com",

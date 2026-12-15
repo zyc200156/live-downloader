@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using LiveDownloader.Core.Accounts;
 using LiveDownloader.Core.Logging;
 
 namespace LiveDownloader.Core.Recording;
@@ -38,8 +39,8 @@ internal sealed class MediaSource(LinkInput input, LogChannel log = default, boo
                 throw new RecordingException("媒体地址不可用，请重新解析。");
 
             // Apply the site boundary again after every redirect and to every HLS part.
-            if (input.Account?.IsWeb == true && track.BilibiliPage != null && !BilibiliLive.IsMediaHost(url))
-                throw new RecordingException("哔哩哔哩媒体地址超出支持范围，请重新解析或换一个画质。");
+            if (input.Account is { IsWeb: true } web && !WebRooms.MediaHost(web.Site, url))
+                throw new RecordingException("网页媒体地址超出当前站点范围，请重新解析或换一个画质。");
             if (Douyin.DouyinLink.IsPlatform(input.Address) && !Douyin.DouyinLink.MediaHost(url))
                 throw new RecordingException("抖音媒体地址超出支持范围，请重新解析或换一个画质。");
 

@@ -62,6 +62,7 @@ internal static partial class WebSessionChecks
     private sealed class Browser(AccountSite site, string html) : IWebRoomSession
     {
         public AccountSite Site => site;
+        public WebSignIn SignIn { get; init; } = WebSignIn.Confirmed;
         public bool Closed { get; private set; }
         public int Status = 200;
         public int Calls;

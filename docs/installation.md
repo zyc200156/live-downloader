@@ -14,7 +14,7 @@
 两种方式包含同一程序、运行时、录制工具、测试信号和[许可材料](../build/SOURCES.txt)，任选一种即可。验证版未签名。建议从仓库 Release 下载，运行前在下载目录用 PowerShell 核对输出与发布说明、同名 `.sha256` 文件是否一致。
 
 ```powershell
-Get-FileHash .\LiveDownloader-0.10.0-Setup-x64.exe -Algorithm SHA256
+Get-FileHash .\LiveDownloader-0.10.1-Setup-x64.exe -Algorithm SHA256
 ```
 
 ## 升级和卸载

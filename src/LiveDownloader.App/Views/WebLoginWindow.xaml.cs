@@ -22,6 +22,8 @@ public partial class WebLoginWindow : Window, IWebRoomSession
     private volatile WebSignIn _signIn;
     public WebSignIn SignIn => _signIn;
     internal bool Accepted { get; private set; }
+    internal bool ImportRequested { get; private set; }
+    internal bool YouTubeOnly { get; private set; }
     public AccountSite Site { get; private set; }
     bool IWebRoomSession.Closed => _closed;
     internal event Action<CoreWebView2>? BrowserReady;
@@ -32,13 +34,37 @@ public partial class WebLoginWindow : Window, IWebRoomSession
     {
         InitializeComponent();
         _folder = Path.GetFullPath(folder);
-        if (previous == AccountSite.Bilibili) DouyinButton.Visibility = Visibility.Collapsed;
-        if (previous == AccountSite.Douyin) BiliButton.Visibility = Visibility.Collapsed;
-        if (previous != null) Intro.Text = "这将替换本机的网页会话。取消会保留原账号。";
+        if (previous == null) return;
+        var active = previous switch
+        {
+            AccountSite.Bilibili => BiliButton,
+            AccountSite.Douyin => DouyinButton,
+            AccountSite.KuaishouWeb => KuaishouButton,
+            AccountSite.TwitCastingWeb => TwitCastingButton,
+            _ => throw new ArgumentException("不支持该平台的网页登录。", nameof(previous))
+        };
+        foreach (UIElement button in Sites.Children)
+            if (button != active) button.Visibility = Visibility.Collapsed;
+        Sites.Columns = 1;
+        FileAlternatives.Visibility = Visibility.Collapsed;
+        Intro.Text = "确认后将替换本机的网页会话。取消会保留原账号。";
+        Height = MinHeight;
+    }
+
+    private void Import(object sender, RoutedEventArgs e)
+    {
+        if (!_closed && Sites.IsEnabled && FileAlternatives.IsVisible)
+        {
+            ImportRequested = true;
+            YouTubeOnly = sender == YouTubeButton;
+            Close();
+        }
     }
 
     private void Bili(object sender, RoutedEventArgs e) => Start(AccountSite.Bilibili);
     private void Douyin(object sender, RoutedEventArgs e) => Start(AccountSite.Douyin);
+    private void Kuaishou(object sender, RoutedEventArgs e) => Start(AccountSite.KuaishouWeb);
+    private void TwitCasting(object sender, RoutedEventArgs e) => Start(AccountSite.TwitCastingWeb);
     private void Cancel(object sender, RoutedEventArgs e) => Close();
 
     private static bool Expected(Exception ex) => ex is WebView2RuntimeNotFoundException or COMException or
@@ -47,13 +73,19 @@ public partial class WebLoginWindow : Window, IWebRoomSession
 
     private async void Start(AccountSite site)
     {
-        if (_view != null || _closed || !BiliButton.IsEnabled) return;
+        if (_view != null || _closed || !Sites.IsEnabled) return;
         Site = site;
-        BiliButton.IsEnabled = DouyinButton.IsEnabled = false;
+        Sites.IsEnabled = FileAlternatives.IsEnabled = false;
         Intro.Text = "正在启动独立登录窗口…";
-        _home = site == AccountSite.Bilibili ? "https://live.bilibili.com/" : "https://live.douyin.com/";
-        SiteName.Text = site == AccountSite.Bilibili ? "哔哩哔哩" : "抖音";
-        AcceptButton.Content = site == AccountSite.Bilibili ? "确认登录并使用" : "使用本次会话";
+        (_home, SiteName.Text) = site switch
+        {
+            AccountSite.Bilibili => ("https://live.bilibili.com/", "哔哩哔哩"),
+            AccountSite.Douyin => ("https://live.douyin.com/", "抖音"),
+            AccountSite.KuaishouWeb => ("https://live.kuaishou.com/", "快手直播"),
+            AccountSite.TwitCastingWeb => ("https://twitcasting.tv/", "TwitCasting"),
+            _ => throw new InvalidOperationException()
+        };
+        AcceptButton.Content = site == AccountSite.Douyin ? "使用本次会话" : "确认登录并使用";
         try
         {
             var env = await CreateEnvironment(_folder);
@@ -99,7 +131,7 @@ public partial class WebLoginWindow : Window, IWebRoomSession
             ReleaseBrowser();
             BrowserPanel.Visibility = Visibility.Collapsed;
             Choose.Visibility = Visibility.Visible;
-            BiliButton.IsEnabled = DouyinButton.IsEnabled = true;
+            Sites.IsEnabled = FileAlternatives.IsEnabled = true;
             Intro.Foreground = (System.Windows.Media.Brush)FindResource("Warn");
             Intro.Text = "无法启动独立网页登录。请安装或更新 Microsoft Edge WebView2 运行时，或返回使用「导入账号」。";
         }
@@ -123,7 +155,9 @@ public partial class WebLoginWindow : Window, IWebRoomSession
             e.Handled = true;
             // A site login link may normally open a tab. Continue inside this profile only.
             if (!_locked && !_closed && e.IsUserInitiated && LoginOrigin(Site, e.Uri) &&
-                new Uri(e.Uri).IdnHost == "passport.bilibili.com")
+                (new Uri(e.Uri).IdnHost == "passport.bilibili.com" ||
+                 Site == AccountSite.TwitCastingWeb && new Uri(e.Uri).AbsolutePath == "/indexcaslogin.php" ||
+                 Site == AccountSite.KuaishouWeb && new Uri(e.Uri).IdnHost == "passport.kuaishou.com"))
             {
                 string target = e.Uri;
                 Dispatcher.InvokeAsync(() =>
@@ -164,6 +198,8 @@ public partial class WebLoginWindow : Window, IWebRoomSession
         {
             AccountSite.Bilibili => url.IdnHost is "bilibili.com" or "passport.bilibili.com" or "www.bilibili.com" or "live.bilibili.com" or
                 "account.bilibili.com" or "space.bilibili.com",
+            AccountSite.KuaishouWeb => url.IdnHost is "live.kuaishou.com" or "www.kuaishou.com" or "passport.kuaishou.com",
+            AccountSite.TwitCastingWeb => url.IdnHost is "twitcasting.tv" or "www.twitcasting.tv" or "ssl.twitcasting.tv",
             AccountSite.Douyin => url.IdnHost is "live.douyin.com" or "www.douyin.com" or "sso.douyin.com",
             _ => false
         };
@@ -180,7 +216,7 @@ public partial class WebLoginWindow : Window, IWebRoomSession
         {
             e.Cancel = true;
             Status.Text = "已拦截站外跳转。完成登录后可在这里确认，或重新打开直播站。";
-            if (Site == AccountSite.Bilibili && _core != null && LoginOrigin(Site, _core.Source))
+            if (Site != AccountSite.Douyin && _core != null && LoginOrigin(Site, _core.Source))
                 AcceptButton.IsEnabled = true;
             return;
         }
@@ -196,8 +232,12 @@ public partial class WebLoginWindow : Window, IWebRoomSession
         if (e.IsSuccess && e.HttpStatusCode == 200 && LoginOrigin(Site, _core.Source))
         {
             Origin.Text = new Uri(_core.Source).GetLeftPart(UriPartial.Authority);
-            Status.Text = _retry ?? (Site == AccountSite.Douyin ? "在网页右上角登录。确认登录后，点「使用本次会话」。" :
-                "在网页右上角登录。等站内跳转结束，再点「确认登录并使用」。");
+            Status.Text = _retry ?? Site switch
+            {
+                AccountSite.Douyin => "在网页右上角登录。确认登录后，点「使用本次会话」。",
+                AccountSite.TwitCastingWeb => "请用网站自己的 Cas 账号登录。完成跳转后点「确认登录并使用」。",
+                _ => "在网页右上角登录。等站内跳转结束，再点「确认登录并使用」。"
+            };
             _retry = null;
             AcceptButton.IsEnabled = true;
         }
@@ -222,7 +262,7 @@ public partial class WebLoginWindow : Window, IWebRoomSession
             AcceptButton.IsEnabled = ReloadButton.IsEnabled = false;
             web.Stop();
             web.Settings.IsScriptEnabled = false;
-            if (Site == AccountSite.Bilibili)
+            if (Site != AccountSite.Douyin)
             {
                 Checking.Visibility = Visibility.Visible;
                 BrowserHost.Visibility = Visibility.Hidden;

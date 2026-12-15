@@ -15,11 +15,22 @@ internal sealed partial class SiteCookies
                 entries = nested;
             if (entries.ValueKind != JsonValueKind.Array || entries.GetArrayLength() is 0 or > 256) throw Invalid();
             List<Row> rows = [];
+            string? firstStore = null;
             foreach (var entry in entries.EnumerateArray())
             {
-                if (entry.ValueKind != JsonValueKind.Object ||
-                    entry.TryGetProperty("partitionKey", out var key) && key.ValueKind != JsonValueKind.Null ||
-                    Flag(entry, "partitioned") == true) throw Invalid();
+                if (entry.ValueKind != JsonValueKind.Object) throw Invalid();
+                // A Netscape transfer cannot preserve first-party partitions or separate
+                // Firefox containers. Never silently widen their scope or combine identities.
+                if (entry.TryGetProperty("partitionKey", out var key) && key.ValueKind != JsonValueKind.Null ||
+                    Flag(entry, "partitioned") == true ||
+                    entry.TryGetProperty("firstPartyDomain", out var first) && first.ValueKind != JsonValueKind.Null &&
+                    (first.ValueKind != JsonValueKind.String || first.GetString() != ""))
+                    throw new InvalidDataException("JSON-01 · 不支持分区授权。请选择本人授权的单站点、非分区文件。");
+                string store = entry.TryGetProperty("storeId", out var container) && container.ValueKind != JsonValueKind.Null
+                    ? Required(entry, "storeId") : "";
+                firstStore ??= store;
+                if (store != firstStore)
+                    throw new InvalidDataException("JSON-02 · 文件包含多个浏览器容器，请只使用同一容器的单站点授权。");
                 string domain = Required(entry, "domain");
                 bool children = Flag(entry, "hostOnly") is { } hostOnly ? !hostOnly : domain.StartsWith('.');
                 rows.Add(new(domain, children, Required(entry, "path"), Expiry(entry),

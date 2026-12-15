@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="clr-namespace:LiveDownloader.App.Controls"
     Title="网页登录 · Live Downloader" WindowStartupLocation="CenterOwner"
-    Width="574" Height="430" MinWidth="530" MinHeight="385" ShowInTaskbar="False"
+    Width="610" Height="538" MinWidth="530" MinHeight="385" ShowInTaskbar="False"
     Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontSize="14"
     FontFamily="Segoe UI, Microsoft YaHei UI">
     <Grid>
@@ -11,32 +11,65 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel>
                 <TextBlock Text="网页登录" Style="{StaticResource Title}"/>
-                <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,18"
+                <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,12"
                            Text="选择网站，在独立窗口完成登录。应用不会读取其他浏览器的账号。"/>
             </StackPanel>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <Button x:Name="BiliButton" Click="Bili" Height="63" HorizontalContentAlignment="Stretch" AutomationProperties.Name="哔哩哔哩网页登录">
-                        <DockPanel LastChildFill="True">
-                            <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
-                            <StackPanel>
-                                <TextBlock Text="哔哩哔哩" FontWeight="SemiBold" FontSize="16"/>
-                                <TextBlock Text="live.bilibili.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
-                            </StackPanel>
-                        </DockPanel>
-                    </Button>
-                    <Button x:Name="DouyinButton" Click="Douyin" Height="63" Margin="0,10,0,0" HorizontalContentAlignment="Stretch"
-                            AutomationProperties.Name="抖音网页登录">
-                        <DockPanel>
-                            <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
-                            <StackPanel>
-                                <TextBlock Text="抖音" FontWeight="SemiBold" FontSize="16"/>
-                                <TextBlock Text="live.douyin.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
-                            </StackPanel>
-                        </DockPanel>
-                    </Button>
-                    <TextBlock x:Name="Intro" Style="{StaticResource Secondary}" Margin="0,16,0,8" LineHeight="21"
-                               Text="仅用于对应网站的数字直播间。闲置 30 分钟或关闭应用后退出。其他网站或登录受限时，请用「导入账号」选择单站点授权。"/>
+                    <UniformGrid x:Name="Sites" Columns="2" Margin="-5,0,-5,0">
+                        <Button x:Name="BiliButton" Click="Bili" Height="70" Margin="5"
+                                HorizontalContentAlignment="Stretch" AutomationProperties.Name="哔哩哔哩网页登录">
+                            <DockPanel>
+                                <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
+                                <StackPanel>
+                                    <TextBlock Text="哔哩哔哩" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Text="live.bilibili.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="DouyinButton" Click="Douyin" Height="70" Margin="5"
+                                HorizontalContentAlignment="Stretch" AutomationProperties.Name="抖音网页登录">
+                            <DockPanel>
+                                <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
+                                <StackPanel>
+                                    <TextBlock Text="抖音" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Text="live.douyin.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="KuaishouButton" Click="Kuaishou" Height="70" Margin="5"
+                                HorizontalContentAlignment="Stretch" AutomationProperties.Name="快手直播网页登录">
+                            <DockPanel>
+                                <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
+                                <StackPanel>
+                                    <TextBlock Text="快手直播" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Text="live.kuaishou.com" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="TwitCastingButton" Click="TwitCasting" Height="70" Margin="5"
+                                HorizontalContentAlignment="Stretch" AutomationProperties.Name="TwitCasting网页登录">
+                            <DockPanel>
+                                <ui:Icon DockPanel.Dock="Right" Data="{StaticResource icon-arrow-right}" Foreground="{StaticResource Mint}"/>
+                                <StackPanel>
+                                    <TextBlock Text="TwitCasting" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Text="twitcasting.tv" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </UniformGrid>
+                    <TextBlock x:Name="Intro" Style="{StaticResource Secondary}" Margin="0,9,0,12" LineHeight="21"
+                               Text="仅用于对应站点的直播间。闲置 30 分钟或关闭应用后退出。"/>
+                    <StackPanel x:Name="FileAlternatives" Margin="0,5,0,5">
+                        <Border Height="1" Background="{StaticResource Stroke}"/>
+                        <TextBlock Text="用已有授权导入" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,6"/>
+                        <TextBlock Style="{StaticResource Secondary}" LineHeight="21" TextWrapping="Wrap"
+                                   Text="YouTube 不支持在此窗口登录。可选择本人的单站点 TXT 或 JSON 文件，也可粘贴授权文本。"/>
+                        <UniformGrid Columns="2" Margin="-5,7,-5,0">
+                            <Button x:Name="YouTubeButton" Click="Import" Margin="5" Content="YouTube 授权" Height="40"/>
+                            <Button x:Name="FileButton" Click="Import" Margin="5" Content="Firefox 等来源的文件" Height="40"/>
+                        </UniformGrid>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
             <Button x:Name="CancelChooser" Grid.Row="2" Click="Cancel" HorizontalAlignment="Right" Content="取消" MinWidth="85"/>
