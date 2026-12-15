@@ -144,6 +144,9 @@
 
 ### 0.10.2 网页录制、站点选择和默认时长
 
+[发布包](https://github.com/zyc200156/live-downloader/releases/tag/v0.10.2-preview.1) · [源码](https://github.com/zyc200156/live-downloader/tree/516ba2958d9fae71ccc569c8760f92ec68e1f084) · [Windows 构建](https://github.com/zyc200156/live-downloader/actions/runs/49588920600) · [复测 #15](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7742360764)
+
+- **复核**　Windows 构建通过 133 组检查，含安装、升级、卸载和剪贴板。重新下载 EXE、ZIP 与两份 SHA-256，核对 254 个源码文件、24 个包内文件和 15 项固定哈希。下载源码配合发布组件在本机通过 129 组。
 - **上轮结果**　[0.10.1 复测](https://github.com/zyc200156/live-downloader/issues/15#issuecomment-7739033907)中，哔哩哔哩能登录并显示原画，HLS 在录制选项中收到 403，FLV 在开录时收到 403。匿名正常，选测项未测。新版仍需用本人有权录制的直播间复测。
 - **模拟测试**　独立会话覆盖六站，检查连续解析、换场、拒绝访问与限流。哔哩哔哩的 HLS 清单、分片和 FLV 均检查相同的浏览器标识、去参数的房间来源、401、403、429 和站外跳转。六站和单站点文件导入共生成九段自制信号，均能解码。
 - **实站范围**　虎牙和斗鱼的公开首页能拒绝未登录的访客。没有用真实账号扫码或录制。请在 [#15](https://github.com/zyc200156/live-downloader/issues/15) 记录 Windows 版本、软件版本、登录方式、档位、格式和失败阶段。请勿提供账号、直播间地址、媒体链接或登录截图。
